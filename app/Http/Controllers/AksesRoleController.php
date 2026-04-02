@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\DataTables\AksesRoleDataTable;
+use App\Models\AksesRole;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+class AksesRoleController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+
+    public function __construct()
+    {
+        $this->akses = new AksesRole();
+    }
+
+    public function index(AksesRoleDataTable $datatable)
+    {
+        Gate::authorize('read konfigurasi/akses-role');
+
+        // if (!Gate::allows('read role')) {
+        //     abort(403, 'unauthorized');
+        // }
+
+//        {{dd($this->akses->getRoleId());}}
+        $role = $this->akses->getRoleId();
+        $title = "List Role Akses";
+
+        return $datatable->render('konfigurasi.aksesrole', compact('title', 'role'));
+
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $error = "";
+        $data['role_id'] = ($_POST["id_role"] != "") ? $_POST["id_role"] : "";
+        $data['permission_id'] = ($_POST["permit"] != "") ? $_POST["permit"] : "";
+        $this->akses->CheckData($data['role_id'], $data['permission_id']);
+        if ($this->akses->CheckData($data['role_id'], $data['permission_id']) == 0) {
+
+            DB::table('role_has_permissions')->insert($data);
+        } else {
+            $error = "Maaf, Role Akses Sudah Diberikan. !!!";
+        }
+
+        if (response() === FALSE) {
+            $return["msgServer"] = "Simpan Data Menu Gagal. !!!";
+            $return["success"] = FALSE;
+        } else {
+            if ($error != "") {
+                $return["msgServer"] = $error;
+                $return["success"] = FALSE;
+            } else {
+                $return["msgServer"] = "Simpan Data Menu Berhasil.";
+                $return["success"] = TRUE;
+            }
+        }
+        echo json_encode($return);
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(string $id)
+    {
+        //
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(string $id)
+    {
+        $data['roleid'] = $id;
+        $data['role'] =  DB::table('role_has_permissions')->where('role_id','=',$id)->get();
+
+        return response()->json($data);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, string $id)
+    {
+        //
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Request $request, $id)
+    {
+        $role_id = $request->input('role');
+//        dd($id, $request->input('role'));
+
+        DB::table('role_has_permissions')
+            ->where('role_id', '=', $role_id)
+            ->where('permission_id', '=', $id)
+            ->delete();
+        if (response() === false) {
+            $return["msgServer"] = "Hapus Role Akses Gagal.";
+            $return["success"] = false;
+        } else {
+            $return["msgServer"] = "Hapus Role Akses Berhasil.";
+            $return["success"] = true;
+        }
+        echo json_encode($return);
+    }
+
+}

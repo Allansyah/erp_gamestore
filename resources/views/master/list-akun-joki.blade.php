@@ -1,0 +1,230 @@
+@extends('layouts.main')
+
+@push('css')
+    <link href="{{ asset('assets/datatables/dataTables.bootstrap5.min.css') }}" rel="stylesheet">
+@endpush
+
+@section('btnTambah')
+    @can('create joki/master-joki')
+        <div class="card-toolbar">
+            <button class="btn btn-sm fw-bold btn-primary mb-4" id="btnTambah">
+                <i class="fas fa-plus"></i> Tambah Layanan Joki
+            </button>
+        </div>
+    @endcan
+@endsection
+
+@section('content')
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-bordered align-middle" id="list-joki-table">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Game</th>
+                        <th>Judul Layanan</th>
+                        <th>Harga</th>
+                        <th>Estimasi</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
+    </div>
+
+    {{-- MODAL --}}
+    <div class="modal fade" id="modalJoki" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="formJoki">
+                @csrf
+                <input type="hidden" name="id">
+                <input type="hidden" name="mode_form" value="Tambah">
+
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Form Layanan Joki</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="row">
+                            {{-- Baris 1: Game & Judul --}}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label required">Game</label>
+                                <select name="game_id" id="selectGame" class="form-control" required>
+                                    <option value="">-- Pilih Game --</option>
+                                    @foreach ($games as $game)
+                                        <option value="{{ $game->id }}">{{ $game->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label required">Judul Layanan</label>
+                                <input type="text" name="judul" class="form-control"
+                                    placeholder="Contoh: Joki Rank Mythic" required>
+                            </div>
+
+                            {{-- Baris 2: Harga & Estimasi --}}
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label required">Harga</label>
+                                <input type="number" name="harga" class="form-control" value="0" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Estimasi Waktu</label>
+                                <input type="text" name="estimasi_waktu" class="form-control"
+                                    placeholder="Contoh: 1-2 Hari">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Status</label>
+                                <select name="status" class="form-control">
+                                    <option value="ready">Ready</option>
+                                    <option value="proses">Proses</option>
+                                    <option value="selesai">Selesai</option>
+                                    <option value="batal">Batal</option>
+                                </select>
+                            </div>
+
+                            {{-- Baris 3: Deskripsi --}}
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Deskripsi</label>
+                                <textarea name="deskripsi" class="form-control" rows="2"></textarea>
+                            </div>
+
+                            {{-- Switch --}}
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" name="is_active" value="1"
+                                        id="switchActive" checked>
+                                    <label class="form-check-label" for="switchActive">Aktif</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+@endsection
+
+@push('js')
+    <script src="{{ asset('assets/datatables/jquery.dataTables.min.js') }}"></script>
+    <script src="{{ asset('assets/datatables/dataTables.bootstrap5.min.js') }}"></script>
+
+    <script>
+        let table;
+
+        $(function() {
+            table = $('#list-joki-table').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: "{{ url('joki/master-joki') }}",
+                columns: [{
+                        data: 'DT_RowIndex',
+                        orderable: false,
+                        searchable: false
+                    },
+                    {
+                        data: 'game',
+                        name: 'game.name'
+                    },
+                    {
+                        data: 'judul',
+                        name: 'judul'
+                    }, // Ambil langsung judul
+                    {
+                        data: 'harga_format',
+                        name: 'harga'
+                    },
+                    {
+                        data: 'estimasi_waktu',
+                        name: 'estimasi_waktu'
+                    },
+                    {
+                        data: 'status_display',
+                        orderable: false
+                    },
+                    {
+                        data: 'action',
+                        orderable: false,
+                        searchable: false
+                    },
+                ]
+            });
+
+            // TOMBOL TAMBAH
+            $('#btnTambah').on('click', function() {
+                $('#formJoki')[0].reset();
+                $('[name=id]').val('');
+                $('[name=mode_form]').val('Tambah');
+                $('#selectGame').val('').trigger('change');
+                $('#modalJoki').modal('show');
+            });
+
+            // SIMPAN
+            $('#formJoki').on('submit', function(e) {
+                e.preventDefault();
+                $.ajax({
+                    url: "{{ url('joki/master-joki') }}",
+                    method: "POST",
+                    data: $(this).serialize(),
+                    success: function(res) {
+                        $('#modalJoki').modal('hide');
+                        table.ajax.reload();
+                        Swal.fire('Sukses', res.message, 'success');
+                    },
+                    error: function(xhr) {
+                        Swal.fire('Gagal', 'Cek kembali inputan', 'error');
+                    }
+                });
+            });
+
+            // EDIT
+            $(document).on('click', '.edit', function() {
+                let id = $(this).data('id');
+
+                $.get("{{ url('joki/master-joki') }}" + "/" + id + "/edit", function(res) {
+                    $('#formJoki')[0].reset();
+                    $('[name=id]').val(res.id);
+                    $('[name=mode_form]').val('Edit');
+
+                    $('#selectGame').val(res.game_id);
+                    $('[name=judul]').val(res.judul);
+                    $('[name=harga]').val(res.harga);
+                    $('[name=estimasi_waktu]').val(res.estimasi_waktu);
+                    $('[name=status]').val(res.status);
+                    $('[name=deskripsi]').val(res.deskripsi);
+
+                    if (res.is_active) $('#switchActive').prop('checked', true);
+                    else $('#switchActive').prop('checked', false);
+
+                    $('#modalJoki').modal('show');
+                });
+            });
+
+            // DELETE
+            $(document).on('click', '.delete', function() {
+                let id = $(this).data('id');
+                if (!confirm('Hapus layanan ini permanen?')) return;
+
+                $.ajax({
+                    url: "{{ url('joki/master-joki') }}/" + id,
+                    method: "POST",
+                    data: {
+                        _token: "{{ csrf_token() }}",
+                        _method: 'DELETE'
+                    },
+                    success: function() {
+                        table.ajax.reload();
+                    }
+                });
+            });
+
+        });
+    </script>
+@endpush
