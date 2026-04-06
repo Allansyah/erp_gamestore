@@ -176,8 +176,9 @@ class UserRolePermissionSeeder extends Seeder
 
             'read joki',
             'read joki/master-joki',
-
-
+            'create joki/master-joki',
+            'update joki/master-joki',
+            'delete joki/master-joki',
 
             // // Master / Product
             // 'read master/game',

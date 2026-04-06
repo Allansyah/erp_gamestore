@@ -16,6 +16,14 @@
             white-space: nowrap;
             /* Agar teks tidak turun ke bawah */
         }
+
+        /* Styling untuk preview gambar */
+        .image-preview {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
     </style>
 @endpush
 
@@ -36,32 +44,27 @@
                 <thead>
                     <tr>
                         <th>No</th>
-                        <th>Kode Akun</th> <!-- TAMBAHKAN INI -->
-                        <th>Profile</th>
+                        <th>Gambar</th>
+                        <th>Judul</th> <!-- TAMBAHKAN INI -->
 
+                        <th>Kode Akun</th>
+                        <th>Profile</th>
                         <th>Game</th>
                         <th>Tipe Akun</th>
                         <th>Server</th>
                         <th>Characters</th>
                         <th>Rate</th>
-
-                        <!-- Kolom Login -->
                         <th>Email</th>
                         <th>Pass Akun</th>
                         <th>Pass Email</th>
                         <th>Level</th>
                         <th>Gender</th>
-
-                        <!-- Harga & Tanggal -->
                         <th>Harga Beli</th>
                         <th>Harga Jual</th>
                         <th>Tgl Beli</th>
-
-                        <!-- Info & Status -->
                         <th>Status</th>
                         <th>Deskripsi</th>
                         <th>Catatan</th>
-
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -72,10 +75,11 @@
     {{-- MODAL --}}
     <div class="modal fade" id="modalAkunGame" tabindex="-1">
         <div class="modal-dialog modal-lg">
-            <form id="formAkunGame">
+            <form id="formAkunGame" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="id">
                 <input type="hidden" name="mode_form" value="Tambah">
+                <input type="hidden" name="delete_image" id="deleteImageFlag" value="0">
 
                 <div class="modal-content">
                     <div class="modal-header">
@@ -85,6 +89,27 @@
 
                     <div class="modal-body">
                         <div class="row">
+                            {{-- Upload Gambar --}}
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Gambar Akun</label>
+                                <input type="file" name="image" class="form-control" accept="image/*" id="inputImage">
+                                <div id="previewImage" class="mt-2" style="display: none;">
+                                    <img src="" id="imagePreview"
+                                        style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px;">
+                                    <br>
+                                    <button type="button" class="btn btn-sm btn-danger mt-2" id="btnDeleteImage"
+                                        style="display: none;">
+                                        <i class="fas fa-trash"></i> Hapus Gambar
+                                    </button>
+                                </div>
+                            </div>
+                            {{-- TAMBAHKAN FIELD JUDUL DI SINI --}}
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Judul Akun</label>
+                                <input type="text" name="judul" class="form-control"
+                                    placeholder="Masukkan judul akun..." maxlength="255">
+                                <small class="text-muted">Contoh: Akun Premium Genshin Impact AR55</small>
+                            </div>
                             {{-- Baris 1: Game & Profile --}}
                             <div class="col-md-6 mb-3">
                                 <label class="form-label required">Game</label>
@@ -227,10 +252,43 @@
                 dropdownParent: $('#modalAkunGame')
             });
 
+            // Preview gambar saat pilih file
+            $('#inputImage').on('change', function(e) {
+                let file = e.target.files[0];
+                if (file) {
+                    let reader = new FileReader();
+                    reader.onload = function(e) {
+                        $('#imagePreview').attr('src', e.target.result);
+                        $('#previewImage').show();
+                        $('#btnDeleteImage').hide();
+                        $('#deleteImageFlag').val('0');
+                    }
+                    reader.readAsDataURL(file);
+                } else {
+                    if (currentImageUrl) {
+                        $('#imagePreview').attr('src', currentImageUrl);
+                        $('#previewImage').show();
+                        $('#btnDeleteImage').show();
+                    } else {
+                        $('#previewImage').hide();
+                    }
+                }
+            });
+
+            // Hapus gambar saat edit
+            $('#btnDeleteImage').on('click', function() {
+                $('#imagePreview').attr('src', '');
+                $('#previewImage').hide();
+                $('#inputImage').val('');
+                $('#deleteImageFlag').val('1');
+                currentImageUrl = '';
+            });
+
+            // Initialize DataTable
             table = $('#akun-game-table').DataTable({
                 processing: true,
                 serverSide: true,
-                scrollX: true, // <--- PENTING: Aktifkan Scroll Horizontal
+                scrollX: true,
                 ajax: "{{ url('jual/my-account') }}",
                 columns: [{
                         data: 'DT_RowIndex',
@@ -238,9 +296,20 @@
                         searchable: false
                     },
                     {
+                        data: 'image_display',
+                        orderable: false,
+                        searchable: false
+                    },
+                    { // ✅ TAMBAHKAN INI - Kolom Judul
+                        data: 'judul_display',
+                        name: 'judul',
+                        orderable: true,
+                        searchable: true
+                    },
+                    {
                         data: 'unique_code_display',
                         orderable: false
-                    }, // TAMBAHKAN INI
+                    },
                     {
                         data: 'profile',
                         name: 'simpan.name'
@@ -261,7 +330,6 @@
                         data: 'characters_list',
                         orderable: false
                     },
-                    // Kolom Baru
                     {
                         data: 'rate',
                         orderable: false
@@ -286,7 +354,6 @@
                         data: 'gender_display',
                         name: 'gender'
                     },
-
                     {
                         data: 'harga_beli_format',
                         name: 'harga_beli'
@@ -299,7 +366,6 @@
                         data: 'tanggal_beli_display',
                         name: 'tanggal_beli'
                     },
-
                     {
                         data: 'status_display',
                         orderable: false
@@ -312,7 +378,6 @@
                         data: 'catatan_display',
                         name: 'catatan'
                     },
-
                     {
                         data: 'action',
                         orderable: false,
@@ -321,8 +386,7 @@
                 ]
             });
 
-            // ... Sisa kode javascript Anda untuk loadGameDetails, Tambah, Edit, Delete tetap sama ...
-            // (Pastikan kode sebelumnya ada di sini)
+            let currentImageUrl = '';
 
             // SAAT PILIH GAME (LOAD DATA BERJENJANG)
             $('#selectGame').on('change', function() {
@@ -369,27 +433,42 @@
                 $('#formAkunGame')[0].reset();
                 $('[name=id]').val('');
                 $('[name=mode_form]').val('Tambah');
+                $('[name=judul]').val(''); // ✅ TAMBAHKAN INI
+
                 $('#selectGame').val('').trigger('change');
                 $('#selectTipeAkun').html('<option value="">-- Pilih Game Dulu --</option>');
                 $('#selectServer').html('<option value="">-- Pilih Game Dulu --</option>');
                 $('#selectCharacter').val(null).trigger('change');
+                $('#previewImage').hide();
+                $('#inputImage').val('');
+                $('#deleteImageFlag').val('0');
+                currentImageUrl = '';
                 $('#modalAkunGame').modal('show');
             });
 
-            // SIMPAN
+            // SIMPAN (Menggunakan FormData untuk upload file)
             $('#formAkunGame').on('submit', function(e) {
                 e.preventDefault();
+
+                let formData = new FormData(this);
+
                 $.ajax({
                     url: "{{ url('jual/my-account') }}",
                     method: "POST",
-                    data: $(this).serialize(),
+                    data: formData,
+                    contentType: false,
+                    processData: false,
                     success: function(res) {
                         $('#modalAkunGame').modal('hide');
                         table.ajax.reload();
                         Swal.fire('Sukses', res.message, 'success');
                     },
                     error: function(xhr) {
-                        Swal.fire('Gagal', 'Cek kembali inputan', 'error');
+                        let msg = 'Cek kembali inputan';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            msg = xhr.responseJSON.message;
+                        }
+                        Swal.fire('Gagal', msg, 'error');
                     }
                 });
             });
@@ -401,12 +480,15 @@
                     $('#formAkunGame')[0].reset();
                     $('[name=id]').val(res.id);
                     $('[name=mode_form]').val('Edit');
+                    $('#deleteImageFlag').val('0');
 
                     $('#selectGame').val(res.game_id).trigger('change');
 
                     setTimeout(function() {
                         $('#selectTipeAkun').val(res.kategori_akun_id);
                         $('#selectServer').val(res.server_id);
+                        $('[name=judul]').val(res.judul); // TAMBAHKAN INI
+
                         $('[name=gender]').val(res.gender);
 
                         let charIds = res.characters.map(c => c.id);
@@ -428,6 +510,19 @@
                         else $('#switchRate').prop('checked', false);
                         if (res.is_active) $('#switchActive').prop('checked', true);
                         else $('#switchActive').prop('checked', false);
+
+                        // Handle gambar saat edit
+                        if (res.image_url) {
+                            currentImageUrl = res.image_url;
+                            $('#imagePreview').attr('src', res.image_url);
+                            $('#previewImage').show();
+                            $('#btnDeleteImage').show();
+                        } else {
+                            currentImageUrl = '';
+                            $('#previewImage').hide();
+                            $('#btnDeleteImage').hide();
+                        }
+                        $('#inputImage').val('');
                     }, 500);
 
                     $('#modalAkunGame').modal('show');
@@ -467,20 +562,33 @@
             // DELETE
             $(document).on('click', '.delete', function() {
                 let id = $(this).data('id');
-                if (!confirm('Hapus akun ini permanen?')) return;
-                $.ajax({
-                    url: "{{ url('jual/my-account') }}/" + id,
-                    method: "POST",
-                    data: {
-                        _token: "{{ csrf_token() }}",
-                        _method: 'DELETE'
-                    },
-                    success: function() {
-                        table.ajax.reload();
+                Swal.fire({
+                    title: 'Konfirmasi',
+                    text: 'Hapus akun ini permanen?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    confirmButtonText: 'Ya, Hapus!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: "{{ url('jual/my-account') }}/" + id,
+                            method: "POST",
+                            data: {
+                                _token: "{{ csrf_token() }}",
+                                _method: 'DELETE'
+                            },
+                            success: function(res) {
+                                table.ajax.reload();
+                                Swal.fire('Sukses', res.message, 'success');
+                            },
+                            error: function(xhr) {
+                                Swal.fire('Error', 'Terjadi kesalahan', 'error');
+                            }
+                        });
                     }
                 });
             });
-
         });
     </script>
 @endpush

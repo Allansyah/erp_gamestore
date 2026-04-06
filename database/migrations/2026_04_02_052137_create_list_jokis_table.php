@@ -14,6 +14,8 @@ return new class extends Migration
         Schema::create('list_jokis', function (Blueprint $table) {
             $table->id();
             $table->foreignId('game_id')->constrained('kategori_game')->cascadeOnDelete();
+            $table->string('image')->nullable(); // Tambahkan kolom image di sini
+
             // HAPUS: $table->foreignId('kategori_joki_id')...
 
             $table->string('judul');

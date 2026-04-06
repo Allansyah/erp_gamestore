@@ -14,6 +14,18 @@ class AkunGameDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->addIndexColumn()
+
+            // KOLOM GAMBAR - TAMBAHKAN INI
+            ->addColumn('image_display', function ($row) {
+                if ($row->image_url) {
+                    return '<img src="' . $row->image_url . '" class="img-thumbnail" width="50" height="50" style="object-fit: cover; border-radius: 8px;">';
+                }
+                return '<span class="text-muted">-</span>';
+            })
+            ->addColumn('judul_display', function ($row) {
+                return $row->judul ? '<span title="' . e($row->judul) . '">' . Str::limit($row->judul, 50) . '</span>' : '-';
+            })
+
             ->addColumn('unique_code_display', function ($row) {
                 return '<span class="badge badge-dark font-mono">' . e($row->unique_code) . '</span>';
             })
@@ -47,7 +59,6 @@ class AkunGameDataTable extends DataTable
                 return '<span class="badge badge-light-' . $badgeClass . '">' . ucfirst($row->status) . '</span>';
             })
 
-
             // --- KOLOM BARU ---
             ->addColumn('email_display', fn($row) => $row->email ?? '-')
             ->addColumn('password_display', fn($row) => $row->password ?? '-')
@@ -59,7 +70,6 @@ class AkunGameDataTable extends DataTable
             // Deskripsi & Catatan (Dibatasi 30 karakter)
             ->addColumn('deskripsi_display', function ($row) {
                 if (!$row->deskripsi) return '-';
-                // Tampil singkat, tapi ada title saat hover
                 return '<span title="' . e($row->deskripsi) . '">' . Str::limit($row->deskripsi, 30) . '</span>';
             })
             ->addColumn('catatan_display', function ($row) {
@@ -76,7 +86,8 @@ class AkunGameDataTable extends DataTable
                 return $btn;
             })
 
-            ->rawColumns(['status_display', 'rate', 'action', 'deskripsi_display', 'catatan_display', 'unique_code_display']);
+            // PASTIKAN 'image_display' MASUK DALAM rawColumns
+            ->rawColumns(['image_display', 'judul_display', 'status_display', 'rate', 'action', 'deskripsi_display', 'catatan_display', 'unique_code_display']);
     }
 
     public function query(AkunGame $model): QueryBuilder
@@ -91,44 +102,39 @@ class AkunGameDataTable extends DataTable
             ->columns($this->getColumns())
             ->minifiedAjax()
             ->orderBy(1)
-            // Tambahkan opsi scrollX untuk scroll horizontal
             ->parameters([
                 'scrollX' => true,
-                'responsive' => false // Nonaktifkan responsive agar scrollX bekerja optimal
+                'responsive' => false,
+                'pageLength' => 10,
+                'lengthMenu' => [[10, 25, 50, -1], [10, 25, 50, "All"]]
             ]);
     }
 
     protected function getColumns()
     {
         return [
-            ['data' => 'DT_RowIndex', 'title' => 'No', 'className' => 'text-center'],
-            ['data' => 'unique_code_display', 'title' => 'Kode Akun', 'orderable' => false, 'searchable' => true], // Baris baru
-
-            ['data' => 'game', 'name' => 'game.name', 'title' => 'Game'],
-            ['data' => 'tipe_akun', 'name' => 'kategoriAkun.nama_tipe', 'title' => 'Tipe Akun'],
-            ['data' => 'server_name', 'name' => 'server.name', 'title' => 'Server'],
-            ['data' => 'characters_list', 'name' => 'characters.name', 'title' => 'Characters', 'orderable' => false],
-            ['data' => 'profile', 'name' => 'simpan.name', 'title' => 'Profile'],
-
-            // Kolom Login
-            ['data' => 'email_display', 'name' => 'email', 'title' => 'Email'],
-            ['data' => 'password_display', 'name' => 'password', 'title' => 'Pass Akun'],
-            ['data' => 'email_password_display', 'name' => 'email_password', 'title' => 'Pass Email'],
-            ['data' => 'level_display', 'name' => 'level', 'title' => 'Level'],
-            ['data' => 'gender_display', 'name' => 'gender', 'title' => 'Gender'],
-
-            // Kolom Harga & Tanggal
-            ['data' => 'harga_beli_format', 'name' => 'harga_beli', 'title' => 'Harga Beli'],
-            ['data' => 'harga_jual_format', 'name' => 'harga_jual', 'title' => 'Harga Jual'],
-            ['data' => 'tanggal_beli_display', 'name' => 'tanggal_beli', 'title' => 'Tgl Beli'],
-
-            // Kolom Status & Info
-            ['data' => 'status_display', 'title' => 'Status', 'orderable' => false],
-            ['data' => 'rate', 'title' => 'Rate', 'orderable' => false],
-            ['data' => 'deskripsi_display', 'name' => 'deskripsi', 'title' => 'Deskripsi'],
-            ['data' => 'catatan_display', 'name' => 'catatan', 'title' => 'Catatan'],
-
-            ['data' => 'action', 'title' => 'Action', 'orderable' => false, 'searchable' => false, 'className' => 'text-center'],
+            ['data' => 'DT_RowIndex', 'title' => 'No', 'className' => 'text-center', 'width' => '50'],
+            ['data' => 'image_display', 'title' => 'Gambar', 'orderable' => false, 'searchable' => false, 'width' => '80'], // TAMBAHKAN INI
+            ['data' => 'judul_display', 'title' => 'Judul', 'orderable' => true, 'searchable' => true, 'width' => '200'],
+            ['data' => 'unique_code_display', 'title' => 'Kode Akun', 'orderable' => false, 'searchable' => true, 'width' => '150'],
+            ['data' => 'profile', 'name' => 'simpan.name', 'title' => 'Profile', 'width' => '120'],
+            ['data' => 'game', 'name' => 'game.name', 'title' => 'Game', 'width' => '100'],
+            ['data' => 'tipe_akun', 'name' => 'kategoriAkun.nama_tipe', 'title' => 'Tipe Akun', 'width' => '100'],
+            ['data' => 'server_name', 'name' => 'server.name', 'title' => 'Server', 'width' => '100'],
+            ['data' => 'characters_list', 'name' => 'characters.name', 'title' => 'Characters', 'orderable' => false, 'width' => '200'],
+            ['data' => 'rate', 'title' => 'Rate', 'orderable' => false, 'width' => '60'],
+            ['data' => 'email_display', 'name' => 'email', 'title' => 'Email', 'width' => '150'],
+            ['data' => 'password_display', 'name' => 'password', 'title' => 'Pass Akun', 'width' => '100'],
+            ['data' => 'email_password_display', 'name' => 'email_password', 'title' => 'Pass Email', 'width' => '100'],
+            ['data' => 'level_display', 'name' => 'level', 'title' => 'Level', 'width' => '80'],
+            ['data' => 'gender_display', 'name' => 'gender', 'title' => 'Gender', 'width' => '80'],
+            ['data' => 'harga_beli_format', 'name' => 'harga_beli', 'title' => 'Harga Beli', 'width' => '120'],
+            ['data' => 'harga_jual_format', 'name' => 'harga_jual', 'title' => 'Harga Jual', 'width' => '120'],
+            ['data' => 'tanggal_beli_display', 'name' => 'tanggal_beli', 'title' => 'Tgl Beli', 'width' => '100'],
+            ['data' => 'status_display', 'title' => 'Status', 'orderable' => false, 'width' => '100'],
+            ['data' => 'deskripsi_display', 'name' => 'deskripsi', 'title' => 'Deskripsi', 'width' => '150'],
+            ['data' => 'catatan_display', 'name' => 'catatan', 'title' => 'Catatan', 'width' => '150'],
+            ['data' => 'action', 'title' => 'Action', 'orderable' => false, 'searchable' => false, 'className' => 'text-center', 'width' => '150'],
         ];
     }
 

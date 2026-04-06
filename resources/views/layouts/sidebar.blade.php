@@ -4,11 +4,13 @@
     <!--begin::Logo-->
     <div class="app-sidebar-logo px-6" id="kt_app_sidebar_logo">
         <!--begin::Logo image-->
-        <a href="#">
+        <a href="#" class="app-sidebar-logo-default center">
             {{-- <img alt="Logo" src="{{url('assets/media/logos/custom-3.svg')}}" --}}
-            <img alt="Logo" src="" style=" width: 90%" class="h-45px app-sidebar-logo-default center" />
-            {{-- <img alt="Logo" src="{{url('assets/media/logos/favicon.ico')}}" --}}
-            <img alt="Logo" src="" class="h-20px app-sidebar-logo-minimize center" />
+            {{-- <img alt="Logo" src="" style=" width: 90%" class="h-45px app-sidebar-logo-default center" /> --}}
+            <img alt="Logo" src="{{ url('assets/media/logos/mandos.png') }}" style=" width: 90%"
+                class="h-45px app-sidebar-logo-default center" />
+            <div>MandorShop</div>
+            {{-- <img alt="Logo" src="" class="h-20px app-sidebar-logo-minimize center" /> --}}
         </a>
         <!--end::Logo image-->
         <!--begin::Sidebar toggle-->

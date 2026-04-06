@@ -15,7 +15,18 @@ class ListJokiDataTable extends DataTable
             ->addIndexColumn()
 
             ->addColumn('game', fn($row) => $row->game->name ?? '-')
-            // DIHAPUS: ->addColumn('kategori', ...)
+
+            // Tambah kolom gambar
+            ->addColumn('image_display', function ($row) {
+                if ($row->image) {
+                    return '<img src="' . $row->image_url . '" width="50" height="50" style="object-fit: cover;" class="rounded">';
+                }
+                return '<span class="badge badge-light-secondary">No Image</span>';
+            })
+
+            ->addColumn('deskripsi_short', function ($row) {
+                return strlen($row->deskripsi) > 50 ? substr($row->deskripsi, 0, 50) . '...' : $row->deskripsi;
+            })
 
             ->addColumn('harga_format', function ($row) {
                 return 'Rp ' . number_format($row->harga, 0, ',', '.');
@@ -38,12 +49,11 @@ class ListJokiDataTable extends DataTable
                 return $btn;
             })
 
-            ->rawColumns(['status_display', 'action']);
+            ->rawColumns(['image_display', 'status_display', 'action', 'deskripsi_short']);
     }
 
     public function query(ListJoki $model): QueryBuilder
     {
-        // DIHAPUS: relasi 'kategoriJoki'
         return $model->with(['game'])->newQuery();
     }
 
@@ -59,14 +69,15 @@ class ListJokiDataTable extends DataTable
     protected function getColumns()
     {
         return [
-            ['data' => 'DT_RowIndex', 'title' => 'No'],
-            ['data' => 'game', 'name' => 'game.name', 'title' => 'Game'],
-            // DIHAPUS: kolom kategori
-            ['data' => 'judul', 'title' => 'Judul Layanan'],
-            ['data' => 'harga_format', 'name' => 'harga', 'title' => 'Harga'],
-            ['data' => 'estimasi_waktu', 'title' => 'Estimasi'],
-            ['data' => 'status_display', 'title' => 'Status', 'orderable' => false],
-            ['data' => 'action', 'title' => 'Action', 'orderable' => false, 'searchable' => false],
+            ['data' => 'DT_RowIndex', 'title' => 'No', 'width' => '5%'],
+            ['data' => 'image_display', 'title' => 'Gambar', 'orderable' => false, 'searchable' => false, 'width' => '8%'],
+            ['data' => 'game', 'name' => 'game.name', 'title' => 'Game', 'width' => '10%'],
+            ['data' => 'judul', 'title' => 'Judul Layanan', 'width' => '15%'],
+            ['data' => 'deskripsi_short', 'title' => 'Deskripsi', 'width' => '20%'],
+            ['data' => 'harga_format', 'name' => 'harga', 'title' => 'Harga', 'width' => '12%'],
+            ['data' => 'estimasi_waktu', 'title' => 'Estimasi', 'width' => '10%'],
+            ['data' => 'status_display', 'title' => 'Status', 'orderable' => false, 'width' => '8%'],
+            ['data' => 'action', 'title' => 'Action', 'orderable' => false, 'searchable' => false, 'width' => '12%'],
         ];
     }
 }

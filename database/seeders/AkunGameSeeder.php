@@ -93,7 +93,10 @@ class AkunGameSeeder extends Seeder
 
                 // Harga random
                 $hargaBeli = rand(50000, 500000);
+
                 $hargaJual = $hargaBeli + rand(50000, 300000);
+
+
 
                 // Status random dengan bobot (70% ready, 15% pending, 15% sold)
                 $statusRand = rand(1, 100);
@@ -116,6 +119,15 @@ class AkunGameSeeder extends Seeder
 
                 // Level random
                 $level = rand(1, 100) . (rand(0, 1) ? '+' : '');
+                $judulOptions = [
+                    "Akun {$tipeAkun->nama_tipe} Premium",
+                    "{$game->name} {$tipeAkun->nama_tipe} Siap Pakai",
+                    "Akun {$tipeAkun->nama_tipe} {$server->name}",
+                    "{$game->name} Level {$level} {$tipeAkun->nama_tipe}",
+                    "Akun Langka {$tipeAkun->nama_tipe} - {$server->name}"
+                ];
+                $judul = $judulOptions[array_rand($judulOptions)];
+
 
                 // Deskripsi dinamis
                 $deskripsiOptions = [
@@ -134,6 +146,7 @@ class AkunGameSeeder extends Seeder
                     'kategori_akun_id' => $tipeAkun->id,
                     'server_id' => $server->id,
                     'simpan_id' => $profile ? $profile->id : null,
+                    'judul' => $judul, // TAMBAHKAN INI
                     'email' => $email,
                     'password' => 'pass' . rand(1000, 9999),
                     'email_password' => 'emlpass' . rand(1000, 9999),

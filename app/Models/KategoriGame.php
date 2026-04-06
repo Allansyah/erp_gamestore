@@ -25,6 +25,8 @@ class KategoriGame extends Model
 
     protected $appends = ['image_url'];
 
+
+
     public function getImageUrlAttribute()
     {
         if ($this->image) {
@@ -49,5 +51,10 @@ class KategoriGame extends Model
     public function characters()
     {
         return $this->hasMany(MasterCharacter::class, 'game_id');
+    }
+
+    public function getSlugAttribute()
+    {
+        return strtolower(str_replace(' ', '-', $this->code));
     }
 }

@@ -21,8 +21,10 @@
                 <thead>
                     <tr>
                         <th>No</th>
+                        <th>Gambar</th>
                         <th>Game</th>
                         <th>Judul Layanan</th>
+                        <th>Deskripsi</th>
                         <th>Harga</th>
                         <th>Estimasi</th>
                         <th>Status</th>
@@ -36,7 +38,7 @@
     {{-- MODAL --}}
     <div class="modal fade" id="modalJoki" tabindex="-1">
         <div class="modal-dialog modal-lg">
-            <form id="formJoki">
+            <form id="formJoki" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="id">
                 <input type="hidden" name="mode_form" value="Tambah">
@@ -65,7 +67,20 @@
                                     placeholder="Contoh: Joki Rank Mythic" required>
                             </div>
 
-                            {{-- Baris 2: Harga & Estimasi --}}
+                            {{-- Baris 2: Gambar --}}
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Gambar Layanan</label>
+                                <input type="file" name="image" id="imageInput" class="form-control" accept="image/*">
+                                <div id="imagePreview" class="mt-2" style="display: none;">
+                                    <img id="previewImg" src="" alt="Preview"
+                                        style="max-width: 200px; max-height: 200px;" class="rounded">
+                                    <button type="button" id="removeImage" class="btn btn-sm btn-danger mt-1">Hapus
+                                        Gambar</button>
+                                </div>
+                                <small class="text-muted">Format: JPEG, PNG, JPG, GIF (Max 2MB)</small>
+                            </div>
+
+                            {{-- Baris 3: Harga & Estimasi --}}
                             <div class="col-md-4 mb-3">
                                 <label class="form-label required">Harga</label>
                                 <input type="number" name="harga" class="form-control" value="0" required>
@@ -85,10 +100,10 @@
                                 </select>
                             </div>
 
-                            {{-- Baris 3: Deskripsi --}}
+                            {{-- Baris 4: Deskripsi --}}
                             <div class="col-md-12 mb-3">
                                 <label class="form-label">Deskripsi</label>
-                                <textarea name="deskripsi" class="form-control" rows="2"></textarea>
+                                <textarea name="deskripsi" class="form-control" rows="4" placeholder="Deskripsi lengkap layanan joki..."></textarea>
                             </div>
 
                             {{-- Switch --}}
@@ -118,6 +133,7 @@
 
     <script>
         let table;
+        let currentImagePath = null;
 
         $(function() {
             table = $('#list-joki-table').DataTable({
@@ -130,13 +146,22 @@
                         searchable: false
                     },
                     {
+                        data: 'image_display',
+                        orderable: false,
+                        searchable: false
+                    },
+                    {
                         data: 'game',
                         name: 'game.name'
                     },
                     {
                         data: 'judul',
                         name: 'judul'
-                    }, // Ambil langsung judul
+                    },
+                    {
+                        data: 'deskripsi_short',
+                        name: 'deskripsi'
+                    },
                     {
                         data: 'harga_format',
                         name: 'harga'
@@ -157,29 +182,66 @@
                 ]
             });
 
-            // TOMBOL TAMBAH
-            $('#btnTambah').on('click', function() {
+            // Preview gambar
+            $('#imageInput').on('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        $('#previewImg').attr('src', e.target.result);
+                        $('#imagePreview').show();
+                    }
+                    reader.readAsDataURL(file);
+                } else {
+                    $('#imagePreview').hide();
+                }
+            });
+
+            // Hapus gambar
+            $('#removeImage').on('click', function() {
+                $('#imageInput').val('');
+                $('#imagePreview').hide();
+                currentImagePath = null;
+            });
+
+            // Reset form modal
+            $('#modalJoki').on('hidden.bs.modal', function() {
                 $('#formJoki')[0].reset();
+                $('#imageInput').val('');
+                $('#imagePreview').hide();
                 $('[name=id]').val('');
                 $('[name=mode_form]').val('Tambah');
                 $('#selectGame').val('').trigger('change');
+            });
+
+            // TOMBOL TAMBAH
+            $('#btnTambah').on('click', function() {
                 $('#modalJoki').modal('show');
             });
 
             // SIMPAN
             $('#formJoki').on('submit', function(e) {
                 e.preventDefault();
+
+                let formData = new FormData(this);
+
                 $.ajax({
                     url: "{{ url('joki/master-joki') }}",
                     method: "POST",
-                    data: $(this).serialize(),
+                    data: formData,
+                    processData: false,
+                    contentType: false,
                     success: function(res) {
                         $('#modalJoki').modal('hide');
                         table.ajax.reload();
                         Swal.fire('Sukses', res.message, 'success');
                     },
                     error: function(xhr) {
-                        Swal.fire('Gagal', 'Cek kembali inputan', 'error');
+                        let errorMsg = 'Cek kembali inputan';
+                        if (xhr.responseJSON && xhr.responseJSON.errors) {
+                            errorMsg = Object.values(xhr.responseJSON.errors).join('\n');
+                        }
+                        Swal.fire('Gagal', errorMsg, 'error');
                     }
                 });
             });
@@ -203,6 +265,15 @@
                     if (res.is_active) $('#switchActive').prop('checked', true);
                     else $('#switchActive').prop('checked', false);
 
+                    // Handle preview gambar jika ada
+                    if (res.image) {
+                        currentImagePath = res.image;
+                        $('#previewImg').attr('src', res.image_url);
+                        $('#imagePreview').show();
+                    } else {
+                        $('#imagePreview').hide();
+                    }
+
                     $('#modalJoki').modal('show');
                 });
             });
@@ -210,21 +281,36 @@
             // DELETE
             $(document).on('click', '.delete', function() {
                 let id = $(this).data('id');
-                if (!confirm('Hapus layanan ini permanen?')) return;
-
-                $.ajax({
-                    url: "{{ url('joki/master-joki') }}/" + id,
-                    method: "POST",
-                    data: {
-                        _token: "{{ csrf_token() }}",
-                        _method: 'DELETE'
-                    },
-                    success: function() {
-                        table.ajax.reload();
+                Swal.fire({
+                    title: 'Apakah Anda yakin?',
+                    text: "Data akan dihapus permanen termasuk gambarnya!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Ya, hapus!',
+                    cancelButtonText: 'Batal'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: "{{ url('joki/master-joki') }}/" + id,
+                            method: "POST",
+                            data: {
+                                _token: "{{ csrf_token() }}",
+                                _method: 'DELETE'
+                            },
+                            success: function(res) {
+                                table.ajax.reload();
+                                Swal.fire('Terhapus!', 'Data berhasil dihapus.',
+                                    'success');
+                            },
+                            error: function() {
+                                Swal.fire('Gagal!', 'Data gagal dihapus.', 'error');
+                            }
+                        });
                     }
                 });
             });
-
         });
     </script>
 @endpush

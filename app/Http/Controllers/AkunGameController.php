@@ -11,6 +11,8 @@ use App\Models\MasterCharacter;
 use App\Models\MasterSimpan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AkunGameController extends Controller
 {
@@ -25,7 +27,6 @@ class AkunGameController extends Controller
         return $dataTable->render('master.list-akun-game', compact('title', 'games', 'profiles'));
     }
 
-    // API untuk ambil data berdasarkan Game ID (Dropdown Berjenjang)
     public function getGameDetails($gameId)
     {
         $types = KategoriAkun::where('game_id', $gameId)->where('is_active', 1)->get(['id', 'nama_tipe']);
@@ -46,18 +47,27 @@ class AkunGameController extends Controller
         $request->validate([
             'game_id' => 'required',
             'harga_jual' => 'required|integer',
-            'gender' => 'nullable|in:male,female,other', // <--- TAMBAHKAN INI (Opsional tapi bagus)
+            'gender' => 'nullable|in:male,female,other',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', // Validasi gambar
+            'judul' => 'nullable|string|max:255', // TAMBAHKAN VALIDASI
 
         ]);
 
-        $data = $request->except(['_token', 'mode_form', 'character_ids']);
+        $data = $request->except(['_token', 'mode_form', 'character_ids', 'image']);
         $data['deskripsi'] = $request->deskripsi;
         $data['catatan'] = $request->catatan;
+        $data['judul'] = $request->judul; // TAMBAHKAN INI
 
         $data['is_rated'] = $request->has('is_rated');
         $data['is_active'] = $request->has('is_active');
 
-        // Handle password / email logic if needed
+        // Handle upload gambar
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $fileName = 'akun_' . time() . '_' . Str::random(10) . '.' . $file->getClientOriginalExtension();
+            $file->storeAs('master-akun', $fileName, 'public');
+            $data['image'] = $fileName;
+        }
 
         if ($request->mode_form === 'Tambah') {
             $akun = AkunGame::create($data);
@@ -67,11 +77,32 @@ class AkunGameController extends Controller
             $msg = 'Akun berhasil ditambahkan';
         } else {
             $akun = AkunGame::findOrFail($request->id);
+
+            // Handle update gambar
+            if ($request->hasFile('image')) {
+                // Hapus gambar lama jika ada
+                if ($akun->image && Storage::disk('public')->exists('master-akun/' . $akun->image)) {
+                    Storage::disk('public')->delete('master-akun/' . $akun->image);
+                }
+                $file = $request->file('image');
+                $fileName = 'akun_' . time() . '_' . Str::random(10) . '.' . $file->getClientOriginalExtension();
+                $file->storeAs('master-akun', $fileName, 'public');
+                $data['image'] = $fileName;
+            }
+
+            // Handle hapus gambar via checkbox
+            if ($request->has('delete_image') && $request->delete_image == '1') {
+                if ($akun->image && Storage::disk('public')->exists('master-akun/' . $akun->image)) {
+                    Storage::disk('public')->delete('master-akun/' . $akun->image);
+                }
+                $data['image'] = null;
+            }
+
             $akun->update($data);
             if ($request->filled('character_ids')) {
                 $akun->characters()->sync($request->character_ids);
             } else {
-                $akun->characters()->sync([]); // Kosongkan jika tidak dipilih
+                $akun->characters()->sync([]);
             }
             $msg = 'Akun berhasil diupdate';
         }
@@ -82,9 +113,35 @@ class AkunGameController extends Controller
     public function edit($id)
     {
         Gate::authorize('update jual/my-account');
-
         $akun = AkunGame::with(['characters'])->findOrFail($id);
-        return response()->json($akun);
+
+        // Tambahkan image_url ke response
+        return response()->json([
+            'id' => $akun->id,
+            'unique_code' => $akun->unique_code,
+            'image' => $akun->image,
+            'image_url' => $akun->image_url,
+            'judul' => $akun->judul, // TAMBAHKAN INI
+
+            'game_id' => $akun->game_id,
+            'kategori_akun_id' => $akun->kategori_akun_id,
+            'server_id' => $akun->server_id,
+            'simpan_id' => $akun->simpan_id,
+            'email' => $akun->email,
+            'password' => $akun->password,
+            'email_password' => $akun->email_password,
+            'level' => $akun->level,
+            'gender' => $akun->gender,
+            'harga_beli' => $akun->harga_beli,
+            'harga_jual' => $akun->harga_jual,
+            'status' => $akun->status,
+            'is_rated' => $akun->is_rated,
+            'is_active' => $akun->is_active,
+            'tanggal_beli' => $akun->tanggal_beli,
+            'deskripsi' => $akun->deskripsi,
+            'catatan' => $akun->catatan,
+            'characters' => $akun->characters,
+        ]);
     }
 
     public function updateStatusSold($id)
@@ -92,10 +149,8 @@ class AkunGameController extends Controller
         Gate::authorize('update jual/my-account');
 
         $akun = AkunGame::findOrFail($id);
-
-        // Update status dan catat waktu terjual
         $akun->status = 'sold';
-        $akun->sold_at = now(); // Mengisi kolom sold_at
+        $akun->sold_at = now();
         $akun->save();
 
         return response()->json([
@@ -109,7 +164,13 @@ class AkunGameController extends Controller
         Gate::authorize('delete jual/my-account');
 
         $akun = AkunGame::findOrFail($id);
-        $akun->characters()->sync([]); // Hapus relasi character
+        $akun->characters()->sync([]);
+
+        // Hapus gambar jika ada
+        if ($akun->image && Storage::disk('public')->exists('master-akun/' . $akun->image)) {
+            Storage::disk('public')->delete('master-akun/' . $akun->image);
+        }
+
         $akun->forceDelete();
 
         return response()->json(['success' => true, 'message' => 'Akun berhasil dihapus permanen']);

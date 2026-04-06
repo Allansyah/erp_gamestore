@@ -13,6 +13,9 @@ return new class extends Migration
 
             // UNIQUE CODE - diletakkan setelah id
             $table->string('unique_code', 50)->unique()->nullable();
+            $table->string('image')->nullable(); // Tambahkan kolom image di sini
+            $table->string('judul')->nullable();
+
 
             // Relasi Utama
             $table->foreignId('game_id')->constrained('kategori_game')->cascadeOnDelete();

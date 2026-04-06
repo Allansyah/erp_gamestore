@@ -15,17 +15,19 @@
     <!-- 4. Section Top Up Game -->
     @include('partials.frontgames')
 
+    <!-- 5. Section Marketplace Akun (Sneak Peek) - DINAMIS DARI DATABASE -->
+    {{-- Marketplace Akun Section --}}
     <!-- 5. Section Marketplace Akun (Sneak Peek) -->
     <section class="py-24 relative overflow-hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col md:flex-row justify-between items-center mb-12 gap-6">
                 <div>
-                    <h2 class="text-4xl font-black mb-3 tracking-tight">Marketplace Akun <span
+                    <h2 class="text-3xl sm:text-4xl font-black mb-3 tracking-tight">Marketplace Akun <span
                             class="text-indigo-500">Sultan</span></h2>
-                    <p class="text-slate-400">Beli akun impianmu dengan keamanan terjamin.</p>
+                    <p class="text-slate-400 text-sm sm:text-base">Beli akun impianmu dengan keamanan terjamin.</p>
                 </div>
-                <a href="/accounts"
-                    class="group flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 rounded-2xl font-bold transition">
+                <a href="{{ route('accounts.index') }}"
+                    class="group flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 bg-white/5 hover:bg-white/10 rounded-2xl font-bold transition text-sm sm:text-base">
                     Lihat Semua Akun
                     <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor"
                         viewBox="0 0 24 24">
@@ -35,31 +37,21 @@
                 </a>
             </div>
 
-            <!-- Grid yang sudah diperbaiki -->
-            <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-                @include('components.frontaccount-card', [
-                    'title' => 'MLBB Mythical Glory 120 Skin',
-                    'price' => 1250000,
-                    'rank' => 'M. Glory',
-                    'skin_count' => 120,
-                    'image' => 'https://picsum.photos/600/400?ml1',
-                ])
-                @include('components.frontaccount-card', [
-                    'title' => 'Free Fire Account Old S1',
-                    'price' => 2500000,
-                    'rank' => 'Heroic',
-                    'skin_count' => 45,
-                    'image' => 'https://picsum.photos/600/400?ff1',
-                ])
-                @include('components.frontaccount-card', [
-                    'title' => 'Genshin Impact AR 58 C6 Raiden',
-                    'price' => 4500000,
-                    'rank' => 'AR 58',
-                    'skin_count' => 12,
-                    'image' => 'https://picsum.photos/600/400?gi1',
-                ])
+            {{-- Responsive Grid: 2 kolom di mobile, 5 kolom di desktop --}}
+            {{-- Cukup pakai gap bawaan Tailwind, tanpa CSS custom --}}
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
+                @forelse($featuredAccounts as $account)
+                    <x-frontaccount-card :account="$account" />
+                @empty
+                    <div class="col-span-full text-center py-12">
+                        <div class="text-6xl mb-4">🔍</div>
+                        <h3 class="text-xl font-bold text-white mb-2">Belum Ada Akun</h3>
+                        <p class="text-slate-400">Belum ada akun yang tersedia saat ini.</p>
+                    </div>
+                @endforelse
             </div>
         </div>
+    </section>
     </section>
 
     <!-- 6. CTA Joki Section -->
