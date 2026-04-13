@@ -14,7 +14,7 @@ class MasterSimpanController extends Controller
         Gate::authorize('read game/master-profile-chrome');
 
         $title = "Master Simpan Profil";
-        return $datatable->render('master.simpan', compact('title'));
+        return $datatable->render('master.master-game.simpan', compact('title'));
     }
 
     public function store(Request $request)

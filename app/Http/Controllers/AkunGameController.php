@@ -24,7 +24,7 @@ class AkunGameController extends Controller
         $games = KategoriGame::where('is_active', 1)->get();
         $profiles = MasterSimpan::where('is_active', 1)->get();
 
-        return $dataTable->render('master.list-akun-game', compact('title', 'games', 'profiles'));
+        return $dataTable->render('master.master-stock-akun.list-akun-game', compact('title', 'games', 'profiles'));
     }
 
     public function getGameDetails($gameId)

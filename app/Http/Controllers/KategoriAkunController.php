@@ -20,7 +20,7 @@ class KategoriAkunController extends Controller
         $title = "Kategori Akun Game";
         $games = KategoriGame::where('is_active', 1)->get();
 
-        return $datatable->render('master.type-akun-game', compact('title', 'games'));
+        return $datatable->render('master.master-game.type-akun-game', compact('title', 'games'));
     }
 
 

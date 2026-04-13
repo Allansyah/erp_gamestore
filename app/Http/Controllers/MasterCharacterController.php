@@ -18,7 +18,7 @@ class MasterCharacterController extends Controller
         $title = "Master Character";
         $games = KategoriGame::where('is_active', 1)->get();
 
-        return $datatable->render('master.character', compact('title', 'games'));
+        return $datatable->render('master.master-game.character', compact('title', 'games'));
     }
 
     public function store(Request $request)

@@ -4,14 +4,28 @@
     <!--begin::Logo-->
     <div class="app-sidebar-logo px-6" id="kt_app_sidebar_logo">
         <!--begin::Logo image-->
-        <a href="#" class="app-sidebar-logo-default center">
-            {{-- <img alt="Logo" src="{{url('assets/media/logos/custom-3.svg')}}" --}}
-            {{-- <img alt="Logo" src="" style=" width: 90%" class="h-45px app-sidebar-logo-default center" /> --}}
-            <img alt="Logo" src="{{ url('assets/media/logos/mandos.png') }}" style=" width: 90%"
-                class="h-45px app-sidebar-logo-default center" />
-            <div>MandorShop</div>
-            {{-- <img alt="Logo" src="" class="h-20px app-sidebar-logo-minimize center" /> --}}
+        <a href="#" class="app-sidebar-logo-default"
+            style="display:flex; align-items:center; gap:10px; text-decoration:none;">
+
+            <div
+                style="width:36px; height:36px; background:#534AB7; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                <img alt="Logo" src="{{ url('assets/media/logos/mandos.png') }}"
+                    style="width:22px; height:22px; object-fit:contain; filter:brightness(0) invert(1);">
+            </div>
+
+            <div class="sidebar-logo-texts">
+                <div
+                    style="font-size:13px; font-weight:600; color:var(--color-text-primary); line-height:1.3; letter-spacing:0.01em;">
+                    Mandor<span style="color:#534AB7;">Shop</span>
+                </div>
+                <div
+                    style="font-size:10px; color:var(--color-text-tertiary); letter-spacing:0.08em; text-transform:uppercase; margin-top:1px;">
+                    Management System
+                </div>
+            </div>
+
         </a>
+
         <!--end::Logo image-->
         <!--begin::Sidebar toggle-->
         <div id="kt_app_sidebar_toggle"
@@ -166,3 +180,15 @@
     </div>
     <!--end::Footer-->
 </div>
+
+
+
+<style>
+    [data-kt-app-sidebar-minimize="on"] .sidebar-logo-texts {
+        display: none;
+    }
+
+    [data-kt-app-sidebar-minimize="on"] .app-sidebar-logo-default {
+        justify-content: center;
+    }
+</style>

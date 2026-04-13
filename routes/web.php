@@ -34,12 +34,10 @@ use Illuminate\Support\Facades\Route;
 
 
 
-// baru  
-// frontend
 
+// frontend baru
 // beranda
 Route::get('/', [FrontBerandaController::class, 'index'])->name('beranda');
-
 // halaman akun/accounts
 // HANYA SATU route untuk halaman daftar akun
 Route::get('/accounts', [FrontAccountController::class, 'index'])->name('accounts.index');
@@ -48,7 +46,6 @@ Route::get('/games/{code}', [FrontAccountController::class, 'gameDetail'])->name
 Route::get('/games/{code}/filter', [FrontAccountController::class, 'filterGame'])->name('game.detail.filter');
 // Route untuk detail akun
 Route::get('/account/{id}', [FrontAccountController::class, 'accountDetail'])->name('account.detail');
-
 // halaman joki
 Route::prefix('joki')->name('joki.')->group(function () {
     Route::get('/', [JokiController::class, 'index'])->name('index');
@@ -56,6 +53,8 @@ Route::prefix('joki')->name('joki.')->group(function () {
     Route::get('/service/{id}', [JokiController::class, 'serviceDetail'])->name('detail');
     Route::get('/filter', [JokiController::class, 'filterServices'])->name('filter');
 });
+
+
 
 Route::get('/topup', function () {
     return view('pages.top-up');
@@ -96,17 +95,14 @@ Route::middleware(['auth'])->group(
 
         // Route utama resource
         Route::resource('/jual/my-account', AkunGameController::class);
-        // Custom routes untuk logic tambahan
         Route::get('/jual/my-account/get-details/{game_id}', [AkunGameController::class, 'getGameDetails'])->name('my-account.get-details');
         Route::post('/jual/my-account/sold/{id}', [AkunGameController::class, 'updateStatusSold'])->name('my-account.sold');
 
         // /joki/master-joki
         Route::get('/joki/master-joki/get-details/{gameId}', [ListJokiController::class, 'getGameDetails'])->name('joki.getDetails');
         Route::resource('/joki/master-joki', ListJokiController::class);
-        // Di routes/web.php
         Route::delete('joki/master-joki/{id}/image', [ListJokiController::class, 'deleteImage'])->name('joki.delete-image');
 
-        //Route::resource('/pembelian/pesanan', PesananController::class);
         Route::get('/produk/list', [ProdukController::class, 'listProduk'])->name('produk.list');
     }
 );

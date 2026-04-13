@@ -22,7 +22,7 @@ class ServerController extends Controller
         // Ambil data game untuk dropdown
         $games = KategoriGame::where('is_active', 1)->get();
 
-        return $datatable->render('master.server', compact('title', 'games'));
+        return $datatable->render('master.master-game.server', compact('title', 'games'));
     }
 
     /**

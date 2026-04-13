@@ -15,7 +15,7 @@ class KategoriGameController extends Controller
     {
         Gate::authorize('read game/kategori-game');
         $title = "Kategori Game";
-        return $datatable->render('master.kategori-game', compact('title'));
+        return $datatable->render('master.master-game.kategori-game', compact('title'));
     }
 
     public function store(Request $request)

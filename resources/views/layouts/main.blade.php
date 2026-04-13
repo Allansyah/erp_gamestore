@@ -19,7 +19,7 @@
     <meta property="og:url" content="https://keenthemes.com/metronic" />
     <meta property="og:site_name" content="Keenthemes | Metronic" />
     <link rel="canonical" href="https://preview.keenthemes.com/metronic8" />
-    <link rel="shortcut icon" href="{{ url('assets/media/logos/favicon.ico') }}" />
+    <link rel="shortcut icon" href="{{ url('assets/media/logos/mandos.png') }}" />
     <!--begin::Fonts-->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700" />
     <!--end::Fonts-->
@@ -74,12 +74,12 @@
                     <!--begin::Logo-->
                     <div class="app-sidebar-logo px-6" id="kt_app_sidebar_logo">
                         <!--begin::Logo image-->
-                        <a href="../../demo1/dist/index.html">
+                        {{-- <a href="../../demo1/dist/index.html">
                             <img alt="Logo" src="{{ url('assets/media/logos/default-dark.svg') }}"
                                 class="h-25px app-sidebar-logo-default" />
                             <img alt="Logo" src="{{ url('assets/media/logos/default-small.svg') }}"
                                 class="h-20px app-sidebar-logo-minimize" />
-                        </a>
+                        </a> --}}
                         <!--end::Logo image-->
                         <!--begin::Sidebar toggle-->
                         <div id="kt_app_sidebar_toggle"

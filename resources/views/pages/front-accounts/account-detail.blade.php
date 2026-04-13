@@ -45,13 +45,15 @@
                             class="px-3 py-1 rounded-md bg-[#5b6ef5] text-white font-['Syne',sans-serif] text-[11px] font-bold uppercase tracking-wide">{{ $account->kategoriAkun->nama_tipe ?? 'Akun' }}</span>
                     </div>
 
-                    <h1
-                        class="font-['Syne',sans-serif] text-xl sm:text-2xl lg:text-[1.75rem] font-extrabold text-[#e8edf5] leading-tight m-0">
-                        {{ $account->unique_code }}
-                    </h1>
                     @if ($account->judul)
-                        <p class="text-sm text-[#6b7a99] font-['DM_Sans',sans-serif] -mt-2">{{ $account->judul }}</p>
+                        <h1
+                            class="font-['Syne',sans-serif] text-sm sm:text-2xl lg:text-[1.75rem] font-extrabold text-[#e8edf5] leading-tight m-0">
+                            {{ $account->judul }}</h1>
                     @endif
+
+                    <p class="text-2xl text-[#6b7a99] font-['DM_Sans',sans-serif] -mt-2">
+                        {{ $account->unique_code }}
+                    </p>
 
                     <div class="flex flex-wrap gap-4">
                         <div class="flex items-center gap-1.5 text-[13px] text-[#6b7a99] font-['DM_Sans',sans-serif]">
@@ -130,30 +132,28 @@
         </div>
     </section>
 
-    {{-- Related --}}
+    {{-- Related - MENGGUNAKAN CARD YANG SAMA DENGAN HALAMAN UTAMA --}}
     @if ($relatedAccounts->count() > 0)
         <section class="border-t border-[#1f2d45] py-12 pb-16">
             <div class="max-w-[1280px] mx-auto px-6">
-                <h2 class="font-['Syne',sans-serif] text-xl font-bold text-[#e8edf5] mb-4">Akun Lain dari
-                    {{ $account->game->name }}</h2>
-                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="font-['Syne',sans-serif] text-xl font-bold text-[#e8edf5]">Akun Lain dari
+                        {{ $account->game->name }}</h2>
+                    <a href="{{ route('game.detail', $account->game->code) }}"
+                        class="text-[#5b6ef5] hover:text-[#a5b4fc] text-sm font-['DM_Sans',sans-serif] transition-colors flex items-center gap-1">
+                        Lihat Semua
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                            <polyline points="12 5 19 12 12 19" />
+                        </svg>
+                    </a>
+                </div>
+
+                {{-- Grid Akun - MENGGUNAKAN CARD YANG SAMA PERSIS DENGAN HALAMAN UTAMA --}}
+                <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
                     @foreach ($relatedAccounts as $related)
-                        <a href="{{ route('account.detail', $related->id) }}"
-                            class="bg-[#161e2e] border border-[#1f2d45] rounded-xl overflow-hidden block transition-all duration-200 hover:border-[#5b6ef5] hover:-translate-y-1">
-                            <div class="aspect-video overflow-hidden bg-[#0d1420]">
-                                @if ($related->image_url)
-                                    <img src="{{ $related->image_url }}" alt=""
-                                        class="w-full h-full object-cover transition-transform duration-500 hover:scale-105">
-                                @else
-                                    <div class="w-full h-full flex items-center justify-center text-2xl">🎮</div>
-                                @endif
-                            </div>
-                            <div class="p-2">
-                                <div class="text-[10px] text-[#5b6ef5] font-mono mb-0.5">{{ $related->unique_code }}</div>
-                                <div class="font-['Syne',sans-serif] text-xs font-bold text-[#e8edf5]">Rp
-                                    {{ number_format($related->harga_jual, 0, ',', '.') }}</div>
-                            </div>
-                        </a>
+                        <x-frontaccount-card :account="$related" />
                     @endforeach
                 </div>
             </div>
