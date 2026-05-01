@@ -80,67 +80,6 @@ class NavigationSeeder extends Seeder
                 'permission' => 'read konfigurasi/user'
             ],
 
-            // MASTER DATA (parent)
-            [
-                'name' => 'Master Data',
-                'url'  => 'master',
-                'icon' => 'fas fa-database',
-                'menu_heading' => 'MASTER DATA',
-                'parent' => null,
-                'sort' => 3,
-                'permission' => 'read master'
-            ],
-            [
-                'name' => 'Product Category',
-                'url' => 'master/kategori-produk',
-                'icon' => 'fas fa-tags',
-                'menu_heading' => 'MASTER DATA',
-                'parent' => 'Master Data',
-                'sort' => 6,
-                'permission' => 'read master/kategori-produk'
-            ],
-            [
-                'name' => 'Product',
-                'url' => 'master/produk',
-                'icon' => 'fas fa-tags',
-                'menu_heading' => 'MASTER DATA',
-                'parent' => 'Master Data',
-                'sort' => 6,
-                'permission' => 'read master/produk'
-            ],
-
-
-
-            // akun (parent)
-            [
-                'name' => 'Purchasing',
-                'url' => 'purchasing',
-                'icon' => 'fas fa-shopping-cart',
-                'menu_heading' => 'TRANSACTIONS',
-                'parent' => null,
-                'sort' => 4,
-                'permission' => 'read purchasing'
-            ],
-            [
-                'name' => 'Purchase Orders',
-                'url' => 'purchasing/order',
-                'icon' => 'fas fa-receipt',
-                'menu_heading' => 'TRANSACTIONS',
-                'parent' => 'Purchasing',
-                'sort' => 1,
-                'permission' => 'read purchasing/order'
-            ],
-            [
-                'name' => 'Purchase Invoices',
-                'url' => 'purchasing/invoice',
-                'icon' => 'fas fa-file-invoice-dollar',
-                'menu_heading' => 'TRANSACTIONS',
-                'parent' => 'Purchasing',
-                'sort' => 2,
-                'permission' => 'read purchasing/invoice'
-            ],
-
-
             // MASTER GAME (parent)
             [
                 'name' => 'Master Game',

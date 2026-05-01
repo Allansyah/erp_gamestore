@@ -24,8 +24,8 @@ class KategoriGameDataTable extends DataTable
 
             ->addColumn('action', function ($row) {
                 return '
-                        <button class="btn btn-sm btn-primary edit" data-id="' . $row->id . '">Edit</button>
-                        <button class="btn btn-sm btn-danger delete" data-id="' . $row->id . '">Delete</button>
+                        <button class="btn btn-icon btn-center btn-active-light-primary btn-sm edit" data-id="' . $row->id . '" data-name="' . $row->name . '" data-jenis="edit" title="Edit" ><i class="fas fa-pencil text-primary" style="color: white"></i></button>
+                            <button class="btn btn-icon btn-center btn-active-light-danger btn-sm delete" data-id="' . $row->id . '" data-name="' . $row->name . '" data-jenis="delete" title="Delete" ><i class="fas fa-trash-can text-danger" style="color: white"></i></button>
                     ';
             })
 

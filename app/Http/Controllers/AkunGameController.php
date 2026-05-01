@@ -175,4 +175,42 @@ class AkunGameController extends Controller
 
         return response()->json(['success' => true, 'message' => 'Akun berhasil dihapus permanen']);
     }
+
+    public function show($id)
+    {
+        Gate::authorize('read jual/my-account');
+
+        $akun = AkunGame::with(['game', 'kategoriAkun', 'server', 'simpan', 'characters'])->findOrFail($id);
+
+        return response()->json([
+            'id' => $akun->id,
+            'unique_code' => $akun->unique_code,
+            'image_url' => $akun->image_url,
+            'judul' => $akun->judul, // TAMBAHKAN INI
+            'game' => $akun->game ? $akun->game->name : null,
+            'kategori_akun' => $akun->kategoriAkun ? $akun->kategoriAkun->nama_tipe : null,
+            'server' => $akun->server ? $akun->server->name : null,
+            'simpan' => $akun->simpan ? $akun->simpan->nama_profile : null,
+            'email' => $akun->email,
+            'password' => $akun->password,
+            'email_password' => $akun->email_password,
+            'level' => $akun->level,
+            'gender' => $akun->gender,
+            'harga_beli' => $akun->harga_beli,
+            'harga_jual' => $akun->harga_jual,
+            'status' => $akun->status,
+            'is_rated' => $akun->is_rated,
+            'is_active' => $akun->is_active,
+            'tanggal_beli' => $akun->tanggal_beli,
+            'deskripsi' => $akun->deskripsi,
+            'catatan' => $akun->catatan,
+            'characters' => $akun->characters->map(function ($char) {
+                return [
+                    'id' => $char->id,
+                    'name' => $char->name,
+                    'rarity' => $char->rarity,
+                ];
+            }),
+        ]);
+    }
 }

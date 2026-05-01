@@ -96,6 +96,7 @@ Route::middleware(['auth'])->group(
         // Route utama resource
         Route::resource('/jual/my-account', AkunGameController::class);
         Route::get('/jual/my-account/get-details/{game_id}', [AkunGameController::class, 'getGameDetails'])->name('my-account.get-details');
+        Route::get('/jual/my-account/{id}', [AkunGameController::class, 'show'])->name('my-account.show');
         Route::post('/jual/my-account/sold/{id}', [AkunGameController::class, 'updateStatusSold'])->name('my-account.sold');
 
         // /joki/master-joki
