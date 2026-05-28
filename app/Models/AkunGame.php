@@ -46,6 +46,23 @@ class AkunGame extends Model
         'sold_at' => 'datetime',
     ];
 
+    public function transactions()
+    {
+        return $this->hasMany(Transaction::class, 'akun_game_id');
+    }
+        public function isPurchasable(): bool
+    {
+        return $this->status === 'ready';
+    }
+    // Method untuk menandai akun sebagai terjual
+    public function markAsSold()
+    {
+        $this->update([
+            'status' => 'sold',
+            'sold_at' => now()
+        ]);
+    }
+
     protected $appends = ['image_url']; // TAMBAHKAN INI
 
     // Accessor untuk URL gambar

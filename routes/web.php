@@ -30,6 +30,7 @@ use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\WarehouseController;
+use App\Http\Controllers\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -105,7 +106,18 @@ Route::middleware(['auth'])->group(
         Route::delete('joki/master-joki/{id}/image', [ListJokiController::class, 'deleteImage'])->name('joki.delete-image');
 
         Route::get('/produk/list', [ProdukController::class, 'listProduk'])->name('produk.list');
+
+        // PAYMENT ROUTES - Tambahkan ini
+    Route::get('payment/checkout/{akun}', [PaymentController::class, 'checkout'])->name('payment.checkout');
+    Route::post('payment/create-invoice/{akun}', [PaymentController::class, 'createInvoice'])->name('payment.create');
+    Route::get('payment/success/{transaction}', [PaymentController::class, 'success'])->name('payment.success');
+    Route::get('payment/failed/{transaction}', [PaymentController::class, 'failed'])->name('payment.failed');
+    Route::get('payment/history', [PaymentController::class, 'history'])->name('payment.history');
+    Route::get('test-xendit', [PaymentController::class, 'testXendit'])->name('test.xendit');
+
     }
 );
+
+Route::post('api/xendit-webhook', [PaymentController::class, 'handleWebhook'])->name('xendit.webhook');
 
 Route::get('clear-cache', [CacheController::class, 'index']);

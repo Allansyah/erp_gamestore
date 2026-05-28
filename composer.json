@@ -12,6 +12,7 @@
         "picqer/php-barcode-generator": "^3.2",
         "spatie/laravel-activitylog": "^4.8",
         "spatie/laravel-permission": "^6.7",
+        "xendit/xendit-php": "^7.0",
         "yajra/laravel-datatables-buttons": "^11.0",
         "yajra/laravel-datatables-oracle": "^11.1"
     },
