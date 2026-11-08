@@ -24,6 +24,26 @@ class NavigationSeeder extends Seeder
                 'permission' => 'read dashboard'
             ],
 
+            // FINANCE
+            [
+                'name' => 'Finance',
+                'url'  => 'finance',
+                'icon' => 'fas fa-wallet',
+                'menu_heading' => 'FINANCE',
+                'parent' => null,
+                'sort' => 2,
+                'permission' => 'read finance'
+            ],
+            [
+                'name' => 'Transaksi & Keuangan',
+                'url' => 'finance',
+                'icon' => 'fas fa-file-invoice-dollar',
+                'menu_heading' => 'FINANCE',
+                'parent' => 'Finance',
+                'sort' => 1,
+                'permission' => 'read finance'
+            ],
+
             // CONFIGURATION (parent)
             [
                 'name' => 'Configuration',
@@ -31,7 +51,7 @@ class NavigationSeeder extends Seeder
                 'icon' => 'fas fa-tools',
                 'menu_heading' => 'CONFIGURATION',
                 'parent' => null,
-                'sort' => 2,
+                'sort' => 3,
                 'permission' => 'read configuration'
             ],
             [
@@ -87,7 +107,7 @@ class NavigationSeeder extends Seeder
                 'icon' => 'fas fa-gamepad',
                 'menu_heading' => 'MASTER GAME',
                 'parent' => null,
-                'sort' => 5,
+                'sort' => 6,
                 'permission' => 'read game'
             ],
             [
@@ -142,7 +162,7 @@ class NavigationSeeder extends Seeder
                 'icon' => 'fas fa-gamepad',
                 'menu_heading' => 'MASTER JUAL AKUN',
                 'parent' => null,
-                'sort' => 6,
+                'sort' => 7,
                 'permission' => 'read jual'
             ],
             [
@@ -163,7 +183,7 @@ class NavigationSeeder extends Seeder
                 'icon' => 'fas fa-gamepad',
                 'menu_heading' => 'MASTER JOKI GAME',
                 'parent' => null,
-                'sort' => 7,
+                'sort' => 8,
                 'permission' => 'read joki'
             ],
             [

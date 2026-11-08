@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\KategoriGame;
 use App\Models\AkunGame;
+use App\Models\Transaction;
 use Illuminate\Http\Request;
 
 class FrontAccountController extends Controller
@@ -14,6 +15,9 @@ class FrontAccountController extends Controller
      */
     public function index()
     {
+        // Fallback: expire transaksi kedaluwarsa + lepas kunci akun saat halaman diakses
+        Transaction::expireStalePending();
+
         $games = KategoriGame::where('is_active', 1)->get();
 
         $accounts = AkunGame::where('status', 'ready')
@@ -90,8 +94,11 @@ class FrontAccountController extends Controller
      */
     public function accountDetail($id)
     {
+        // Fallback: expire transaksi kedaluwarsa + lepas kunci akun saat halaman diakses
+        Transaction::expireStalePending();
+
         $account = AkunGame::where('id', $id)
-            ->where('status', 'ready')
+            ->whereIn('status', ['ready', 'pending'])
             ->with(['game', 'kategoriAkun', 'server', 'simpan', 'characters'])
             ->firstOrFail();
 

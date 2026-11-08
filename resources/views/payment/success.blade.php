@@ -8,6 +8,7 @@
             
             <div class="bg-[#0d1420] border border-[#1f2d45] rounded-3xl overflow-hidden shadow-2xl">
                 {{-- Header Status --}}
+                @if($transaction->status == 'paid')
                 <div class="bg-gradient-to-r from-[#22c55e] to-[#16a34a] p-8 text-center">
                     <div class="inline-flex items-center justify-center w-20 h-20 bg-white/20 rounded-full mb-4">
                         <svg width="40" height="40" fill="none" stroke="white" stroke-width="3" viewBox="0 0 24 24">
@@ -17,9 +18,21 @@
                     <h1 class="font-['Syne',sans-serif] text-2xl font-extrabold text-white">Pembayaran Berhasil!</h1>
                     <p class="text-white/80 font-['DM_Sans',sans-serif] text-sm mt-1">Transaksi Anda telah kami verifikasi secara instan.</p>
                 </div>
+                @else
+                <div class="bg-gradient-to-r from-[#f59e0b] to-[#d97706] p-8 text-center">
+                    <div class="inline-flex items-center justify-center w-20 h-20 bg-white/20 rounded-full mb-4">
+                        <svg width="40" height="40" fill="none" stroke="white" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h1 class="font-['Syne',sans-serif] text-2xl font-extrabold text-white">Pembayaran Belum Diterima</h1>
+                    <p class="text-white/80 font-['DM_Sans',sans-serif] text-sm mt-1">Status transaksi: <strong>{{ strtoupper($transaction->status) }}</strong>. Kredensial akun akan tampil setelah pembayaran terkonfirmasi.</p>
+                </div>
+                @endif
 
                 <div class="p-8">
                     {{-- Trophy Icon & Thanks --}}
+                    @if($transaction->status == 'paid')
                     <div class="text-center mb-8">
                         <div class="text-4xl mb-3">🏆</div>
                         <h2 class="font-['Syne',sans-serif] text-xl font-bold text-[#e8edf5]">Terima Kasih Atas Kepercayaan Anda!</h2>
@@ -65,6 +78,7 @@
                             *Klik pada teks untuk menyalin (copy) kredensial.
                         </p>
                     </div>
+                    @endif
 
                     {{-- Action Buttons --}}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -81,10 +95,12 @@
                     </div>
 
                     {{-- Email Note --}}
+                    @if($transaction->status == 'paid')
                     <p class="text-center text-[#6b7a99] text-xs font-['DM_Sans',sans-serif] mt-8 flex items-center justify-center gap-2">
-                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
                         Salinan data akun telah kami kirimkan ke Email Anda.
                     </p>
+                    @endif
                 </div>
             </div>
         </div>

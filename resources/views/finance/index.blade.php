@@ -1,0 +1,389 @@
+@extends('layouts.main')
+
+@push('css')
+    <link href="{{ url('assets/datatables/dataTables.bootstrap5.min.css') }}" rel="stylesheet" type="text/css" />
+    <link href="{{ url('assets/datatables/buttons.bootstrap5.min.css') }}" rel="stylesheet" type="text/css" />
+    <style>
+        .finance-stat {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px 24px;
+            border: 1px solid #f1f1f4;
+        }
+        .finance-stat-label {
+            font-size: 11px;
+            color: #a1a5b7;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .finance-stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #1e1e2d;
+        }
+        .filter-section {
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #f1f1f4;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+        }
+        .filter-section .form-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #a1a5b7;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .detail-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #a1a5b7;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .detail-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e1e2d;
+            margin-bottom: 14px;
+        }
+        .badge-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-paid { background: #e8fff3; color: #50cd89; }
+        .badge-pending { background: #fff8dd; color: #f6c23e; }
+        .badge-failed { background: #fff5f5; color: #f1416c; }
+        .badge-expired { background: #f1f1f4; color: #a1a5b7; }
+    </style>
+@endpush
+
+@section('content')
+    {{-- Summary Cards --}}
+    <div class="row g-4 mb-5">
+        <div class="col-xl-3 col-md-6">
+            <div class="finance-stat">
+                <div class="finance-stat-label">Total Revenue</div>
+                <div class="finance-stat-value" style="color: #5b6ef5;">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="finance-stat">
+                <div class="finance-stat-label">Total Transaksi</div>
+                <div class="finance-stat-value">{{ $totalTransactions }}</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="finance-stat">
+                <div class="finance-stat-label">Rata-rata / Transaksi</div>
+                <div class="finance-stat-value" style="color: #50cd89;">Rp {{ number_format($avgOrder, 0, ',', '.') }}</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="finance-stat">
+                <div class="finance-stat-label">Revenue Hari Ini</div>
+                <div class="finance-stat-value" style="color: #f6c23e;">Rp {{ number_format($todayRevenue, 0, ',', '.') }}</div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Filter Section --}}
+    <div class="filter-section" id="filterSection">
+        <div class="row g-3 align-items-end">
+            <div class="col-xl-2 col-md-4">
+                <label class="form-label">Dari Tanggal</label>
+                <input type="date" class="form-control form-control-sm" id="date_from" value="{{ request('date_from') }}">
+            </div>
+            <div class="col-xl-2 col-md-4">
+                <label class="form-label">Sampai Tanggal</label>
+                <input type="date" class="form-control form-control-sm" id="date_to" value="{{ request('date_to') }}">
+            </div>
+            <div class="col-xl-2 col-md-4">
+                <label class="form-label">Status</label>
+                <select class="form-select form-select-sm" id="filter_status">
+                    <option value="all">Semua Status</option>
+                    <option value="paid" {{ request('status') == 'paid' ? 'selected' : '' }}>Paid</option>
+                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
+                    <option value="failed" {{ request('status') == 'failed' ? 'selected' : '' }}>Failed</option>
+                    <option value="expired" {{ request('status') == 'expired' ? 'selected' : '' }}>Expired</option>
+                </select>
+            </div>
+            <div class="col-xl-2 col-md-4">
+                <label class="form-label">Metode Pembayaran</label>
+                <select class="form-select form-select-sm" id="filter_payment">
+                    <option value="all">Semua Metode</option>
+                    @foreach($paymentMethods as $method)
+                        <option value="{{ $method }}" {{ request('payment_method') == $method ? 'selected' : '' }}>
+                            {{ strtoupper($method) }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-xl-2 col-md-4">
+                <label class="form-label">Cari</label>
+                <input type="text" class="form-control form-control-sm" id="search_query"
+                       placeholder="ID / Nama / Email" value="{{ request('search_query') }}">
+            </div>
+            <div class="col-xl-2 col-md-4 d-flex gap-2">
+                <button class="btn btn-sm btn-primary fw-bold" id="btnFilter" style="flex:1;">
+                    <i class="fas fa-search me-1"></i> Filter
+                </button>
+                <button class="btn btn-sm btn-light fw-bold" id="btnReset" style="flex:1;">
+                    <i class="fas fa-redo me-1"></i> Reset
+                </button>
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col-12 d-flex gap-2">
+                <a href="#" class="btn btn-sm btn-success fw-bold" id="btnExportCsv">
+                    <i class="fas fa-file-csv me-1"></i> Export CSV
+                </a>
+                <button type="button" class="btn btn-sm btn-info fw-bold" id="btnPrint" style="color:#fff;">
+                    <i class="fas fa-print me-1"></i> Print
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- DataTable --}}
+    <div class="card card-docs flex-row-fluid mb-2">
+        <div class="card-body fs-6 py-15 px-10 text-gray-700">
+            <div class="table-responsive">
+                <table id="transaction-table" class="table align-middle table-row-bordered fs-6 gy-5">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width:50px;">Aksi</th>
+                            <th>Transaksi ID</th>
+                            <th>Pembeli</th>
+                            <th>Produk</th>
+                            <th>Jumlah</th>
+                            <th>Status</th>
+                            <th>Metode</th>
+                            <th>Tanggal</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {{-- Detail Modal --}}
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title fw-bold">Detail Transaksi</h3>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal">
+                        <span class="svg-icon svg-icon-1">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect opacity="0.5" x="6" y="17.3137" width="16" height="2" rx="1" transform="rotate(-45 6 17.3137)" fill="currentColor"/>
+                                <rect x="7.41422" y="6" width="16" height="2" rx="1" transform="rotate(45 7.41422 6)" fill="currentColor"/>
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+                <div class="modal-body" id="detailBody">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <p class="mt-3 text-muted">Memuat data...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('js')
+    <script src="{{ url('assets/datatables/jquery.dataTables.min.js') }}"></script>
+    <script src="{{ url('assets/datatables/dataTables.bootstrap5.min.js') }}"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
+
+    <script>
+        $(function () {
+            var table = $('#transaction-table').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: '{{ route("finance.index") }}',
+                    data: function (d) {
+                        d.date_from = $('#date_from').val();
+                        d.date_to = $('#date_to').val();
+                        d.status = $('#filter_status').val();
+                        d.payment_method = $('#filter_payment').val();
+                        d.search_query = $('#search_query').val();
+                    }
+                },
+                language: {
+                    paginate: {
+                        previous: '<span class="fas fa-angle-double-left"></span>',
+                        next: '<span class="fas fa-angle-double-right"></span>'
+                    },
+                    search: '',
+                    searchPlaceholder: 'Cari transaksi...'
+                },
+                lengthMenu: [
+                    [10, 25, 50, 100, -1],
+                    [10, 25, 50, 100, 'All']
+                ],
+                columns: [
+                    { data: 'action', orderable: false, searchable: false, className: 'text-center', width: '50px' },
+                    { data: 'transaction_id', orderable: true, searchable: true, width: '200px' },
+                    { data: 'buyer', orderable: false, searchable: false, width: '180px' },
+                    { data: 'product', orderable: false, searchable: false, width: '180px' },
+                    { data: 'amount', orderable: true, searchable: false, width: '130px' },
+                    { data: 'status', orderable: true, searchable: false, width: '100px' },
+                    { data: 'payment_method', orderable: true, searchable: false, width: '100px' },
+                    { data: 'created_at', orderable: true, searchable: false, width: '120px' },
+                ],
+                order: [[0, 'desc']],
+                dom: 'lfrtip',
+                buttons: [],
+            });
+
+            // Filter button
+            $('#btnFilter').on('click', function () {
+                table.ajax.reload();
+            });
+
+            // Reset button
+            $('#btnReset').on('click', function () {
+                $('#date_from').val('');
+                $('#date_to').val('');
+                $('#filter_status').val('all');
+                $('#filter_payment').val('all');
+                $('#search_query').val('');
+                table.ajax.reload();
+            });
+
+            // Enter key search
+            $('#search_query').on('keypress', function (e) {
+                if (e.which === 13) {
+                    table.ajax.reload();
+                }
+            });
+
+            // Export CSV
+            $('#btnExportCsv').on('click', function (e) {
+                e.preventDefault();
+                var params = new URLSearchParams({
+                    date_from: $('#date_from').val(),
+                    date_to: $('#date_to').val(),
+                    status: $('#filter_status').val(),
+                    payment_method: $('#filter_payment').val(),
+                    search_query: $('#search_query').val(),
+                });
+                window.location.href = '{{ route("finance.export") }}?' + params.toString();
+            });
+
+            // Print
+            $('#btnPrint').on('click', function () {
+                window.print();
+            });
+
+            // View Detail
+            $(document).on('click', '.view-detail', function () {
+                var id = $(this).data('id');
+                var $body = $('#detailBody');
+                $body.html('<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div><p class="mt-3 text-muted">Memuat data...</p></div>');
+                $('#detailModal').modal('show');
+
+                $.ajax({
+                    url: '{{ url("finance/detail") }}/' + id,
+                    method: 'GET',
+                    success: function (data) {
+                        var statusClass = {
+                            paid: 'badge-paid',
+                            pending: 'badge-pending',
+                            failed: 'badge-failed',
+                            expired: 'badge-expired',
+                        }[data.status] || 'badge-expired';
+
+                        var html = `
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="detail-label">Transaction ID</div>
+                                    <div class="detail-value" style="color:#5b6ef5; font-family:monospace;">#${data.transaction_id}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Status</div>
+                                    <div class="detail-value">
+                                        <span class="badge-status ${statusClass}">
+                                            <i class="fas fa-circle" style="font-size:5px;"></i> ${data.status.toUpperCase()}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-12"><hr class="my-0"></div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Pembeli</div>
+                                    <div class="detail-value">${data.buyer.name}</div>
+                                    <div style="font-size:12px; color:#a1a5b7;">${data.buyer.email}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Jumlah</div>
+                                    <div class="detail-value" style="font-size:20px; color:#1e1e2d;">Rp ${data.amount}</div>
+                                </div>
+                                <div class="col-12"><hr class="my-0"></div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Produk</div>
+                                    <div class="detail-value">${data.product.judul}</div>
+                                    <div style="font-size:12px; color:#a1a5b7;">${data.product.game} / ${data.product.kategori}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Server</div>
+                                    <div class="detail-value">${data.product.server}</div>
+                                </div>
+                                <div class="col-12"><hr class="my-0"></div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Metode Pembayaran</div>
+                                    <div class="detail-value">${data.payment_method}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Tanggal Dibuat</div>
+                                    <div class="detail-value">${data.created_at}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Tanggal Bayar</div>
+                                    <div class="detail-value">${data.paid_at}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="detail-label">Expired At</div>
+                                    <div class="detail-value">${data.expired_at}</div>
+                                </div>
+                        `;
+
+                        if (data.payment_details && typeof data.payment_details === 'object') {
+                            html += `<div class="col-12"><hr class="my-0"></div>
+                                <div class="col-12">
+                                    <div class="detail-label">Payment Details (Xendit)</div>
+                                    <pre class="mt-2 p-3 rounded" style="background:#f9f9f9; font-size:11px; max-height:200px; overflow:auto;">${JSON.stringify(data.payment_details, null, 2)}</pre>
+                                </div>`;
+                        }
+
+                        html += '</div>';
+                        $body.html(html);
+                    },
+                    error: function () {
+                        $body.html('<div class="text-center py-5 text-danger"><i class="fas fa-exclamation-triangle fa-3x mb-3"></i><p>Gagal memuat data transaksi.</p></div>');
+                    }
+                });
+            });
+        });
+    </script>
+@endpush

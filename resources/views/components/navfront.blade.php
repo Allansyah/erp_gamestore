@@ -89,7 +89,7 @@
                                     </svg>
                                     Saldo & Point
                                 </a>
-                                <a href="/dashboard"
+                                <a href="/profile"
                                     class="flex items-center gap-3 px-5 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white transition-colors">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

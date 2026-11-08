@@ -31,6 +31,13 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\TopUpController;
+use App\Http\Controllers\Admin\DitusiGameController;
+use App\Http\Controllers\Admin\DitusiProductController;
+use App\Http\Controllers\Admin\DitusiTransactionController;
+use App\Services\DitusiService;
 use Illuminate\Support\Facades\Route;
 
 
@@ -57,17 +64,16 @@ Route::prefix('joki')->name('joki.')->group(function () {
 
 
 
-Route::get('/topup', function () {
-    return view('pages.top-up');
-})->name('topup');
+Route::get('/topup', [TopUpController::class, 'games'])->name('topup');
+Route::get('/topup/game/{gameCode}', [TopUpController::class, 'products'])->name('topup.products');
+Route::get('/topup/checkout/{productCode}', [TopUpController::class, 'checkout'])->name('topup.checkout');
 
 
 // halaman admin
 
-Route::get('/dashboard', function () {
-    $title = 'Dashboard';
-    return view('dashboard', compact('title'));
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -90,7 +96,7 @@ Route::middleware(['auth'])->group(
         //neww
         Route::resource('/game/kategori-game', KategoriGameController::class);
         Route::resource('/game/master-game-akun', KategoriAkunController::class);
-        Route::resource('/game/master-server', ServerController::class);
+        Route::resource('/game/master-server', ServerController::class);    
         Route::resource('/game/master-character', MasterCharacterController::class);
         Route::resource('/game/master-profile-chrome', MasterSimpanController::class);
 
@@ -112,12 +118,51 @@ Route::middleware(['auth'])->group(
     Route::post('payment/create-invoice/{akun}', [PaymentController::class, 'createInvoice'])->name('payment.create');
     Route::get('payment/success/{transaction}', [PaymentController::class, 'success'])->name('payment.success');
     Route::get('payment/failed/{transaction}', [PaymentController::class, 'failed'])->name('payment.failed');
-    Route::get('payment/history', [PaymentController::class, 'history'])->name('payment.history');
-    Route::get('test-xendit', [PaymentController::class, 'testXendit'])->name('test.xendit');
+        Route::get('payment/history', [PaymentController::class, 'history'])->name('payment.history');
+        Route::post('payment/cancel/{transaction}', [PaymentController::class, 'cancel'])->name('payment.cancel');
+        Route::get('test-xendit', [PaymentController::class, 'testXendit'])->name('test.xendit');
+
+        // FINANCE ROUTES
+        Route::prefix('finance')->name('finance.')->group(function () {
+            Route::get('/', [FinanceController::class, 'index'])->name('index');
+            Route::get('/export', [FinanceController::class, 'export'])->name('export');
+            Route::get('/detail/{transaction}', [FinanceController::class, 'detail'])->name('detail');
+        });
+
+        // DITUSI ADMIN ROUTES
+        Route::prefix('admin/ditusi')->name('admin.ditusi.')->group(function () {
+            Route::get('/games', [DitusiGameController::class, 'index'])->name('games.index');
+            Route::get('/games/{id}', [DitusiGameController::class, 'show'])->name('games.show');
+            Route::post('/games/{id}/toggle', [DitusiGameController::class, 'toggleActive'])->name('games.toggle');
+
+            Route::get('/products', [DitusiProductController::class, 'index'])->name('products.index');
+            Route::get('/products/{id}', [DitusiProductController::class, 'show'])->name('products.show');
+            Route::post('/products/{id}/toggle', [DitusiProductController::class, 'toggleActive'])->name('products.toggle');
+
+            Route::get('/transactions', [DitusiTransactionController::class, 'index'])->name('transactions.index');
+            Route::get('/transactions/{id}', [DitusiTransactionController::class, 'show'])->name('transactions.show');
+            Route::post('/transactions/{id}/sync', [DitusiTransactionController::class, 'syncStatus'])->name('transactions.sync');
+
+            Route::get('/balance', function (DitusiService $ditusi) {
+                try {
+                    $response = $ditusi->getBalance();
+                    return response()->json($response);
+                } catch (\Exception $e) {
+                    return response()->json(['error' => $e->getMessage()], 500);
+                }
+            })->name('balance');
+        });
+
+        // USER TOPUP PAYMENT ROUTES
+        Route::post('/topup/order', [TopUpController::class, 'createOrder'])->name('topup.order');
+        Route::get('/topup/success/{transaction}', [TopUpController::class, 'success'])->name('topup.success');
+        Route::get('/topup/failed/{transaction}', [TopUpController::class, 'failed'])->name('topup.failed');
+        Route::get('/topup/history', [TopUpController::class, 'history'])->name('topup.history');
 
     }
 );
 
-Route::post('api/xendit-webhook', [PaymentController::class, 'handleWebhook'])->name('xendit.webhook');
+// Xendit webhook terdaftar di routes/api.php (tanpa CSRF middleware)
+Route::post('api/ditusi-topup-webhook', [TopUpController::class, 'handleXenditWebhook'])->name('ditusi.topup.webhook');
 
 Route::get('clear-cache', [CacheController::class, 'index']);

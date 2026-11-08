@@ -113,9 +113,14 @@
                                 <div class="menu-sub menu-sub-accordion">
                                     @foreach ($menu->subMenu as $subMenu)
                                         @can('read ' . $subMenu->url)
+                                            @php
+                                                $urlParts = explode('/', $subMenu->url);
+                                                $isActive = request()->segment(1) == ($urlParts[0] ?? '') &&
+                                                            (isset($urlParts[1]) ? request()->segment(2) == $urlParts[1] : true);
+                                            @endphp
                                             <div class="menu-item">
                                                 <!--begin:Menu link-->
-                                                <a class="menu-link {{ request()->segment(1) == explode('/', $subMenu->url)[0] && request()->segment(2) == explode('/', $subMenu->url)[1] ? 'active' : '' }}"
+                                                <a class="menu-link {{ $isActive ? 'active' : '' }}"
                                                     href="{{ url($subMenu->url) }}">
                                                     <span class="menu-bullet">
                                                         <span class="bullet bullet-dot"></span>

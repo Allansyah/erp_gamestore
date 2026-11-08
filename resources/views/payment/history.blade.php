@@ -79,6 +79,10 @@
   .badge-paid    { background: rgba(34,197,94,0.1);  color: #4ade80; }
   .badge-pending { background: rgba(234,179,8,0.1);  color: #facc15; }
   .badge-failed  { background: rgba(239,68,68,0.1);  color: #f87171; }
+  .badge-expired { background: rgba(148,163,184,0.1); color: #94a3b8; }
+
+  .btn-danger { background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); border-color: #ef4444; color: #fff; }
 
   /* Button Action */
   .btn-action {
@@ -161,7 +165,8 @@
                   $badge = [
                     'paid'    => 'badge-paid',
                     'pending' => 'badge-pending',
-                    'failed'  => 'badge-failed'
+                    'failed'  => 'badge-failed',
+                    'expired' => 'badge-expired'
                   ][$trans->status] ?? 'badge-failed';
                 @endphp
                 <tr>
@@ -182,8 +187,15 @@
                   <td class="text-center">
                     @if($trans->status == 'paid')
                       <a href="{{ route('payment.success', $trans->id) }}" class="btn-action btn-outline">Detail</a>
-                    @elseif($trans->status == 'pending' && $trans->payment_link)
-                      <a href="{{ $trans->payment_link }}" class="btn-action btn-primary-blue" target="_blank">Bayar</a>
+                    @elseif($trans->status == 'pending')
+                      @if($trans->payment_link)
+                        <a href="{{ $trans->payment_link }}" class="btn-action btn-primary-blue" target="_blank">Bayar</a>
+                      @endif
+                      <form action="{{ route('payment.cancel', $trans->id) }}" method="POST" class="d-inline ms-1">
+                        @csrf
+                        <button type="submit" class="btn-action btn-danger"
+                          onclick="return confirm('Batalkan pembelian akun ini?')">Batalkan</button>
+                      </form>
                     @else
                       <span style="color: #3d4d66;">—</span>
                     @endif

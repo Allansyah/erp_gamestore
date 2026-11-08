@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\DataTables\TransactionDataTable;
+use App\Models\Transaction;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Response;
+
+class FinanceController extends Controller
+{
+    public function index(TransactionDataTable $dataTable)
+    {
+        Gate::authorize('read finance');
+        $title = 'Finance';
+
+        $query = Transaction::with(['akunGame.game', 'user']);
+
+        if (request()->filled('date_from')) {
+            $query->whereDate('created_at', '>=', request('date_from'));
+        }
+        if (request()->filled('date_to')) {
+            $query->whereDate('created_at', '<=', request('date_to'));
+        }
+        if (request()->filled('status') && request('status') !== 'all') {
+            $query->where('status', request('status'));
+        }
+        if (request()->filled('payment_method') && request('payment_method') !== 'all') {
+            $query->where('payment_method', request('payment_method'));
+        }
+        if (request()->filled('search_query')) {
+            $search = request('search_query');
+            $query->where(function ($q) use ($search) {
+                $q->where('transaction_id', 'like', "%{$search}%")
+                  ->orWhereHas('user', function ($q2) use ($search) {
+                      $q2->where('name', 'like', "%{$search}%")
+                         ->orWhere('email', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $totalRevenue = (clone $query)->where('status', 'paid')->sum('amount');
+        $totalTransactions = (clone $query)->count();
+        $paidCount = (clone $query)->where('status', 'paid')->count();
+        $todayRevenue = Transaction::where('status', 'paid')
+            ->whereDate('paid_at', Carbon::today())
+            ->sum('amount');
+        $avgOrder = $paidCount > 0 ? round($totalRevenue / $paidCount) : 0;
+
+        $paymentMethods = Transaction::whereNotNull('payment_method')
+            ->where('payment_method', '!=', '')
+            ->distinct()
+            ->pluck('payment_method');
+
+        return $dataTable->render('finance.index', compact(
+            'title',
+            'totalRevenue',
+            'totalTransactions',
+            'paidCount',
+            'todayRevenue',
+            'avgOrder',
+            'paymentMethods'
+        ));
+    }
+
+    public function detail($id)
+    {
+        $transaction = Transaction::with(['akunGame.game', 'akunGame.kategoriAkun', 'akunGame.server', 'user'])
+            ->findOrFail($id);
+
+        $paymentDetails = $transaction->payment_details;
+
+        return response()->json([
+            'id' => $transaction->id,
+            'transaction_id' => $transaction->transaction_id,
+            'amount' => number_format($transaction->amount, 0, ',', '.'),
+            'amount_raw' => $transaction->amount,
+            'status' => $transaction->status,
+            'payment_method' => $transaction->payment_method ?? '-',
+            'payment_link' => $transaction->payment_link,
+            'paid_at' => $transaction->paid_at ? $transaction->paid_at->format('d M Y H:i') . ' WIB' : '-',
+            'created_at' => $transaction->created_at->format('d M Y H:i') . ' WIB',
+            'expired_at' => $transaction->expired_at ? $transaction->expired_at->format('d M Y H:i') . ' WIB' : '-',
+            'buyer' => [
+                'name' => $transaction->user->name ?? '-',
+                'email' => $transaction->user->email ?? '-',
+            ],
+            'product' => [
+                'judul' => $transaction->akunGame->judul ?? '-',
+                'game' => $transaction->akunGame->game->name ?? '-',
+                'kategori' => $transaction->akunGame->kategoriAkun->nama_tipe ?? '-',
+                'server' => $transaction->akunGame->server->name ?? '-',
+            ],
+            'payment_details' => $paymentDetails,
+        ]);
+    }
+
+    public function export(Request $request)
+    {
+        $query = Transaction::with(['akunGame.game', 'user']);
+
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+        if ($request->filled('payment_method') && $request->payment_method !== 'all') {
+            $query->where('payment_method', $request->payment_method);
+        }
+        if ($request->filled('search_query')) {
+            $search = $request->search_query;
+            $query->where(function ($q) use ($search) {
+                $q->where('transaction_id', 'like', "%{$search}%")
+                  ->orWhereHas('user', function ($q2) use ($search) {
+                      $q2->where('name', 'like', "%{$search}%")
+                         ->orWhere('email', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $transactions = $query->orderBy('created_at', 'desc')->get();
+
+        $csvHeader = ['ID', 'Transaction ID', 'Pembeli', 'Email', 'Produk', 'Game', 'Jumlah (IDR)', 'Status', 'Metode Pembayaran', 'Tanggal Bayar', 'Tanggal Dibuat'];
+
+        $callback = function () use ($transactions, $csvHeader) {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, $csvHeader);
+
+            foreach ($transactions as $tx) {
+                fputcsv($handle, [
+                    $tx->id,
+                    $tx->transaction_id,
+                    $tx->user->name ?? '-',
+                    $tx->user->email ?? '-',
+                    $tx->akunGame->judul ?? '-',
+                    $tx->akunGame->game->name ?? '-',
+                    $tx->amount,
+                    strtoupper($tx->status),
+                    strtoupper($tx->payment_method ?? '-'),
+                    $tx->paid_at ? $tx->paid_at->format('d M Y H:i') : '-',
+                    $tx->created_at->format('d M Y H:i'),
+                ]);
+            }
+
+            fclose($handle);
+        };
+
+        $filename = 'Finance_' . Carbon::now()->format('Ymd_His') . '.csv';
+
+        return Response::stream($callback, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Pragma' => 'no-cache',
+            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires' => '0',
+        ]);
+    }
+}

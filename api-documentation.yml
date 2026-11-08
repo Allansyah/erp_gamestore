@@ -1,0 +1,1636 @@
+logo: https://cdn.ditusi.co.id/assets/logo-ditusi-dark.png
+openapi: 3.1.3
+servers:
+  - url: "https://api.ditusi.co.id/api/dev/v1"
+    description: Development/Sandbox Environment
+  - url: "https://api.ditusi.co.id/api/v1"
+    description: Production Environment
+info:
+  license:
+    name: MIT License
+    url: https://opensource.org/licenses/MIT
+  title: DITUSI OFFICIAL - Reseller API Documentation
+  version: 1.3.0
+  summary: API for game top-up resellers to integrate with DITUSI platform
+  description: |
+    # Welcome to DITUSI API
+
+    The DITUSI Reseller API allows you to integrate our game top-up services directly into your application. You can synchronize product catalogs, create orders, check transaction status, and monitor your balance programmatically.
+
+    ## Key Features
+    - **Product Catalog Sync** - Retrieve available games and products
+    - **Order Management** - Create and track top-up orders
+    - **Real-time Notifications** - Webhook callbacks for order and product updates
+    - **Balance Tracking** - Monitor your reseller account balance
+
+    ## Getting Started
+
+    ### 1. Register as a Reseller
+    Before you can use the API, you need a DITUSI reseller account.
+
+    ### 2. Get Your API Credentials
+    Once registered, navigate to **API Management Settings** in your dashboard to:
+    - Generate your `Client ID` and `Client Secret`
+    - Configure your webhook callback URLs
+    - Set up IP whitelisting
+
+    🔗 [API Management Dashboard](https://ditusi.co.id/user/api-management)
+
+    ### 3. Authenticate and Start Building
+    Every API call requires authentication. First, generate an access token, then use it for subsequent requests. See the [Authentication](#tag/Authorization) section for details.
+
+    ## Quick Example
+
+    ```bash
+    # Step 1: Generate access token
+    curl -X GET "https://api.ditusi.co.id/api/v1/access-token" \
+      -H "X-CLIENT-ID: YOUR_CLIENT_ID" \
+      -H "X-TIMESTAMP: $(date -Iseconds)" \
+      -H "X-SIGNATURE: $(echo -n 'YOUR_CLIENT_KEY:TIMESTAMP' | sha256sum | awk '{print $1}')"
+
+    # Step 2: Use the token to get products
+    curl -X GET "https://api.ditusi.co.id/api/v1/product" \
+      -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+      -H "X-CLIENT-ID: YOUR_CLIENT_ID" \
+      -H "X-TIMESTAMP: $(date -Iseconds)" \
+      -H "X-SIGNATURE: YOUR_SIGNATURE"
+    ```
+
+    ## API Version History
+
+    | Version | Date | Changes |
+    |---------|------|---------|
+    | **1.3.0** | 2026-04-08 | Added mandatory `endUserIpAddress` field for Hoyoverse games (Genshin Impact, Zenless Zone Zero, etc.) |
+    | **1.2.0** | 2025-11-25 | Added sandbox endpoint for webhook testing |
+    | **1.1.0** | 2025-06-26 | Updated response codes for create order endpoint |
+    | **1.0.0** | - | Initial release |
+
+    ## Base URLs
+
+    | Environment | URL |
+    |-------------|-----|
+    | **Development** | `https://api.ditusi.co.id/api/dev/v1` |
+    | **Production** | `https://api.ditusi.co.id/api/v1` |
+
+    > 💡 **Tip:** Use the development environment for testing with sandbox credentials before going live.
+
+    ## Sandbox Credentials
+
+    | Credential | Value |
+    |------------|-------|
+    | Client ID | `421341515` |
+    | Client Key | `0spOZMo16aFQLKwKz` |
+
+    ## Rate Limits
+
+    | Scope | Limit |
+    |-------|-------|
+    | All API endpoints | 500 requests per 10 seconds (per IP) |
+    | Webhook sandbox tests | 50 requests per 10 seconds (per IP) |
+
+    If you exceed these limits, you'll receive a `429 Too Many Requests` response.
+
+    ## Authentication Overview
+
+    All API endpoints (except token generation) require:
+    1. **Bearer Token** - Generated via `/access-token` endpoint (valid for 10 minutes)
+    2. **Request Signature** - SHA256 hash to verify request authenticity
+
+    See the [Authentication](#tag/Authorization) section for detailed instructions.
+
+tags:
+  - name: Authorization
+    description: |
+      # Authentication Guide
+
+      ## How Authentication Works
+
+      DITUSI API uses a two-layer authentication system:
+
+      1. **Access Token** - A Bearer token that proves your identity (valid for 10 minutes)
+      2. **Request Signature** - A SHA256 hash that proves the request hasn't been tampered with
+
+      ## Authentication Flow
+
+      <div style="width: 100%; display: flex; justify-content:center">
+        <img src="/images/authorization-flow.png" style="margin: 0 auto; text-align: center" />
+      </div>
+
+      ## Required Headers
+
+      Every API request must include these headers:
+
+      | Header | Description | Example |
+      |--------|-------------|---------|
+      | `X-CLIENT-ID` | Your unique client ID from API Management | `421341515` |
+      | `X-TIMESTAMP` | Current timestamp with timezone | `2024-01-01T00:00:00+07:00` |
+      | `X-SIGNATURE` | SHA256 signature (see calculation below) | `a1b2c3...` |
+      | `Authorization` | Bearer token from `/access-token` endpoint | `Bearer eyJhbG...` |
+      | `Content-Type` | Must be `application/json` | `application/json` |
+
+      ## How to Calculate Signatures
+
+      ### For Access Token Request
+      ```
+      signature = sha256(clientKey + ":" + X-TIMESTAMP)
+      ```
+
+      ### For API Requests (GET/POST)
+      ```
+      signature = sha256(PATH + ":" + clientKey + ":" + X-TIMESTAMP + ":" + JSON_BODY)
+      ```
+
+      **Important Notes:**
+      - For **GET** requests, use the query string as JSON_BODY (or `{}` if no query)
+      - For **POST** requests, use the request body as JSON_BODY
+      - The **PATH** must include the full path (e.g., `/api/dev/v1/product`)
+      - **JSON_BODY** must be compact JSON (no spaces)
+
+      ### Code Examples
+
+      **PHP:**
+      ```php
+      // For access token
+      $signature = hash("sha256", "YOUR_CLIENT_KEY:2024-01-01T00:00:00+07:00");
+
+      // For API request with body
+      $path = "/api/dev/v1/transaction";
+      $body = json_encode(["productCode" => "ML5_0-S1", "amount" => 1]);
+      $signature = hash("sha256", "$path:YOUR_CLIENT_KEY:2024-01-01T00:00:00+07:00:$body");
+      ```
+
+      **Node.js:**
+      ```javascript
+      const crypto = require('crypto');
+
+      // For access token
+      const tokenSignature = crypto
+        .createHash('sha256')
+        .update('YOUR_CLIENT_KEY:2024-01-01T00:00:00+07:00')
+        .digest('hex');
+
+      // For API request with body
+      const path = '/api/dev/v1/transaction';
+      const body = JSON.stringify({productCode: 'ML5_0-S1', amount: 1});
+      const apiSignature = crypto
+        .createHash('sha256')
+        .update(`${path}:YOUR_CLIENT_KEY:2024-01-01T00:00:00+07:00:${body}`)
+        .digest('hex');
+      ```
+
+      **Python:**
+      ```python
+      import hashlib
+
+      # For access token
+      signature = hashlib.sha256(f"YOUR_CLIENT_KEY:2024-01-01T00:00:00+07:00".encode()).hexdigest()
+
+      # For API request with body
+      import json
+      path = "/api/dev/v1/transaction"
+      body = json.dumps({"productCode": "ML5_0-S1", "amount": 1}, separators=(',', ':'))
+      signature = hashlib.sha256(f"{path}:YOUR_CLIENT_KEY:2024-01-01T00:00:00+07:00:{body}".encode()).hexdigest()
+      ```
+
+      ## Common Authentication Errors
+
+      | Status Code | Error Message | Solution |
+      |-------------|---------------|----------|
+      | 400 | `MISSING HEADER` | Ensure all required headers are present |
+      | 400 | `INVALID HEADER FORMAT` | One or more headers have incorrect format or value |
+      | 401 | `INVALID TOKEN` | Token expired or invalid. Request a new token from `/access-token` |
+      | 401 | `UNAUTHORIZED` | Check your `X-CLIENT-ID` and `X-SIGNATURE` values |
+      | 401 | `IP ADDRESS IS NOT ON WHITELIST` | Configure IP whitelisting in API Management |
+
+  - name: Product Synchronization
+    description: |
+      # Product Catalog Management
+
+      Keep your application's product catalog in sync with DITUSI. Products and prices change frequently, so it's important to implement a reliable synchronization strategy.
+
+      ## Available Approaches
+
+      ### Option 1: Polling (Pull-based)
+      Periodically call the `/game` and `/product` endpoints to fetch the latest catalog.
+
+      **When to use:**
+      - Simple integration
+      - Full control over sync timing
+      - Don't need real-time updates
+
+      **Recommended sync frequency:** Every 5-15 minutes
+
+      <img src="/images/product-request.png" />
+
+      ### Option 2: Webhooks (Push-based)
+      Register a webhook URL to receive real-time notifications when products change.
+
+      **When to use:**
+      - Need real-time product updates
+      - Want to reduce API calls
+      - Have a public webhook endpoint
+
+      **Recommended:** Use both polling and webhooks for reliability
+
+      <img src="/images/product-callback.png" />
+
+  - name: Create Transaction
+    description: |
+      This endpoint allows you to create a new top-up order. Understanding the order flow is crucial for a successful integration.
+
+      ## Order Flow Overview
+
+      ### Automatic Transactions (Instant)
+      Most products are delivered automatically when:
+      - ✅ Sufficient balance in your account
+      - ✅ Product is available
+      - ✅ Valid user information provided
+
+      <img src="/images/otomatis-diagram.png" alt="automatic transaction diagram" />
+
+      ### Manual Transactions (Login-based)
+      Some products require manual processing by DITUSI admins. For these orders:
+      - You must register your **Telegram ID** in [API Management](https://ditusi.co.id/user/api-management)
+      - DITUSI admins will contact you via Telegram for login details
+      - Processing time may be longer
+
+      <img src="/images/login-diagram.png" alt="automatic transaction diagram" />
+
+      ## Transaction Statuses
+
+      | Status | Description | Next Step |
+      |--------|-------------|-----------|
+      | `PENDING ORDER` | Order created, balance deducted | Wait for processing |
+      | `PROCESS` | Top-up in progress | Wait for completion |
+      | `SUCCESS` | Top-up completed | Deliver to user |
+      | `REFUNDED` | Order failed, balance refunded | Investigate error |
+
+      ## Testing Scenarios
+
+      Example: 
+
+      ```bash
+      curl -X POST 'https://api.ditusi.co.id/api/dev/v1/transaction' \
+        -H 'X-CLIENT-ID: 421341515' \
+        -H 'Content-Type: application/json' \
+        -H 'X-TIMESTAMP: 2024-01-01T00:00:00+07:00' \
+        -H 'X-SIGNATURE: **************' \
+        -H 'Authorization: Bearer **************' \
+        -d '{
+              "productCode": "{productCode}",
+              "amount": 1,
+              "transactionReferenceId": "{reseller_unique_id}",
+              "formDetails": {
+                  "server_login": "test-server",
+                  "server_game": "test-server"
+              }
+          }'
+      ```
+
+      Use these product code cases in the **development environment** with sandbox credentials:
+
+      | Scenario | Product Code | Expected Result |
+      |----------|--------------|-----------------|
+      | Success (automatic) | `BTK60-S46` | `201 SUCCESS` |
+      | Success (login-based) | `KAFRA-VIP-8$` | `201 SUCCESS` |
+      | Product not found | `BSK6-1YZZ` | `35 PRODUCT_NOT_FOUND` |
+      | Hoyoverse missing IP | `GI60-S54-BR` (no IP) | `40 VALIDATION_FAILED` |
+      | Product out of stock | `AOV230-S18` | `31 PRODUCT_EMPTY` |
+      | Insufficient balance | `BTK300-S62` | `32 INSUFFICIENT_BALANCE` |
+      | Duplicate reference ID | Any (reuse `transactionReferenceId`) | `33 TRANSACTION_EXISTS` |
+
+      > ⚠️ **Important:** For Hoyoverse games (Genshin Impact, Zenless Zone Zero), the `endUserIpAddress` field is **mandatory**.
+
+  - name: Check Transaction
+    description: |
+      # Checking Transaction Status
+
+      Use this endpoint to check the status of any order. You can query by:
+      - **DITUSI Transaction ID** (e.g., `D2C-1690222022428`)
+      - **Your Reference ID** (the `transactionReferenceId` you provided)
+
+      ## Check Flow
+
+      <img src="/images/check-transaction-request-diagram.png" />
+
+      ## When to Check Status
+
+      - **After creating an order** - Confirm it was accepted
+      - **Periodically for pending orders** - Monitor progress
+      - **Before customer support inquiries** - Get accurate status
+      - **On webhook failure** - Poll as fallback
+
+      ## Test Transaction IDs
+
+      Use these IDs in the **development environment** to test different scenarios:
+
+      | Status | Transaction ID | Product Type |
+      |--------|----------------|--------------|
+      | SUCCESS (Voucher) | `D2C-16902220334421` | Voucher |
+      | SUCCESS (Game) | `D2C-1690222022428` | Game top-up |
+      | PROCESS | `D2C-16902220333211` | Any |
+      | REFUND | `D2C-16902220305ED1` | Any |
+
+  - name: Balance
+    description: |
+      # Balance Management
+
+      Monitor your reseller account balance to ensure you can fulfill orders.
+
+      ## Best Practices
+
+      - **Check balance before large orders** - Avoid failed transactions
+      - **Monitor via webhook** - Set up alerts for low balance
+      - **Top up proactively** - Don't wait until balance hits zero
+
+  - name: Webhook
+    description: |
+      # Webhook Integration
+
+      Webhooks allow DITUSI to notify your system in real-time when events occur, eliminating the need for constant polling.
+
+      ## Setting Up Webhooks
+
+      1. Go to [API Management](https://ditusi.co.id/user/api-management)
+      2. Enter your webhook URL(s) for:
+         - Transaction status updates
+         - Product catalog changes
+      3. (Optional) Set a verification token for security
+
+      ## Webhook Security
+
+      We recommend setting a **verification token** in API Management. When configured:
+      - Every webhook includes the token in the `Authorization` header
+      - Verify this token before processing the webhook
+      - This ensures webhooks are genuinely from DITUSI
+
+      ```javascript
+      // Example webhook handler (Node.js/Express)
+      app.post('/webhook/ditusi', (req, res) => {
+        const token = req.headers['authorization'];
+        
+        // Verify token
+        if (token !== process.env.DITUSI_WEBHOOK_TOKEN) {
+          return res.status(401).send('Unauthorized');
+        }
+        
+        const event = req.body;
+        
+        // Process the webhook
+        if (event.data.status === 'SUCCESS') {
+          // Update order status in your database
+          updateOrderStatus(event.data.transactionId, 'SUCCESS');
+        }
+        
+        // Always respond with 200
+        res.status(200).send('OK');
+      });
+      ```
+
+      ## Webhook Payloads
+
+      ### Transaction Webhook
+      Sent when an order's status changes.
+
+      **Example:**
+      ```json
+      {
+        "statusCode": 20,
+        "message": "SUCCESS",
+        "data": {
+          "status": "SUCCESS",
+          "transactionId": "D2A-48354327428765262",
+          "transactionReferenceId": "FDBSLHK4K53433",
+          "errorMessage": "",
+          "product": {
+            "code": "ML5_0-S1",
+            "name": "5 Diamonds ( 5 + 0 Bonus )",
+            "amount": 1
+          }
+        },
+        "metadata": {
+          "timestamp": "2025-01-01T00:00:00+07:00"
+        }
+      }
+      ```
+
+      ### Product Webhook
+      Sent when a product is updated.
+
+      **Example:**
+      ```json
+      {
+        "statusCode": 20,
+        "message": "SUCCESS",
+        "data": {
+          "gameName": "Mobile Legends",
+          "productCode": "ML5_0-S1",
+          "productName": "5 Diamonds ( 5 + 0 Bonus )",
+          "description": "S95 - 5 Diamonds",
+          "price": 1500,
+          "inGameCurrency": "Diamonds",
+          "status": "available"
+        },
+        "metadata": {
+          "timestamp": "2025-01-01T00:00:00+07:00"
+        }
+      }
+      ```
+
+      ## Testing Webhooks (Sandbox)
+
+      Use the sandbox endpoints to test your webhook integration without affecting production. Send a request to this endpoint, and we will send it back to your url destination 
+
+      **Transaction Webhook Test:**
+      ```bash
+      curl -X POST 'https://api.ditusi.co.id/api/dev/v1/callback/transaction' \
+        -H 'X-CLIENT-ID: 421341515' \
+        -H 'Content-Type: application/json' \
+        -d '{
+          "url": "https://your-domain.com/webhook/transaction",
+          "transactionId": "D2C-16902220334421"
+        }'
+      ```
+
+      **Product Webhook Test:**
+      ```bash
+      curl -X POST 'https://api.ditusi.co.id/api/dev/v1/callback/product' \
+        -H 'X-CLIENT-ID: 421341515' \
+        -H 'Content-Type: application/json' \
+        -d '{
+          "url": "https://your-domain.com/webhook/product",
+          "productCode": "AOV4800-S1000"
+        }'
+      ```
+
+components:
+  securitySchemes:
+    BearerToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token obtained from `/access-token` endpoint
+
+  parameters:
+    ClientId:
+      name: X-CLIENT-ID
+      in: header
+      description: Your unique client ID from [API Management](https://ditusi.co.id/user/api-management)
+      required: true
+      schema:
+        type: string
+        example: "421341515"
+
+    Timestamp:
+      name: X-TIMESTAMP
+      in: header
+      description: Current timestamp in ISO 8601 format with timezone offset
+      required: true
+      schema:
+        type: string
+        format: date-time
+        example: "2024-01-01T00:00:00+07:00"
+
+    Signature:
+      name: X-SIGNATURE
+      in: header
+      description: SHA256 signature for request authentication. See [Authentication Guide](#tag/Authorization) for calculation.
+      required: true
+      schema:
+        type: string
+        example: "f4d1b140e6ed009ecdba1973afb7859d27456e59910cd7fb3a0ab4de407834b8"
+
+  schemas:
+    AccessTokenResponse:
+      type: object
+      description: Response from the access token endpoint
+      properties:
+        statusCode:
+          type: integer
+          description: Status code (20 = success)
+          example: 20
+        message:
+          type: string
+          description: Status message
+          example: "SUCCESS"
+        accessToken:
+          type: string
+          description: JWT token to use in Authorization header
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        tokenType:
+          type: string
+          description: Token type (always "Bearer")
+          example: "Bearer"
+        expiryTime:
+          type: integer
+          description: Token validity duration in seconds
+          example: 600
+
+    Game:
+      type: object
+      description: Game information
+      properties:
+        title:
+          type: string
+          description: Display name of the game
+          example: "Mobile Legends"
+        gameCode:
+          type: string
+          description: Unique identifier for the game
+          example: "JSX-J01"
+        productAmount:
+          type: integer
+          description: Number of available products for this game
+          example: 70
+        userInformation:
+          type: object
+          description: Required user information for orders
+          properties:
+            forms:
+              type: array
+              description: Form fields required for ordering
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    description: Field name
+                    example: "user_id"
+                  type:
+                    type: string
+                    description: Field type
+                    example: "text"
+
+    Product:
+      type: object
+      description: Product information
+      properties:
+        game_name:
+          type: string
+          description: Name of the parent game
+          example: "Mobile Legends"
+        code:
+          type: string
+          description: Unique product identifier
+          example: "ML5_0-S1"
+        name:
+          type: string
+          description: Display name of the product
+          example: "5 Diamonds ( 5 + 0 Bonus )"
+        description:
+          type: string
+          description: Product description
+          example: "S95 - 5 Diamonds"
+        price:
+          type: integer
+          description: Current product price in IDR
+          example: 1500
+        status:
+          type: string
+          description: Product availability status
+          example: "available"
+          enum:
+            - available
+            - out of stock
+        region:
+          type: string
+          description: Product region
+          example: "ID"
+
+    TransactionRequest:
+      type: object
+      required:
+        - productCode
+        - transactionReferenceId
+        - amount
+        - formDetails
+      properties:
+        productCode:
+          type: string
+          description: Unique product code from `/product` endpoint
+          example: "ML5_0-S1"
+        amount:
+          type: integer
+          minimum: 1
+          description: Quantity of the product to purchase
+          example: 1
+        transactionReferenceId:
+          type: string
+          description: |
+            Your unique reference ID for this transaction. Used for tracking and preventing duplicates.
+            Must be unique across all your transactions.
+          example: "ORDER-12345-ABC"
+        initialPrice:
+          type: integer
+          description: |
+            Expected price of the product. If the actual price differs, the transaction may fail.
+            Use this to protect against sudden price changes.
+          example: 1500
+        endUserIpAddress:
+          type: string
+          format: ip
+          description: |
+            **Required for Hoyoverse games** (Genshin Impact, Zenless Zone Zero, etc.)
+            
+            The IP address of the end user making the purchase. Supports IPv4 and IPv6.
+          example: "192.168.1.1"
+        formDetails:
+          type: object
+          description: |
+            User information required for the top-up. Fields vary by product.
+            Check the `/game` endpoint's `userInformation.forms` for required fields.
+          example:
+            user_id: "123456789"
+            server: "Asia"
+          additionalProperties: true
+
+    CreateOrderResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          description: |
+            Response status code
+            - 21: Transaction created (pending)
+            - 30+: Error occurred
+          example: 21
+        message:
+          type: string
+          description: Status message
+          example: "SUCCESS"
+        statusTransaction:
+          type: string
+          description: Current status of the transaction
+          example: "PENDING ORDER"
+          enum:
+            - PENDING ORDER
+            - PROCESS
+            - SUCCESS
+            - REFUNDED
+        transactionId:
+          type: string
+          description: Unique transaction ID from DITUSI. Use this to check transaction status.
+          example: "D2C-30330245313890503"
+        originalTransactionReferenceId:
+          type: string
+          description: Your reference ID (echoed back from request)
+          example: "ORDER-12345-ABC"
+
+    CheckTransactionResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          description: Response status code (20 = success)
+          example: 20
+        message:
+          type: string
+          description: Response status message
+          example: "SUCCESS"
+        data:
+          type: object
+          description: Transaction details
+          properties:
+            status:
+              type: string
+              description: Transaction status
+              example: "SUCCESS"
+              enum:
+                - PENDING ORDER
+                - PROCESS
+                - SUCCESS
+                - REFUNDED
+            transactionId:
+              type: string
+              description: DITUSI's unique transaction ID
+              example: "D2C-30330245313890503"
+            transactionReferenceId:
+              type: string
+              description: Your reference ID (may be null)
+              example: "ORDER-12345-ABC"
+              nullable: true
+            gross_amount:
+              type: number
+              format: float
+              description: Total amount charged for this transaction
+              example: 1560
+            form_details:
+              type: object
+              description: User information provided during order creation
+              additionalProperties: true
+            product:
+              type: object
+              description: Ordered product information
+              properties:
+                code:
+                  type: string
+                  description: Product code
+                  example: "ML5_0-S1"
+                name:
+                  type: string
+                  description: Product name
+                  example: "5 Diamonds ( 5 + 0 Bonus )"
+                amount:
+                  type: integer
+                  description: Quantity ordered
+                  example: 1
+            errorMessage:
+              type: string
+              description: Error details if transaction failed
+              example: ""
+              nullable: true
+        metadata:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+              description: Response timestamp
+              example: "2024-01-01T00:00:00+07:00"
+
+    BalanceResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          description: Response status code (20 = success)
+          example: 20
+        message:
+          type: string
+          description: Response status message
+          example: "SUCCESS"
+        data:
+          type: object
+          properties:
+            partnerId:
+              type: integer
+              description: Your partner/client ID
+              example: 123456
+            partnerType:
+              type: string
+              description: Your reseller tier
+              example: "RESELLER GOLD"
+            DepositBalance:
+              type: integer
+              description: Current account balance in IDR
+              example: 100000
+        metadata:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+              description: Response timestamp
+              example: "2024-01-01T00:00:00+07:00"
+
+    ErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+          description: Error status code
+          example: 40
+        message:
+          type: string
+          description: Error description
+          example: "VALIDATION_FAILED"
+
+    TransactionWebhookPayload:
+      type: object
+      description: Webhook payload sent when transaction status changes
+      properties:
+        statusCode:
+          type: integer
+          example: 20
+        message:
+          type: string
+          example: "SUCCESS"
+        data:
+          type: object
+          properties:
+            status:
+              type: string
+              description: New transaction status
+              example: "SUCCESS"
+            transactionId:
+              type: string
+              description: DITUSI's unique transaction ID
+              example: "D2A-48354327428765262"
+            transactionReferenceId:
+              type: string
+              description: Your reference ID
+              example: "ORDER-12345-ABC"
+            errorMessage:
+              type: string
+              description: Error details (empty if successful)
+              example: ""
+            product:
+              type: object
+              properties:
+                code:
+                  type: string
+                  example: "ML5_0-S1"
+                name:
+                  type: string
+                  example: "5 Diamonds ( 5 + 0 Bonus )"
+                amount:
+                  type: integer
+                  example: 1
+        metadata:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+              example: "2025-01-01T00:00:00+07:00"
+
+    ProductWebhookPayload:
+      type: object
+      description: Webhook payload sent when product information changes
+      properties:
+        statusCode:
+          type: integer
+          example: 20
+        message:
+          type: string
+          example: "SUCCESS"
+        data:
+          type: object
+          properties:
+            gameName:
+              type: string
+              example: "Mobile Legends"
+            productCode:
+              type: string
+              example: "ML5_0-S1"
+            productName:
+              type: string
+              example: "5 Diamonds ( 5 + 0 Bonus )"
+            description:
+              type: string
+              example: "S95 - 5 Diamonds"
+            price:
+              type: integer
+              example: 1500
+            inGameCurrency:
+              type: string
+              example: "Diamonds"
+            status:
+              type: string
+              example: "available"
+        metadata:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+              example: "2025-01-01T00:00:00+07:00"
+
+paths:
+  /access-token:
+    get:
+      servers:
+        - url: "https://api.ditusi.co.id/api/v1"
+          description: Production
+      security: []
+      operationId: GetAccessToken
+      summary: Generate Access Token
+      description: |
+        Generate a Bearer token that authenticates your API requests. This token is valid for **10 minutes** and can be reused multiple times within that period. 
+        
+        > 💡 **Note:** For authentication endpoint, staging and production use the same url. (**/api/v1/access-token**)
+
+        ## How It Works
+
+        1. Create a SHA256 signature using your `Client Key` and current timestamp
+        2. Send request with your `Client ID`, timestamp, and signature
+        3. Receive an access token to use in subsequent requests
+
+        ## Signature Calculation
+
+        ```
+        signature = sha256(clientKey + ":" + timestamp)
+        ```
+
+        ## Examples
+
+        **PHP:**
+        ```php
+        $clientKey = "YOUR_CLIENT_KEY";
+        $timestamp = date("c"); // ISO 8601 format
+        $signature = hash("sha256", "$clientKey:$timestamp");
+
+        // Make request
+        $ch = curl_init("https://api.ditusi.co.id/api/v1/access-token");
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            "X-CLIENT-ID: YOUR_CLIENT_ID",
+            "X-TIMESTAMP: $timestamp",
+            "X-SIGNATURE: $signature"
+        ]);
+        $response = curl_exec($ch);
+        ```
+
+        **Node.js:**
+        ```javascript
+        const crypto = require('crypto');
+
+        const clientKey = 'YOUR_CLIENT_KEY';
+        const timestamp = new Date().toISOString();
+        const signature = crypto
+          .createHash('sha256')
+          .update(`${clientKey}:${timestamp}`)
+          .digest('hex');
+
+        const response = await fetch('https://api.ditusi.co.id/api/v1/access-token', {
+          headers: {
+            'X-CLIENT-ID': 'YOUR_CLIENT_ID',
+            'X-TIMESTAMP': timestamp,
+            'X-SIGNATURE': signature
+          }
+        });
+        const data = await response.json();
+        console.log(data.accessToken);
+        ```
+
+      tags:
+        - Authorization
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/Timestamp"
+        - $ref: "#/components/parameters/Signature"
+      responses:
+        "200":
+          description: Token generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessTokenResponse"
+              example:
+                statusCode: 20
+                message: "SUCCESS"
+                accessToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwOlwvXC9sb2NhbGhvc3Q6ODAwMFwvYXBpXC92MVwvYWNjZXNzLXRva2VuIiwiaWF0IjoxNzMwMTA2MjIzLCJleHAiOjE3MzAxMDk4MjMsIm5i.fiK-Z0dSyzugtr17yVPZB2Es7iDN532SsYH4DZT52w"
+                tokenType: "Bearer"
+                expiryTime: 600
+        "401":
+          description: Authentication failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 45
+                message: "UNAUTHORIZED - INVALID TOKEN"
+
+  /game:
+    get:
+      security:
+        - BearerToken: []
+      summary: List Available Games
+      operationId: ListGames
+      description: |
+        Retrieve a list of all available games. Each game includes information about required user fields (like user ID, server, etc.) that you'll need when creating orders.
+
+        ## Use Cases
+
+        - **Initial catalog sync** - Fetch all games to populate your database
+        - **Single game lookup** - Pass `gameCode` to get specific game details
+        - **Form generation** - Use `userInformation.forms` to build order forms
+
+        ## Signature Calculation
+
+        ```
+        // Without query parameter
+        signature = sha256("/api/dev/v1/game:clientKey:timestamp:{}")
+
+        // With gameCode query
+        signature = sha256("/api/dev/v1/game:clientKey:timestamp:{"gameCode":"XYZ"}")
+        ```
+
+      tags:
+        - Product Synchronization
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/Timestamp"
+        - $ref: "#/components/parameters/Signature"
+        - name: gameCode
+          in: query
+          required: false
+          description: Filter by specific game code (optional)
+          schema:
+            type: string
+            example: "JSX-J01"
+
+      responses:
+        "200":
+          description: Games retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 20
+                  message:
+                    type: string
+                    example: "SUCCESS"
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Game"
+                  metadata:
+                    type: object
+                    properties:
+                      timestamp:
+                        type: string
+                        format: date-time
+                        example: "2024-01-01T00:00:00+07:00"
+                      count:
+                        type: integer
+                        description: Number of games returned
+                        example: 2
+                      filters:
+                        type: object
+                        description: Applied query filters
+                        additionalProperties: true
+              example:
+                statusCode: 20
+                message: "SUCCESS"
+                data:
+                  - title: "Mobile Legends"
+                    gameCode: "JSX-J01"
+                    productAmount: 70
+                    userInformation:
+                      forms:
+                        - name: "user_id"
+                          type: "text"
+                        - name: "server"
+                          type: "text"
+                metadata:
+                  timestamp: "2024-01-01T00:00:00+07:00"
+                  count: 1
+                  filters:
+                    gameCode: "JSX-J01"
+        "401":
+          description: Unauthorized - Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 45
+                message: "UNAUTHORIZED - INVALID TOKEN"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 50
+                message: "INTERNAL SERVER ERROR"
+
+  /product:
+    get:
+      security:
+        - BearerToken: []
+      summary: List Available Products
+      operationId: ListProducts
+      description: |
+        Retrieve all available products. You can filter by game or fetch a specific product directly.
+
+        ## Use Cases
+
+        - **Game-specific sync** - Pass `gameCode` to get products for one game
+        - **Single product lookup** - Pass `productCode` to get one product's details
+
+        > 💡 **Tip:** At least one parameter (`gameCode` or `productCode`) must be provided.
+
+        ## Signature Calculation
+
+        ```
+        // With productCode
+        signature = sha256("/api/dev/v1/product:clientKey:timestamp:{"productCode":"XYZ-01"}")
+
+        // With gameCode
+        signature = sha256("/api/dev/v1/product:clientKey:timestamp:{"gameCode":"JSX-J01"}")
+        ```
+
+      tags:
+        - Product Synchronization
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/Timestamp"
+        - $ref: "#/components/parameters/Signature"
+        - name: gameCode
+          in: query
+          required: false
+          description: Filter products by game code
+          schema:
+            type: string
+            example: "JSX-J01"
+        - name: productCode
+          in: query
+          required: false
+          description: Get specific product by product code
+          schema:
+            type: string
+            example: "ML5_0-S1"
+
+      responses:
+        "200":
+          description: Products retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 20
+                  message:
+                    type: string
+                    example: "SUCCESS"
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Product"
+                  metadata:
+                    type: object
+                    properties:
+                      timestamp:
+                        type: string
+                        format: date-time
+                      count:
+                        type: integer
+                      filters:
+                        type: object
+                        additionalProperties: true
+              example:
+                statusCode: 20
+                message: "SUCCESS"
+                data:
+                  - game_name: "Mobile Legends"
+                    code: "ML5_0-S1"
+                    name: "5 Diamonds ( 5 + 0 Bonus )"
+                    description: "S95 - 5 Diamonds"
+                    price: 1500
+                    status: "available"
+                    region: "ID"
+                  - game_name: "Mobile Legends"
+                    code: "ML60_0-S2"
+                    name: "60 Diamonds ( 60 + 0 Bonus )"
+                    description: "S95 - 60 Diamonds"
+                    price: 15000
+                    status: "available"
+                    region: "ID"
+                metadata:
+                  timestamp: "2024-01-01T00:00:00+07:00"
+                  count: 2
+                  filters:
+                    gameCode: "JSX-J01"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 45
+                message: "UNAUTHORIZED - INVALID TOKEN"
+        "422":
+          description: Missing required parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 30
+                message: "MISSING_PAYLOAD"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 50
+                message: "INTERNAL SERVER ERROR"
+
+  /transaction:
+    post:
+      security:
+        - BearerToken: []
+      summary: Create New Order
+      operationId: CreateOrder
+      description: |
+        Create a new top-up order. Upon successful creation, the product amount will be deducted from your balance immediately.
+
+        ## Important Notes
+
+        - **Balance is deducted immediately** when order is created
+        - **`formDetails` must match** the required fields from the `/game` endpoint
+        - **`endUserIpAddress` is mandatory** for Hoyoverse games (Genshin Impact, Zenless Zone Zero, etc.)
+        - **`transactionReferenceId`** must be unique to prevent duplicate order.
+        - **Price protection:** Set `initialPrice` to reject orders if price changes unexpectedly.
+        - Games such as Free Fire, Free Fire MAX, and Mobile Legends are region-locked. Please make sure you purchase the correct product.
+
+        ## Validation errors example
+
+        | status | Description |
+        |--------|-------------|
+        | `INQUIRY_ERROR`             | The account is not registered. |
+        | `REGION_LOCKED`             | The Account does not match the product's region. |
+        | `PRODUCT_INACTIVE`          | This product is currently unavailable. |
+        | `PRODUCT_NOT_FOUND`         | The product is not found. |
+        | `INVALID_IP_ADDRESS_FORMAT` | IP address is not valid. |
+        | `MISSING_PAYLOAD`           | missing field. |
+
+        ## Signature Calculation
+
+        ```
+        body = {"productCode":"ML5_0-S1","amount":1,"transactionReferenceId":"ORDER-123","formDetails":{"user_id":"123456789","server":"Asia"}}
+        signature = sha256("/api/dev/v1/transaction:clientKey:timestamp:" + JSON.stringify(body))
+        ```
+
+      tags:
+        - Create Transaction
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/Timestamp"
+        - $ref: "#/components/parameters/Signature"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionRequest"
+            example:
+              productCode: "ML5_0-S1"
+              amount: 1
+              transactionReferenceId: "ORDER-12345-ABC"
+              initialPrice: 1500
+              formDetails:
+                user_id: "123456789"
+                server: "Asia"
+
+      responses:
+        "201":
+          description: Order created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateOrderResponse"
+              example:
+                statusCode: 21
+                message: "SUCCESS"
+                statusTransaction: "PENDING ORDER"
+                transactionId: "D2C-30330245313890503"
+                originalTransactionReferenceId: "ORDER-12345-ABC"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 45
+                message: "UNAUTHORIZED - INVALID TOKEN"
+        "409":
+          description: Duplicate transaction (reference ID already exists)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 33
+                message: "TRANSACTION_REFERENCE_EXISTS"
+        "422":
+          description: Validation error (missing or invalid fields)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 40
+                message: "VALIDATION_FAILED"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 50
+                message: "INTERNAL SERVER ERROR"
+
+  /transaction/{transactionId}:
+    get:
+      security:
+        - BearerToken: []
+      summary: Check Order Status
+      operationId: CheckOrder
+      description: |
+        Retrieve the current status of an order. You can query using either the DITUSI transaction ID or your own reference ID.
+
+        ## Query Options
+
+        - **By DITUSI ID:** `/transaction/D2C-30330245313890503`
+        - **By your reference:** `/transaction/ORDER-12345-ABC`
+
+        ## When to Use
+
+        - Confirm order status after creation
+        - Monitor pending/processing orders
+        - Fallback if webhook fails
+        - Customer support inquiries
+
+        ## Signature Calculation
+
+        ```
+        signature = sha256("/api/dev/v1/transaction/D2C-30330245313890503:clientKey:timestamp:{}")
+        ```
+
+      tags:
+        - Check Transaction
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/Timestamp"
+        - $ref: "#/components/parameters/Signature"
+        - name: transactionId
+          in: path
+          required: true
+          description: DITUSI transaction ID or your transaction reference ID
+          schema:
+            type: string
+            example: "D2C-30330245313890503"
+
+      responses:
+        "200":
+          description: Transaction details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 20
+                  message:
+                    type: string
+                    example: "SUCCESS"
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        example: "SUCCESS"
+                      transactionId:
+                        type: string
+                        example: "D2C-30330245313890503"
+                      transactionReferenceId:
+                        type: string
+                        example: "ORDER-12345-ABC"
+                        nullable: true
+                      gross_amount:
+                        type: number
+                        format: float
+                        example: 1560
+                      form_details:
+                        type: object
+                        additionalProperties: true
+                        example:
+                          user_id: "123456789"
+                          server: "Asia"
+                      product:
+                        type: object
+                        properties:
+                          code:
+                            type: string
+                            example: "ML5_0-S1"
+                          name:
+                            type: string
+                            example: "5 Diamonds ( 5 + 0 Bonus )"
+                          amount:
+                            type: integer
+                            example: 1
+                  metadata:
+                    type: object
+                    properties:
+                      timestamp:
+                        type: string
+                        format: date-time
+                        example: "2024-01-01T00:00:00+07:00"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 45
+                message: "UNAUTHORIZED - INVALID TOKEN"
+        "404":
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 47
+                message: "TRANSACTION NOT FOUND"
+
+  /balance:
+    get:
+      security:
+        - BearerToken: []
+      summary: Check Account Balance
+      operationId: CheckBalance
+      description: |
+        Retrieve your current reseller account balance and tier information.
+
+        ## Best Practices
+
+        - Check balance before placing large orders
+        - Monitor regularly to avoid failed transactions
+        - Set up alerts when balance drops below threshold
+
+        ## Signature Calculation
+
+        ```
+        signature = sha256("/api/dev/v1/balance:clientKey:timestamp:{}")
+        ```
+
+      tags:
+        - Balance
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/Timestamp"
+        - $ref: "#/components/parameters/Signature"
+
+      responses:
+        "200":
+          description: Balance retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BalanceResponse"
+              example:
+                statusCode: 20
+                message: "SUCCESS"
+                data:
+                  partnerId: 123456
+                  partnerType: "RESELLER GOLD"
+                  DepositBalance: 100000
+                metadata:
+                  timestamp: "2024-01-01T00:00:00+07:00"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                statusCode: 45
+                message: "UNAUTHORIZED - INVALID TOKEN"
+
+  /callback/transaction:
+    post:
+      security: []
+      operationId: TestTransactionWebhook
+      summary: Test Transaction Webhook (Sandbox)
+      description: |
+        **Sandbox endpoint only** - Test your transaction webhook integration by triggering a test callback with a sample transaction.
+
+        ## How It Works
+
+        1. Provide your webhook URL and a test transaction ID
+        2. DITUSI will send a webhook payload to your URL
+        3. Verify your system processes it correctly
+
+        ## Available Test Transactions
+
+        | Transaction ID | Status | Product Type |
+        |----------------|--------|--------------|
+        | `D2C-16902220334421` | SUCCESS | Voucher |
+        | `D2C-1690222022428` | SUCCESS | Game |
+        | `D2C-16902220333211` | PROCESS | Any |
+        | `D2C-16902220305ED1` | REFUND | Any |
+
+      tags:
+        - Webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - url
+                - transactionId
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  description: Your webhook endpoint URL
+                  example: "https://your-domain.com/webhook/transaction"
+                transactionId:
+                  type: string
+                  description: Test transaction ID to simulate
+                  example: "D2C-16902220334421"
+      responses:
+        "200":
+          description: Webhook test sent successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 20
+                  message:
+                    type: string
+                    example: "SUCCESS"
+                  data:
+                    type: object
+                    properties:
+                      webhookUrl:
+                        type: string
+                        example: "https://your-domain.com/webhook/transaction"
+                      transactionId:
+                        type: string
+                        example: "D2C-16902220334421"
+                      status:
+                        type: string
+                        example: "Webhook delivered"
+
+  /callback/product:
+    post:
+      security: []
+      operationId: TestProductWebhook
+      summary: Test Product Webhook (Sandbox)
+      description: |
+        **Sandbox endpoint only** - Test your product webhook integration by triggering a test callback with a sample product update.
+
+        ## Available Test Products
+
+        | Product Code | Test Case |
+        |--------------|-----------|
+        | `AOV4800-S1000` | Available product |
+        | `AOV230-S18` | Out of stock product |
+
+        ## Sandbox Credentials
+
+        | Credential | Value |
+        |------------|-------|
+        | Client ID | `421341515` |
+        | Client Key | `0spOZMo16aFQLKwKz` |
+
+      tags:
+        - Webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - url
+                - productCode
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  description: Your webhook endpoint URL
+                  example: "https://your-domain.com/webhook/product"
+                productCode:
+                  type: string
+                  description: Test product code to simulate
+                  example: "AOV4800-S1000"
+      responses:
+        "200":
+          description: Webhook test sent successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 20
+                  message:
+                    type: string
+                    example: "SUCCESS"
+                  data:
+                    type: object
+                    properties:
+                      webhookUrl:
+                        type: string
+                        example: "https://your-domain.com/webhook/product"
+                      productCode:
+                        type: string
+                        example: "AOV4800-S1000"
+                      status:
+                        type: string
+                        example: "Webhook delivered"

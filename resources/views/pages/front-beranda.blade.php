@@ -3,14 +3,14 @@
 @section('title', 'GameStore - Marketplace Top Up & Akun Game Terpercaya')
 
 @section('content')
+    <!-- 3. Banner Promo Slider -->
+    @include('partials.frontbanner-slider')
+    
     <!-- 1. Hero Section -->
-    @include('partials.fronthero')
+    <!-- @include('partials.fronthero') -->
 
     <!-- 2. Layanan Utama (Quick Categories) -->
     @include('partials.frontservices-grid')
-
-    <!-- 3. Banner Promo Slider -->
-    @include('partials.frontbanner-slider')
 
     <!-- 4. Section Top Up Game -->
     @include('partials.frontgames')

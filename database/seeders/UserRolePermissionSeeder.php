@@ -33,6 +33,9 @@ class UserRolePermissionSeeder extends Seeder
         $permissions = [
             'read dashboard',
 
+            // FINANCE
+            'read finance',
+
             'read konfigurasi',
 
             'read konfigurasi/role',
