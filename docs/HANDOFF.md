@@ -337,3 +337,10 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Temuan (tidak diubah): `UserController@store` (admin tambah/ubah user) tidak memvalidasi input (email/nama) — hanya staf berizin; disarankan validasi saat upgrade.
 - Test baru: `Refund/RefundSlaAndMailQueueTest` (4), `Release/FinanceReportAndPolicyTest` (5), `Release/EmailHeaderInjectionTest` (1), + 1 di `RefundRequestFlowTest`. **Suite 179 lulus**; config/route/view cache OK; build OK; smoke lokal halaman kebijakan/sitemap/robots 200.
 - Rollback: revert commit; migration aditif (`bank_completed_at` bisa di-drop; permission/menu laporan via `migrate:rollback --step=1`).
+
+## [2026-11-27] Phase 5 — uji coba upgrade Laravel 12 (branch terpisah, TIDAK di-merge)
+- Alasan: `composer audit` menemukan advisory laravel/framework 11.x tanpa patch di seri 11 (lihat entri sebelumnya & `docs/DEPLOYMENT.md` §8). Owner sebelumnya memutuskan "jangan upgrade dulu", jadi upgrade hanya diuji coba.
+- Branch `phase-5-laravel12` (dari `phase-5`, commit b902055) dikerjakan di git worktree terpisah (sudah dihapus); hanya `composer.json`/`composer.lock` berubah: laravel/framework 12.74, yajra datatables(-buttons) ^12, tinker ^2.10, phpunit ^11.5.50 (Carbon 3).
+- Hasil: **179 test lulus**, `composer audit` tanpa advisory, config/route/view cache OK, scheduler 5 command terdaftar, smoke test port 8011 terhadap `fickry` (/, /accounts, /joki, /games/ML, /ulasan, /login, /register, /bantuan, /kebijakan-refund, /sitemap.xml = 200; /dashboard tamu = 302). Tidak ada migration. Satu pemakaian `diffInSeconds` (laporan chat) aman di Carbon 3.
+- Cara memakai (bila owner setuju): `git checkout phase-5-laravel12 && composer install` lalu `php artisan test`; rollback: kembali ke `phase-5` + `composer install`.
+- Belum diuji manual: halaman admin Metronic/DataTables (Finance, Users, Stock) di browser — perlu dicek owner setelah upgrade.
