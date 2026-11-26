@@ -192,3 +192,9 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Tindakan owner: (1) Google Cloud Console → OAuth consent screen + OAuth client ID (Web), Authorized redirect URI `<APP_URL>/auth/google/callback` (ngrok: URL berubah tiap restart), isi `GOOGLE_CLIENT_ID/SECRET` di `.env`; (2) Brevo: verifikasi sender, buat SMTP key, isi `MAIL_*` (lihat `.env.example`). Selama `MAIL_MAILER=log`, link verifikasi/reset ada di `storage/logs/laravel.log`.
 - Catatan: halaman profil masih memakai layout admin (Customer Center = Phase 4 CX-01).
 - Rollback: `php artisan migrate:rollback --step=1` (ditolak bila ada akun Google-only) + revert commit; `composer remove laravel/socialite`.
+
+## [2026-11-27] Phase 2 — perbaikan: halaman login tampil dobel — selesai
+- Masalah: `login_new.blade.php` baris 1–111 adalah halaman lama yang dinonaktifkan dengan satu komentar Blade `{{-- ... --}}`. Sisipan Phase 2 (blok pesan error yang berisi komentar `{{-- --}}` + tombol Google) ikut masuk ke blok lama → `--}}` menutup komentar terlalu awal → form lama ikut tampil + teks `--}}`.
+- Perubahan: sisipan dihapus dari blok lama (blok aktif tetap). PERINGATAN untuk AI berikutnya: jangan menyisipkan komentar Blade `{{-- --}}` di dalam blok yang sudah dikomentari.
+- Test: `test_login_page_renders_single_form_without_broken_comment`; suite lulus semua.
+- Catatan tunnel: ngrok gratis menyajikan halaman peringatan HTML sebagai pengganti aset (CSS/JS) untuk browser tanpa cookie persetujuan → CSS kadang hilang di HP. Bukan bug aplikasi (tidak terjadi di hosting). Alternatif tanpa interstitial: `cloudflared tunnel --url http://localhost:8000`. Jangan jalankan `npm run dev` saat uji via tunnel (file `public/hot` membuat CSS diambil dari 127.0.0.1:5173).

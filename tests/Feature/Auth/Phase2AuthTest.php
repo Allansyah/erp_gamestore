@@ -155,6 +155,14 @@ class Phase2AuthTest extends TestCase
         $this->actingAs($user)->get('/login')->assertRedirect(route('beranda'));
     }
 
+    public function test_login_page_renders_single_form_without_broken_comment(): void
+    {
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'Masuk Sekarang'));
+        $this->assertStringNotContainsString('--}}', $html);
+    }
+
     public function test_login_page_shows_error_message(): void
     {
         $user = User::factory()->create();
