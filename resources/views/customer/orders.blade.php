@@ -1,0 +1,79 @@
+@extends('layouts.mainfront')
+@section('title', 'Pesanan Saya')
+
+@php
+    $pill = fn ($active) => 'px-4 py-2 rounded-full text-sm font-bold border ' . ($active ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-white/15 text-slate-300 hover:bg-white/5');
+    $txLabels = ['pending' => 'Menunggu Pembayaran', 'paid' => 'Lunas', 'expired' => 'Kedaluwarsa', 'failed' => 'Gagal', 'cancelled' => 'Dibatalkan',
+        'exception' => 'Perlu Ditinjau', 'refund_pending' => 'Proses Refund', 'refunded' => 'Sudah Direfund'];
+@endphp
+
+@section('content')
+    <section class="min-h-screen pt-32 pb-20 px-4">
+        <div class="max-w-5xl mx-auto">
+            <h1 class="text-3xl font-black text-white mb-2">Pesanan Saya</h1>
+            <p class="text-slate-400 mb-6">Semua pembelian akun dan jasa joki Anda.
+                Butuh bantuan? <a href="{{ route('chat.index') }}" class="text-indigo-400 font-bold hover:underline">Chat admin</a>.</p>
+
+            <div class="flex flex-wrap gap-2 mb-3">
+                <a href="{{ route('customer.orders', ['jenis' => 'akun']) }}" class="{{ $pill($tab === 'akun') }}">Pembelian Akun</a>
+                <a href="{{ route('customer.orders', ['jenis' => 'joki']) }}" class="{{ $pill($tab === 'joki') }}">Jasa Joki</a>
+            </div>
+            <div class="flex flex-wrap gap-2 mb-6 text-sm">
+                <a href="{{ route('customer.orders', ['jenis' => $tab]) }}" class="{{ $pill(! $filter) }}">Semua</a>
+                @foreach (\App\Http\Controllers\CustomerOrderController::FILTERS as $value => $label)
+                    <a href="{{ route('customer.orders', ['jenis' => $tab, 'status' => $value]) }}" class="{{ $pill($filter === $value) }}">{{ $label }}</a>
+                @endforeach
+            </div>
+
+            <div class="space-y-3">
+                @forelse ($orders as $order)
+                    @if ($tab === 'akun')
+                        <div class="p-5 rounded-xl bg-slate-800/50 border border-white/10 flex flex-wrap justify-between gap-4">
+                            <div>
+                                <p class="text-xs text-slate-400 font-mono">{{ $order->transaction_id }} · {{ $order->created_at->format('d M Y H:i') }}</p>
+                                <p class="font-bold text-white">{{ $order->akunGame->judul ?? 'Akun game' }} <span class="text-slate-400 font-normal">{{ $order->akunGame?->game?->name }}</span></p>
+                                <p class="text-sm text-slate-300">Rp {{ number_format($order->amount, 0, ',', '.') }} · <span class="font-bold">{{ $txLabels[$order->status] ?? $order->status }}</span></p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-sm font-bold">
+                                @if ($order->status === 'pending' && $order->payment_link)
+                                    <a href="{{ $order->payment_link }}" class="px-3 py-2 rounded-lg bg-indigo-600 text-white">Lanjut Bayar</a>
+                                @endif
+                                @if ($order->status === 'paid')
+                                    <a href="{{ route('payment.success', $order->id) }}" class="px-3 py-2 rounded-lg border border-white/15 text-slate-200">Detail</a>
+                                    <a href="{{ route('reviews.create', ['akun', $order->id]) }}" class="px-3 py-2 rounded-lg border border-amber-400/40 text-amber-300">{{ in_array($order->id, $reviewed, true) ? 'Ubah ulasan' : 'Beri ulasan' }}</a>
+                                @endif
+                                @if (in_array($order->status, ['paid', 'exception'], true))
+                                    <a href="{{ route('refunds.create', ['akun', $order->id]) }}" class="px-3 py-2 rounded-lg border border-red-400/40 text-red-300">Komplain / Refund</a>
+                                @endif
+                                @if ($order->status !== 'pending')
+                                    <a href="{{ route('chat.subject', ['akun', $order->id]) }}" class="px-3 py-2 rounded-lg border border-white/15 text-slate-200">Chat</a>
+                                @endif
+                            </div>
+                        </div>
+                    @else
+                        <div class="p-5 rounded-xl bg-slate-800/50 border border-white/10 flex flex-wrap justify-between gap-4">
+                            <div>
+                                <p class="text-xs text-slate-400 font-mono">{{ $order->order_number }} · {{ $order->created_at->format('d M Y H:i') }}</p>
+                                <p class="font-bold text-white">{{ $order->service_snapshot['judul'] ?? 'Jasa Joki' }} <span class="text-slate-400 font-normal">{{ $order->service_snapshot['game'] ?? '' }}</span></p>
+                                <p class="text-sm text-slate-300">Rp {{ number_format($order->amount, 0, ',', '.') }} · {{ $order->paymentLabel() }} · <span class="font-bold">{{ $order->statusLabel() }}</span></p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-sm font-bold">
+                                @if ($order->payment_status === 'pending' && $order->payment_link)
+                                    <a href="{{ $order->payment_link }}" class="px-3 py-2 rounded-lg bg-indigo-600 text-white">Lanjut Bayar</a>
+                                @endif
+                                <a href="{{ route('joki-orders.show', $order) }}" class="px-3 py-2 rounded-lg border border-white/15 text-slate-200">Detail</a>
+                                @if ($order->status === 'completed' && $order->payment_status === 'paid')
+                                    <a href="{{ route('reviews.create', ['joki', $order->id]) }}" class="px-3 py-2 rounded-lg border border-amber-400/40 text-amber-300">{{ in_array($order->id, $reviewed, true) ? 'Ubah ulasan' : 'Beri ulasan' }}</a>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+                @empty
+                    <p class="p-10 text-center text-slate-400 rounded-xl bg-slate-800/30 border border-white/5">Belum ada pesanan.</p>
+                @endforelse
+            </div>
+
+            <div class="mt-6">{{ $orders->links() }}</div>
+        </div>
+    </section>
+@endsection

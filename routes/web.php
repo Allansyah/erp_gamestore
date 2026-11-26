@@ -16,6 +16,8 @@ use App\Http\Controllers\Admin\JokiViolationController;
 use App\Http\Controllers\Admin\RefundAdminController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\Admin\ReviewAdminController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\KategoriAkunController;
@@ -62,6 +64,9 @@ Route::get('/games/{code}/filter', [FrontAccountController::class, 'filterGame']
 // Route untuk detail akun
 Route::get('/account/{id}', [FrontAccountController::class, 'accountDetail'])->name('account.detail');
 // halaman joki
+// Ulasan publik (hanya yang published)
+Route::get('/ulasan', [ReviewController::class, 'index'])->name('reviews.index');
+
 Route::prefix('joki')->name('joki.')->group(function () {
     Route::get('/', [JokiController::class, 'index'])->name('index');
     Route::get('/game/{code}', [JokiController::class, 'gameServices'])->name('game');
@@ -146,6 +151,9 @@ Route::middleware(['auth', 'staff'])->group(
 
         // LAYANAN PELANGGAN (Phase 4) — inbox chat admin (Superuser/Administrator)
         Route::get('cx/chat', [ChatController::class, 'inbox'])->name('admin.chat.index');
+        Route::get('cx/reviews', [ReviewAdminController::class, 'index'])->name('admin.reviews.index');
+        Route::post('cx/reviews/{review}/moderate', [ReviewAdminController::class, 'moderate'])->name('admin.reviews.moderate');
+        Route::post('cx/reviews/{review}/reply', [ReviewAdminController::class, 'reply'])->name('admin.reviews.reply');
 
         // LOG AKTIVITAS — hanya Superuser/Administrator
         Route::get('konfigurasi/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
@@ -243,6 +251,15 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{conversation}/pesan', 'send')->middleware(['verified', 'throttle:20,1'])->name('send');
         Route::get('/{conversation}/lampiran/{message}', 'attachment')->name('attachment');
     });
+
+    // CUSTOMER CENTER (CX-01): gabungan pesanan akun & joki
+    Route::get('pesanan-saya', [\App\Http\Controllers\CustomerOrderController::class, 'index'])->name('customer.orders');
+
+    // ULASAN (Phase 4): pembeli sah saja; kelayakan dihitung server
+    Route::get('ulasan-saya', [ReviewController::class, 'mine'])->name('reviews.mine');
+    Route::get('ulasan/tulis/{kind}/{id}', [ReviewController::class, 'create'])->whereIn('kind', ['joki', 'akun'])->whereNumber('id')->name('reviews.create');
+    Route::post('ulasan/tulis/{kind}/{id}', [ReviewController::class, 'store'])->whereIn('kind', ['joki', 'akun'])->whereNumber('id')
+        ->middleware(['verified', 'throttle:10,1'])->name('reviews.store');
 
     // NOTIFIKASI (semua user login)
     Route::prefix('notifikasi')->name('notifications.')->controller(NotificationController::class)->group(function () {

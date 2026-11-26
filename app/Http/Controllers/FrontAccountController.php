@@ -46,7 +46,10 @@ class FrontAccountController extends Controller
             ->paginate(12);
 
         // ✅ Ganti dari 'pages.front-accounts.game-detail' ke 'pages.front-accounts.game-detail-accounts'
-        return view('pages.front-accounts.game-detail-accounts', compact('game', 'accounts'));
+        // REV-02: agregat ulasan pembelian akun per game (published saja) + filter bintang
+        $reviewSummary = \App\Models\Review::summary(['game_id' => $game->id, 'reviewable_type' => \App\Models\Transaction::class], request()->integer('bintang') ?: null);
+
+        return view('pages.front-accounts.game-detail-accounts', compact('game', 'accounts', 'reviewSummary'));
     }
 
     /**
@@ -85,7 +88,10 @@ class FrontAccountController extends Controller
         }
 
         // ✅ Ganti juga di sini
-        return view('pages.front-accounts.game-detail-accounts', compact('game', 'accounts'));
+        // REV-02: agregat ulasan pembelian akun per game (published saja) + filter bintang
+        $reviewSummary = \App\Models\Review::summary(['game_id' => $game->id, 'reviewable_type' => \App\Models\Transaction::class], request()->integer('bintang') ?: null);
+
+        return view('pages.front-accounts.game-detail-accounts', compact('game', 'accounts', 'reviewSummary'));
     }
 
     /**

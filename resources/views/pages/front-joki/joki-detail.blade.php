@@ -151,4 +151,5 @@
 
         </div>
     </section>
+    @include('reviews.partials.summary', ['summary' => $reviewSummary ?? null, 'heading' => 'Ulasan Layanan Ini'])
 @endsection

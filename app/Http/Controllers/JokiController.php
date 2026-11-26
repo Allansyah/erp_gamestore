@@ -56,7 +56,10 @@ class JokiController extends Controller
             ->limit(4)
             ->get();
 
-        return view('pages.front-joki.joki-detail', compact('service', 'similarServices'));
+        // REV-02: agregat ulasan per layanan (published saja) + filter bintang
+        $reviewSummary = \App\Models\Review::summary(['list_joki_id' => $service->id], request()->integer('bintang') ?: null);
+
+        return view('pages.front-joki.joki-detail', compact('service', 'similarServices', 'reviewSummary'));
     }
 
     public function filterServices(Request $request)

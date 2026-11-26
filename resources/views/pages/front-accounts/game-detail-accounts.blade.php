@@ -99,6 +99,7 @@
             </div>
         </div>
     </section>
+    @include('reviews.partials.summary', ['summary' => $reviewSummary ?? null, 'heading' => 'Ulasan Pembeli Akun ' . $game->name])
 @endsection
 
 @push('js')

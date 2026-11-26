@@ -231,6 +231,33 @@ class NavigationSeeder extends Seeder
                 'sort' => 6,
                 'permission' => 'read konfigurasi/activity-log'
             ],
+            [
+                'name' => 'Layanan Pelanggan',
+                'url' => 'cx',
+                'icon' => 'fas fa-headset',
+                'menu_heading' => 'LAYANAN PELANGGAN',
+                'parent' => null,
+                'sort' => 9,
+                'permission' => 'read cx'
+            ],
+            [
+                'name' => 'Inbox Chat',
+                'url' => 'cx/chat',
+                'icon' => 'fas fa-comments',
+                'menu_heading' => 'Inbox Chat',
+                'parent' => 'Layanan Pelanggan',
+                'sort' => 1,
+                'permission' => 'read cx/chat'
+            ],
+            [
+                'name' => 'Ulasan',
+                'url' => 'cx/reviews',
+                'icon' => 'fas fa-star',
+                'menu_heading' => 'Ulasan',
+                'parent' => 'Layanan Pelanggan',
+                'sort' => 2,
+                'permission' => 'read cx/reviews'
+            ],
             // master game
             // [
             //     'name' => 'Master Game',

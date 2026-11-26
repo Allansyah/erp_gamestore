@@ -187,6 +187,12 @@ class PermissionSeeder extends Seeder
             'update finance/refunds',
             'read konfigurasi/activity-log',
 
+            // Layanan pelanggan (Phase 4): inbox chat & moderasi ulasan
+            'read cx',
+            'read cx/chat',
+            'read cx/reviews',
+            'update cx/reviews',
+
 
 
             // Master / Product

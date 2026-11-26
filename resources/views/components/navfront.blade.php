@@ -80,7 +80,7 @@
 
                             <!-- Menu Items -->
                             <div class="py-2">
-                                <a href="#"
+                                <a href="{{ route('profile.edit') }}"
                                     class="flex items-center gap-3 px-5 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white transition-colors">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -88,7 +88,7 @@
                                     </svg>
                                     Profile Saya
                                 </a>
-                                <a href="#"
+                                <a href="{{ route('customer.orders') }}"
                                     class="flex items-center gap-3 px-5 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white transition-colors">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -138,6 +138,13 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2M3 10l5 5m-5-5l5-5" />
                                     </svg>
                                     Refund Saya
+                                </a>
+                                <a href="{{ route('reviews.mine') }}"
+                                    class="flex items-center gap-3 px-5 py-3 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white transition-colors">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.48 3.5a.56.56 0 011.04 0l2.12 5.11 5.52.44c.5.04.7.66.32.99l-4.2 3.6 1.28 5.39a.56.56 0 01-.84.61L12 16.75l-4.72 2.89a.56.56 0 01-.84-.61l1.28-5.39-4.2-3.6a.56.56 0 01.32-.99l5.52-.44 2.12-5.11z" />
+                                    </svg>
+                                    Ulasan Saya
                                 </a>
                             </div>
 
@@ -211,7 +218,7 @@
                     </div>
 
                     <div class="space-y-1">
-                        <a href="#"
+                        <a href="{{ route('profile.edit') }}"
                             class="flex items-center gap-3 px-3 py-3 text-slate-300 hover:bg-white/5 rounded-lg transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -219,7 +226,7 @@
                             </svg>
                             <span class="font-semibold">Profile Saya</span>
                         </a>
-                        <a href="#"
+                        <a href="{{ route('customer.orders') }}"
                             class="flex items-center gap-3 px-3 py-3 text-slate-300 hover:bg-white/5 rounded-lg transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -248,6 +255,9 @@
                         </a>
                         <a href="{{ route('refunds.index') }}" class="flex items-center gap-3 px-3 py-3 text-slate-300 hover:bg-white/5 rounded-lg transition-colors">
                             <span class="font-semibold">Refund Saya</span>
+                        </a>
+                        <a href="{{ route('reviews.mine') }}" class="flex items-center gap-3 px-3 py-3 text-slate-300 hover:bg-white/5 rounded-lg transition-colors">
+                            <span class="font-semibold">Ulasan Saya</span>
                         </a>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
