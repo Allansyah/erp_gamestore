@@ -90,3 +90,9 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Rollback: `git revert` commit Phase 0 security (satu commit). Tidak ada perubahan DB. Darurat akses: `php artisan app:grant-superuser`.
 
 ## Status Phase 0: SELESAI dari sisi kode — semua acceptance criteria lulus test, kecuali "Superuser bisa akses" pada DB lokal yang menunggu tindakan owner #1. Phase 1 BELUM disetujui.
+
+## [2026-11-26] Phase 0 — tindak lanjut konfigurasi — selesai
+- `.env` lokal: `APP_URL=http://127.0.0.1:8000` (sebelumnya `http://localhost`, tidak sesuai `php artisan serve`). `config:clear` dijalankan.
+- Owner sudah menjalankan `app:grant-superuser` → user #2 ber-role Superuser.
+- Masih terbuka: akun dummy `administrator@gmail.com` (user #1) masih memakai password default seeder lama — owner perlu mengganti/menonaktifkan.
+- Catatan Phase 1: uji webhook Xendit butuh tunnel publik (ngrok/Herd Share); saat itu `APP_URL` diisi URL tunnel dan `AppServiceProvider` (forceScheme http di local) perlu disesuaikan.
