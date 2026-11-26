@@ -84,6 +84,12 @@
                 </div>
             </div>
 
+            @if ($order->payment_status !== 'pending')
+                <a href="{{ route('chat.subject', ['joki', $order->id]) }}" class="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-white text-sm">
+                    💬 Chat tentang pesanan ini
+                </a>
+            @endif
+
             <h2 class="text-xl font-black text-white mb-4">Riwayat Pesanan</h2>
             <ol class="space-y-3">
                 @foreach ($order->events as $event)

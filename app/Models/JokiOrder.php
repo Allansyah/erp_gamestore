@@ -196,7 +196,10 @@ class JokiOrder extends Model
             \Log::error('Gagal memeriksa indikator pelanggaran penjoki', ['order_id' => $this->id, 'error' => $e->getMessage()]);
         }
 
-        return $this->refresh();
+        $this->refresh();
+        \App\Services\OrderNotifier::jokiEvent($this, $event);
+
+        return $this;
     }
 
     /**
@@ -206,8 +209,9 @@ class JokiOrder extends Model
     public function markPaid(array $payment = []): string
     {
         $outcome = 'ignored';
+        $event = null;
 
-        DB::transaction(function () use ($payment, &$outcome) {
+        DB::transaction(function () use ($payment, &$outcome, &$event) {
             $fresh = self::whereKey($this->id)->lockForUpdate()->first();
 
             if (! $fresh) {
@@ -238,7 +242,7 @@ class JokiOrder extends Model
                 'cancelled_at' => null,
                 'cancel_reason' => null,
             ]);
-            $fresh->events()->create([
+            $event = $fresh->events()->create([
                 'type' => 'payment', 'from_status' => $from, 'to_status' => 'queued',
                 'note' => 'Pembayaran diterima' . (! empty($payment['payment_method']) ? ' via ' . $payment['payment_method'] : '') . '.',
             ]);
@@ -247,6 +251,9 @@ class JokiOrder extends Model
         });
 
         $this->refresh();
+        if ($outcome === 'paid') {
+            \App\Services\OrderNotifier::jokiEvent($this, $event);
+        }
 
         return $outcome;
     }

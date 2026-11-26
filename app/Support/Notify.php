@@ -14,7 +14,7 @@ class Notify
 {
     public static function user(?User $user, SystemNotification $notification): void
     {
-        if (! $user) {
+        if (! $user || ($notification->ref && self::hasUnread($user, $notification->ref))) {
             return;
         }
 
@@ -31,6 +31,17 @@ class Notify
                 Log::error('Gagal mengirim email notifikasi', ['user_id' => $user->id, 'kind' => $notification->kind, 'error' => $e->getMessage()]);
             }
         }
+    }
+
+    public static function hasUnread(User $user, string $ref): bool
+    {
+        return $user->unreadNotifications()->where('data', 'like', '%"ref":' . json_encode($ref) . '%')->exists();
+    }
+
+    // Dipanggil saat user membuka sumbernya (mis. percakapan) → notifikasi terkait ikut dibaca
+    public static function markRefRead(User $user, string $ref): void
+    {
+        $user->unreadNotifications()->where('data', 'like', '%"ref":' . json_encode($ref) . '%')->update(['read_at' => now()]);
     }
 
     // Superuser & Administrator aktif (keputusan owner: notifikasi pelanggaran/refund ke dua role ini)

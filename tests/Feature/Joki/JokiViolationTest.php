@@ -84,15 +84,20 @@ class JokiViolationTest extends TestCase
         $violation = JokiViolation::firstOrFail();
         $this->assertSame($this->joki->id, $violation->user_id);
         $this->assertSame('auto', $violation->source);
-        $this->assertSame(1, $this->admin->notifications()->count());
-        $this->assertSame(1, $this->owner->notifications()->count());
-        $this->assertSame(0, $this->joki->notifications()->count());
+        $this->assertSame(1, $this->violationNotices($this->admin));
+        $this->assertSame(1, $this->violationNotices($this->owner));
+        $this->assertSame(0, $this->violationNotices($this->joki));
         $this->assertFalse($this->joki->fresh()->isJokiBanned(), 'Tidak ada ban otomatis');
 
         // Komplain ke-4 dalam periode yang sama tidak membuat catatan/notifikasi ganda
         $this->dispute();
         $this->assertSame(1, JokiViolation::count());
-        $this->assertSame(1, $this->admin->notifications()->count());
+        $this->assertSame(1, $this->violationNotices($this->admin));
+    }
+
+    private function violationNotices(User $user): int
+    {
+        return $user->notifications()->where('data', 'like', '%"kind":"joki_violation"%')->count();
     }
 
     public function test_rules_are_customizable_by_managers(): void
@@ -140,8 +145,8 @@ class JokiViolationTest extends TestCase
         $this->assertSame('manual', $violation->source);
         $this->assertSame($this->admin->id, $violation->created_by);
         $this->assertSame($order->id, $violation->joki_order_id);
-        $this->assertSame(1, $this->owner->notifications()->count(), 'Pengelola lain diberi tahu');
-        $this->assertSame(0, $this->admin->notifications()->count(), 'Pencatat tidak diberi notifikasi sendiri');
+        $this->assertSame(1, $this->violationNotices($this->owner), 'Pengelola lain diberi tahu');
+        $this->assertSame(0, $this->violationNotices($this->admin), 'Pencatat tidak diberi notifikasi sendiri');
     }
 
     public function test_ban_returns_active_orders_and_blocks_worker_until_unbanned(): void

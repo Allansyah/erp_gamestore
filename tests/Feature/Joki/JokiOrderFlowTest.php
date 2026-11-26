@@ -366,7 +366,7 @@ class JokiOrderFlowTest extends TestCase
         $this->assertSame('approved', $refund->status);
         $this->assertSame('admin', $refund->initiated_by);
         $this->assertSame(75000, $refund->amount);
-        $this->assertDatabaseCount('notifications', 1); // pembeli diberi tahu
+        $this->assertSame(1, $this->customer->notifications()->where('data', 'like', '%refund_approved%')->count()); // pembeli diberi tahu
 
         Permission::findOrCreate('update finance/refunds', 'web');
         $this->admin->givePermissionTo('update finance/refunds');

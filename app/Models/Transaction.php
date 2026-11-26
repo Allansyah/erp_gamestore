@@ -198,6 +198,10 @@ class Transaction extends Model
 
         $this->refresh();
 
+        if (in_array($outcome, ['paid', 'exception'], true)) {
+            \App\Services\OrderNotifier::transactionPaid($this, $outcome);
+        }
+
         foreach (array_filter($invoicesToVoid) as $invoiceId) {
             try {
                 app(InvoiceApi::class)->expireInvoice($invoiceId);

@@ -51,6 +51,10 @@
                 </div>
             </div>
 
+            @if ($order->payment_status !== 'pending')
+                <a href="{{ route('chat.subject', ['joki', $order->id]) }}" class="btn btn-light-primary w-100 mb-5"><i class="fas fa-comments"></i> Chat dengan pembeli</a>
+            @endif
+
             {{-- Aksi penjoki --}}
             @if ($order->status === 'assigned')
                 <form method="POST" action="{{ route('admin.joki-orders.start', $order) }}" class="card card-body mb-5">

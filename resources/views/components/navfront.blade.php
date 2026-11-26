@@ -32,6 +32,11 @@
                             <span class="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center">{{ $unreadNotif > 9 ? '9+' : $unreadNotif }}</span>
                         @endif
                     </a>
+                    <a href="{{ route('chat.index') }}" class="text-slate-300 hover:text-white" aria-label="Chat">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                        </svg>
+                    </a>
                     <!-- User Dropdown (When Logged In) -->
                     <div class="relative">
                         <button type="button" @click="userDropdown = !userDropdown"
@@ -235,6 +240,9 @@
                         <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 px-3 py-3 text-slate-300 hover:bg-white/5 rounded-lg transition-colors">
                             <span class="font-semibold">Notifikasi</span>
                         </a>
+                        <a href="{{ route('chat.index') }}" class="flex items-center gap-3 px-3 py-3 text-slate-300 hover:bg-white/5 rounded-lg transition-colors">
+                            <span class="font-semibold">Chat</span>
+                        </a>
                         <a href="{{ route('joki-orders.index') }}" class="flex items-center gap-3 px-3 py-3 text-slate-300 hover:bg-white/5 rounded-lg transition-colors">
                             <span class="font-semibold">Pesanan Joki</span>
                         </a>
@@ -266,3 +274,15 @@
         </div>
     </div>
 </nav>
+
+{{-- Phase 4: gelembung chat (bantuan) di storefront --}}
+@auth
+    @unless (request()->routeIs('chat.*'))
+        <a href="{{ route('chat.index') }}" aria-label="Chat dengan admin"
+            class="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-500 shadow-xl shadow-indigo-600/40 flex items-center justify-center text-white">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+        </a>
+    @endunless
+@endauth

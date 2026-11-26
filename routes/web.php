@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\JokiOrderAdminController;
 use App\Http\Controllers\Admin\JokiViolationController;
 use App\Http\Controllers\Admin\RefundAdminController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\KategoriAkunController;
@@ -143,6 +144,9 @@ Route::middleware(['auth', 'staff'])->group(
             Route::post('/users/{user}/unban', 'unban')->name('unban');
         });
 
+        // LAYANAN PELANGGAN (Phase 4) — inbox chat admin (Superuser/Administrator)
+        Route::get('cx/chat', [ChatController::class, 'inbox'])->name('admin.chat.index');
+
         // LOG AKTIVITAS — hanya Superuser/Administrator
         Route::get('konfigurasi/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
 
@@ -228,6 +232,16 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/ajukan/{kind}/{id}', 'store')->whereIn('kind', ['joki', 'akun'])->whereNumber('id')->middleware('throttle:10,1')->name('store');
         Route::post('/{refund}/rekening', 'updateBank')->name('bank');
         Route::get('/{refund}/bukti', 'proof')->name('proof');
+    });
+
+    // CHAT (Phase 4): customer, penjoki (order yang ditugaskan) & admin; keanggotaan dicek di controller
+    Route::prefix('chat')->name('chat.')->controller(ChatController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/pesanan/{kind}/{id}', 'openSubject')->whereIn('kind', ['joki', 'akun'])->whereNumber('id')->name('subject');
+        Route::get('/{conversation}', 'show')->name('show');
+        Route::get('/{conversation}/pesan', 'messages')->name('messages');
+        Route::post('/{conversation}/pesan', 'send')->middleware(['verified', 'throttle:20,1'])->name('send');
+        Route::get('/{conversation}/lampiran/{message}', 'attachment')->name('attachment');
     });
 
     // NOTIFIKASI (semua user login)

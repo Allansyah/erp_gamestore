@@ -188,6 +188,7 @@
                     @if($trans->status == 'paid')
                       <a href="{{ route('payment.success', $trans->id) }}" class="btn-action btn-outline">Detail</a>
                       <a href="{{ route('refunds.create', ['akun', $trans->id]) }}" class="btn-action btn-outline ms-1">Refund</a>
+                      <a href="{{ route('chat.subject', ['akun', $trans->id]) }}" class="btn-action btn-outline ms-1">Chat</a>
                     @elseif(in_array($trans->status, ['exception', 'refund_pending', 'refunded'], true))
                       <a href="{{ $trans->status === 'exception' ? route('refunds.create', ['akun', $trans->id]) : route('refunds.index') }}" class="btn-action btn-outline">Refund</a>
                     @elseif($trans->status == 'pending')

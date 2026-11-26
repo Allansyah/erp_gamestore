@@ -20,6 +20,8 @@ class SystemNotification extends Notification
         public string $message,
         public ?string $url = null,
         public bool $mail = false,
+        // Kunci penggabungan: bila penerima masih punya notifikasi belum dibaca dengan ref sama, tidak dikirim lagi (NOT-01)
+        public ?string $ref = null,
     ) {
     }
 
@@ -30,7 +32,7 @@ class SystemNotification extends Notification
 
     public function toArray(object $notifiable): array
     {
-        return ['kind' => $this->kind, 'title' => $this->title, 'message' => $this->message, 'url' => $this->url];
+        return ['kind' => $this->kind, 'title' => $this->title, 'message' => $this->message, 'url' => $this->url, 'ref' => $this->ref];
     }
 
     public function toMail(object $notifiable): MailMessage
