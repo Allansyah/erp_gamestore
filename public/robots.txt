@@ -1,2 +1,21 @@
 User-agent: *
-Disallow:
+# Halaman privat / akun pengguna tidak diindeks
+Disallow: /dashboard
+Disallow: /finance
+Disallow: /konfigurasi
+Disallow: /joki/orders
+Disallow: /joki/violations
+Disallow: /joki/master-joki
+Disallow: /cx
+Disallow: /admin
+Disallow: /payment
+Disallow: /pesanan-joki
+Disallow: /pesanan-saya
+Disallow: /refund
+Disallow: /chat
+Disallow: /notifikasi
+Disallow: /ulasan-saya
+Disallow: /ulasan/tulis
+Disallow: /profile
+
+Sitemap: /sitemap.xml

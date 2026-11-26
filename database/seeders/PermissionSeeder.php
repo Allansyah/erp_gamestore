@@ -188,6 +188,7 @@ class PermissionSeeder extends Seeder
             'read konfigurasi/activity-log',
 
             // Layanan pelanggan (Phase 4): inbox chat & moderasi ulasan
+            'read finance/report',
             'read cx',
             'read cx/chat',
             'read cx/reviews',

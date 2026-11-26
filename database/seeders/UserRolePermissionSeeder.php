@@ -196,6 +196,7 @@ class UserRolePermissionSeeder extends Seeder
             'read finance/refunds',
             'update finance/refunds',
             'read konfigurasi/activity-log',
+            'read finance/report',
             'read cx',
             'read cx/chat',
             'read cx/reviews',

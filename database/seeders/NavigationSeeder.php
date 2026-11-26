@@ -232,6 +232,15 @@ class NavigationSeeder extends Seeder
                 'permission' => 'read konfigurasi/activity-log'
             ],
             [
+                'name' => 'Laporan & KPI',
+                'url' => 'finance/report',
+                'icon' => 'fas fa-chart-line',
+                'menu_heading' => 'Laporan & KPI',
+                'parent' => 'Finance',
+                'sort' => 3,
+                'permission' => 'read finance/report'
+            ],
+            [
                 'name' => 'Layanan Pelanggan',
                 'url' => 'cx',
                 'icon' => 'fas fa-headset',

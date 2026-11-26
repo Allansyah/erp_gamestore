@@ -64,6 +64,13 @@ Route::get('/games/{code}/filter', [FrontAccountController::class, 'filterGame']
 // Route untuk detail akun
 Route::get('/account/{id}', [FrontAccountController::class, 'accountDetail'])->name('account.detail');
 // halaman joki
+// Halaman kebijakan & bantuan (Phase 5, PRD §11 Trust dan kebijakan)
+Route::view('/bantuan', 'pages.policy.help')->name('policy.help');
+Route::view('/syarat-ketentuan', 'pages.policy.terms')->name('policy.terms');
+Route::view('/kebijakan-privasi', 'pages.policy.privacy')->name('policy.privacy');
+Route::view('/kebijakan-refund', 'pages.policy.refund')->name('policy.refund');
+Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
+
 // Ulasan publik (hanya yang published)
 Route::get('/ulasan', [ReviewController::class, 'index'])->name('reviews.index');
 
@@ -164,6 +171,9 @@ Route::middleware(['auth', 'staff'])->group(
         Route::prefix('finance')->name('finance.')->group(function () {
             Route::get('/', [FinanceController::class, 'index'])->name('index');
             Route::get('/export', [FinanceController::class, 'export'])->name('export');
+            // Laporan gabungan akun + joki & KPI (Phase 5)
+            Route::get('/report', [\App\Http\Controllers\FinanceReportController::class, 'index'])->name('report');
+            Route::get('/report/export', [\App\Http\Controllers\FinanceReportController::class, 'export'])->name('report.export');
             Route::get('/detail/{transaction}', [FinanceController::class, 'detail'])->name('detail');
             // Refund manual (PAY-06) — butuh permission 'update finance'
             Route::post('/refund/{transaction}/request', [FinanceController::class, 'refundRequest'])->name('refund.request');

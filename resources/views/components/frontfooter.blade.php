@@ -20,7 +20,7 @@
                     <li><a href="/topup" class="hover:text-indigo-400 transition">Top Up Game</a></li>
                     <li><a href="/accounts" class="hover:text-indigo-400 transition">Marketplace Akun</a></li>
                     <li><a href="/joki" class="hover:text-indigo-400 transition">Jasa Joki ML/FF</a></li>
-                    <li><a href="#" class="hover:text-indigo-400 transition">Cek Status Pesanan</a></li>
+                    <li><a href="{{ route('customer.orders') }}" class="hover:text-indigo-400 transition">Cek Status Pesanan</a></li>
                 </ul>
             </div>
 
@@ -28,10 +28,11 @@
             <div>
                 <h4 class="text-white font-bold mb-6 text-sm uppercase tracking-widest">Bantuan</h4>
                 <ul class="space-y-4 text-slate-400 text-sm">
-                    <li><a href="#" class="hover:text-indigo-400 transition">Syarat & Ketentuan</a></li>
-                    <li><a href="#" class="hover:text-indigo-400 transition">Kebijakan Privasi</a></li>
-                    <li><a href="#" class="hover:text-indigo-400 transition">FAQ</a></li>
-                    <li><a href="#" class="hover:text-indigo-400 transition">Kontak Kami</a></li>
+                    <li><a href="{{ route('policy.terms') }}" class="hover:text-indigo-400 transition">Syarat & Ketentuan</a></li>
+                    <li><a href="{{ route('policy.privacy') }}" class="hover:text-indigo-400 transition">Kebijakan Privasi</a></li>
+                    <li><a href="{{ route('policy.refund') }}" class="hover:text-indigo-400 transition">Kebijakan Refund</a></li>
+                    <li><a href="{{ route('policy.help') }}#faq" class="hover:text-indigo-400 transition">FAQ</a></li>
+                    <li><a href="{{ route('policy.help') }}#kontak" class="hover:text-indigo-400 transition">Kontak Kami</a></li>
                 </ul>
             </div>
 

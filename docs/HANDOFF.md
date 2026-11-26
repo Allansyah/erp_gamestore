@@ -35,6 +35,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 | Phase 2 — Authentication | Selesai; Google OAuth & Brevo terkonfigurasi, diuji owner; branch `phase-2` |
 | Phase 3 — Joki Order System | Selesai di kode + pelanggaran/ban, refund, log aktivitas, notifikasi (149 test lulus); menunggu uji E2E owner; branch `phase-3` |
 | Phase 4 — Chat & CX | Selesai di kode (168 test lulus): chat polling, notifikasi status, ulasan, Pesanan Saya; menunggu uji owner; branch `phase-4` (dari `phase-3`) |
+| Phase 5 — Readiness & Release | Selesai di kode (179 test lulus); go/no-go owner tertunda (lihat `docs/DEPLOYMENT.md` §7); branch `phase-5` (dari `phase-4`) |
 | Phase 4–6 | Belum disetujui |
 
 ## Format entri
@@ -320,3 +321,19 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Perubahan: `config/store.php` (`STORE_WHATSAPP` default `6282122323232`, `STORE_ACCOUNT_COMPLAINT_DAYS` default 3; ditambahkan ke `.env.example`). Link `wa.me/628XXXXXXXXXX` di footer, halaman top-up dan detail akun → `config('store.whatsapp')` (tidak ada placeholder tersisa). `RefundService::eligibilityError`: transaksi `paid` lewat 3 hari ditolak; `exception` (kesalahan toko) tetap boleh. Teks batas di form refund; subjudul chat "Admin aktif 24 jam".
 - Test: 1 test baru di `RefundRequestFlowTest` (lewat 3 hari ditolak, exception boleh, dalam 3 hari boleh). Suite 169 lulus; config/view cache OK.
 - Rollback: revert commit.
+
+## [2026-11-27] Phase 5 — Readiness & Release (antrean email, SLA refund, laporan & KPI, kebijakan, SEO, audit, dokumen deploy) — selesai di kode
+- Keputusan owner: email **lewat antrean**; SLA refund disetujui (tinjau ≤24 jam, transfer ≤2×24 jam setelah disetujui & rekening lengkap); lanjut Phase 5 tanpa menunggu. Phase 6 (aktivasi top-up) & upgrade Laravel **tidak** dikerjakan tanpa persetujuan eksplisit.
+- Branch `phase-5` (dari `phase-4`). Backup `../backups/fickry_before_phase5_20261127_065145.sql`; migration `2026_11_30_000001_add_bank_completed_at_to_refund_requests` & `2026_11_30_000002_add_finance_report_permission_and_menu` dijalankan di `fickry`.
+- Perubahan:
+  - `SystemNotification implements ShouldQueue` (tries 3, backoff 60/300 dtk). `Notify`: lonceng (database) tetap langsung (`notifyNow`), email via `notify()` → tabel `jobs`; gagal permanen → `failed_jobs`. **Butuh `php artisan queue:work`** (lokal & server) agar email terkirim.
+  - SLA refund: `config/store.php` (`refund_review_hours`=24, `refund_transfer_hours`=48, `chat_hours`), kolom `refund_requests.bank_completed_at`, `RefundRequest::deadline()/isOverdue()`, `RefundService::slaText()`. Teks SLA di form refund, Refund Saya, notifikasi/email. Admin: baris merah + badge "Lewat batas", filter `?overdue=1`, batas di detail. Command `refunds:remind-overdue` (tiap jam; satu notifikasi belum-dibaca per refund).
+  - Finance › **Laporan & KPI** (`/finance/report`, permission `read finance/report`): omzet (basis paid_at), refund (basis refunded_at), bersih, modal & estimasi margin akun (harga_beli), joki (biaya penjoki belum ada), tagihan pending terpisah, kewajiban refund terbuka, KPI (konversi bayar akun/joki, penyelesaian joki, rasio refund, rating, waktu balas chat, refund lewat batas, failed jobs, joki belum ditugaskan), ekspor CSV buku kas gabungan (tercatat di activity log `finance`). Biaya Xendit belum dihitung (tarif per metode belum ditetapkan).
+  - Halaman publik: `/bantuan` (kontak + FAQ), `/syarat-ketentuan`, `/kebijakan-privasi`, `/kebijakan-refund` (isi dari keputusan owner; **draf, perlu review owner/legal**). Link footer (S&K, Privasi, Refund, FAQ, Kontak, Cek Status Pesanan) yang sebelumnya `#` kini aktif. Info kebijakan refund + S&K sebelum bayar (checkout akun & form joki).
+  - SEO dasar: `public/robots.txt` memblok halaman privat; `/sitemap.xml` (halaman publik, game aktif, layanan joki aktif); `noindex` di layout admin.
+  - Keamanan: semua input email (register, login, lupa/reset password, profil) menolak `\r\n` — mitigasi advisory Laravel "CRLF injection in default email rule" (tidak ada patch 11.x).
+  - Dokumen: `docs/DEPLOYMENT.md` (kebutuhan server, .env production, langkah deploy, cron & Supervisor queue, backup/RPO-RTO, checklist go/no-go, hasil audit), `docs/TOPUP_READINESS.md` (TOP-00..05, desain harga & status tanpa mengarang kontrak supplier).
+- Audit: `composer audit` → laravel/framework 11.47 punya advisory tanpa patch 11.x (TokenGuard bypass: tidak berlaku, hanya guard session; CRLF email: dimitigasi; signed URL path confusion: relevan untuk link verifikasi; XSS debug page: tidak berlaku bila APP_DEBUG=false). Perbaikan resmi Laravel ≥12.60 → **rekomendasi upgrade sebelum go-live**. `npm audit --omit=dev`: 0 (vite/esbuild hanya dev).
+- Temuan (tidak diubah): `UserController@store` (admin tambah/ubah user) tidak memvalidasi input (email/nama) — hanya staf berizin; disarankan validasi saat upgrade.
+- Test baru: `Refund/RefundSlaAndMailQueueTest` (4), `Release/FinanceReportAndPolicyTest` (5), `Release/EmailHeaderInjectionTest` (1), + 1 di `RefundRequestFlowTest`. **Suite 179 lulus**; config/route/view cache OK; build OK; smoke lokal halaman kebijakan/sitemap/robots 200.
+- Rollback: revert commit; migration aditif (`bank_completed_at` bisa di-drop; permission/menu laporan via `migrate:rollback --step=1`).

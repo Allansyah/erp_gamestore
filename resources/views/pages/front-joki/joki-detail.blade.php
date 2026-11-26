@@ -132,6 +132,9 @@
                                     Login untuk Memesan
                                 </a>
                             @endif
+                            <p class="mt-3 text-xs text-slate-400 text-center">Dengan memesan, Anda menyetujui
+                                <a href="{{ route('policy.terms') }}" target="_blank" class="underline">Syarat &amp; Ketentuan</a> dan
+                                <a href="{{ route('policy.refund') }}" target="_blank" class="underline">Kebijakan Refund</a>.</p>
                         </form>
                     </div>
                 </div>
