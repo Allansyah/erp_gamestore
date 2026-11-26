@@ -222,3 +222,10 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: 4 test baru di `Phase2AuthTest`. 2 gagal sebelum perbaikan (bug terbukti), semua lulus sesudahnya. Suite 99 lulus; `route:cache` OK.
 - Catatan: test menulis log ke `storage/logs/laravel.log` (channel sama dengan aplikasi). Pembersihan belum diminta.
 - Rollback: revert commit.
+
+## [2026-11-27] Phase 2 — tampilan Lupa Password & Reset Password mengikuti storefront
+- Permintaan owner: halaman lupa password disamakan dengan tampilan toko (sebelumnya layout Breeze `x-guest-layout`).
+- Perubahan: `resources/views/auth/forgot-password.blade.php` dan `reset-password.blade.php` memakai `layouts.mainfront` + gaya kartu `glass` yang sama dengan `login_new` (teks Indonesia, pesan status/error, link kembali ke login). Field, nama input, token, dan route tidak berubah. Kelas Tailwind sama dengan halaman login → tidak perlu build ulang CSS.
+- Test: `test_forgot_and_reset_pages_use_storefront_layout`. Suite 100 lulus; `view:cache` OK; kedua halaman 200 di server lokal.
+- Belum diubah (masih layout Breeze): `verify-email`, `confirm-password`.
+- Rollback: revert commit.

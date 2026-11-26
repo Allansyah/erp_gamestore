@@ -119,6 +119,17 @@ class Phase2AuthTest extends TestCase
         Notification::assertSentToTimes($known, ResetPassword::class, 1);
     }
 
+    public function test_forgot_and_reset_pages_use_storefront_layout(): void
+    {
+        $this->followingRedirects()->from('/forgot-password')->post('/forgot-password', ['email' => 'siapa@test.com'])
+            ->assertOk()->assertSee('Lupa Password')->assertSee('Kirim Link Reset')
+            ->assertSee('Jika email tersebut terdaftar')->assertDontSee('--}}', false);
+
+        $this->get('/reset-password/token-abc?email=a@test.com')
+            ->assertOk()->assertSee('Buat Password Baru')
+            ->assertSee('name="token" value="token-abc"', false)->assertSee('value="a@test.com"', false);
+    }
+
     // AUTH-05
     public function test_profile_updates_username_phone_and_reverifies_changed_email(): void
     {
