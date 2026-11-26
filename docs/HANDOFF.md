@@ -263,3 +263,16 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - BELUM: uji E2E owner di Xendit test mode (katalog joki di fickry masih kosong → tambah layanan dulu di admin Master Joki). Belum ada notifikasi email/chat (Phase 4). Laporan Finance belum memuat pendapatan joki (Phase 5). Nomor WhatsApp palsu `628XXXXXXXXXX` masih ada di footer, halaman top-up dan detail akun (di luar scope; butuh nomor dari owner).
 - Server produksi nanti wajib menjalankan scheduler (`php artisan schedule:run` tiap menit) agar expire & auto-selesai berjalan.
 - Rollback: `php artisan migrate:rollback --step=2` (ditolak bila sudah ada order joki → pulihkan dari backup bila perlu) + revert commit.
+
+## [2026-11-27] Phase 3 — lanjutan: lepas order penjoki, rekap kinerja, joki di Riwayat/Finance/Dashboard — selesai
+- Permintaan owner: (1) transaksi joki belum terlihat di riwayat pembayaran, dashboard dan refund/finance; (2) penjoki yang membatalkan harus tercatat siapa, dan yang sering membatalkan ditandai (denda menyusul); (3) penjoki tidak boleh mengganti penjoki (sudah: hanya `update joki/orders` = Superuser/Administrator).
+- Perubahan:
+  - `JokiOrder::ALLOWED`: `assigned`/`in_progress` → `queued` (pelepasan). Konstanta `RELEASE_WARNING_COUNT=3`, `RELEASE_WINDOW_DAYS=30` (ambang tanda merah; BELUM ada denda: menunggu aturan owner).
+  - `POST /joki/orders/{order}/release` (`JokiOrderAdminController@release`): hanya penjoki yang ditugaskan, alasan min. 10 karakter → order kembali ke antrean tanpa penjoki, event `release` atas nama penjoki + activity log. Admin tetap memakai "Ganti Penjoki". Customer hanya melihat "Order dialihkan ke penjoki lain." (alasan internal disembunyikan).
+  - Rekap "Kinerja Penjoki" di atas daftar Order Joki (khusus pengelola): sedang dipegang, selesai, dilepas, komplain (30 hari). Baris merah bila dilepas ≥ 3.
+  - Riwayat pembayaran customer (`payment/history`): bagian "Pembayaran Joki" (10 terbaru + link ke Pesanan Joki).
+  - Finance: kartu "Jasa Joki" (revenue lunas, jumlah dibayar, menunggu refund, total direfund, 10 pembayaran terbaru). Refund joki tetap diproses di halaman Order Joki.
+  - Dashboard: baris "Jasa Joki" (revenue bulan ini, berjalan, belum ditugaskan, komplain/menunggu refund) yang menautkan ke Order Joki.
+- Test: 4 test baru di `JokiOrderFlowTest` (pelepasan + privasi alasan, hanya penjoki yang ditugaskan, tanda merah, tampil di riwayat/finance/dashboard). Suite 128 lulus; view/route cache OK; `npm run build`.
+- Menunggu keputusan owner: aturan denda penjoki, kebijakan refund (lihat laporan di chat).
+- Rollback: revert commit (tanpa migration baru).

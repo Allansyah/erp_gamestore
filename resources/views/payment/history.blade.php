@@ -220,6 +220,52 @@
       </div>
     @endif
 
+    {{-- Phase 3: pembayaran jasa joki --}}
+    @if ($jokiOrders->isNotEmpty())
+      <div class="row align-items-center mt-5 mb-3">
+        <div class="col-8">
+          <h2 class="rh-title" style="font-size:20px;"><i class="fas fa-gamepad"></i> Pembayaran Joki</h2>
+        </div>
+        <div class="col-4 text-end">
+          <a href="{{ route('joki-orders.index') }}" class="btn-action btn-outline">Semua pesanan joki</a>
+        </div>
+      </div>
+      <div class="rh-card">
+        <div class="table-responsive">
+          <table class="rh-table">
+            <thead>
+              <tr>
+                <th>Detail Order</th>
+                <th>Harga</th>
+                <th>Pembayaran</th>
+                <th>Pengerjaan</th>
+                <th>Tanggal</th>
+                <th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach ($jokiOrders as $order)
+                <tr>
+                  <td>
+                    <span class="rh-tx-id">#{{ $order->order_number }}</span>
+                    <p class="rh-game">{{ $order->service_snapshot['judul'] ?? 'Jasa Joki' }}</p>
+                  </td>
+                  <td><span style="font-weight: 700;">Rp {{ number_format($order->amount, 0, ',', '.') }}</span></td>
+                  <td><span class="rh-badge {{ $order->payment_status === 'paid' ? 'badge-paid' : ($order->payment_status === 'pending' ? 'badge-pending' : 'badge-expired') }}">{{ $order->paymentLabel() }}</span></td>
+                  <td>{{ $order->statusLabel() }}</td>
+                  <td>
+                    <div style="font-size: 13px; font-weight: 500;">{{ $order->created_at->format('d M Y') }}</div>
+                    <div style="font-size: 11px; color: #6b7a99;">{{ $order->created_at->format('H:i') }} WIB</div>
+                  </td>
+                  <td class="text-center"><a href="{{ route('joki-orders.show', $order) }}" class="btn-action btn-outline">Detail</a></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      </div>
+    @endif
+
   </div>
 </div>
 @endsection

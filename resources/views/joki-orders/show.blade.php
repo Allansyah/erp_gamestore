@@ -81,7 +81,10 @@
                             </span>
                             <span class="text-slate-400">{{ $event->created_at?->format('d M Y H:i') }}</span>
                         </div>
-                        @if ($event->note)
+                        @if ($event->type === 'release')
+                            {{-- Alasan pelepasan bersifat internal --}}
+                            <p class="text-slate-300 mt-1">Order dialihkan ke penjoki lain.</p>
+                        @elseif ($event->note)
                             <p class="text-slate-300 mt-1">{{ $event->note }}</p>
                         @endif
                         @if ($event->attachment_path)

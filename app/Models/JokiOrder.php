@@ -29,13 +29,18 @@ class JokiOrder extends Model
     public const ALLOWED = [
         'waiting_payment' => ['cancelled'],
         'queued' => ['assigned', 'cancelled'],
-        'assigned' => ['assigned', 'in_progress', 'cancelled'],
-        'in_progress' => ['in_progress', 'awaiting_confirmation', 'cancelled'],
+        // 'queued' dari assigned/in_progress = penjoki melepas order (kembali ke antrean)
+        'assigned' => ['assigned', 'in_progress', 'queued', 'cancelled'],
+        'in_progress' => ['in_progress', 'awaiting_confirmation', 'queued', 'cancelled'],
         'awaiting_confirmation' => ['completed', 'disputed', 'in_progress', 'cancelled'],
         'disputed' => ['in_progress', 'completed', 'cancelled'],
         'completed' => [],
         'cancelled' => [],
     ];
+
+    // Ambang peringatan: penjoki yang melepas order sebanyak ini dalam RELEASE_WINDOW_DAYS hari ditandai di rekap admin
+    public const RELEASE_WARNING_COUNT = 3;
+    public const RELEASE_WINDOW_DAYS = 30;
 
     public const STATUS_LABELS = [
         'waiting_payment' => 'Menunggu Pembayaran',

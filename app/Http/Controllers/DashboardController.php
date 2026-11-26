@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\JokiOrder;
 use App\Models\Transaction;
 use App\Models\AkunGame;
 use App\Models\KategoriGame;
@@ -67,7 +68,17 @@ class DashboardController extends Controller
 
         $chart30Days = $this->getRevenueLast30Days();
 
+        // Phase 3: ringkasan jasa joki
+        $jokiStats = [
+            'revenue_month' => JokiOrder::where('payment_status', 'paid')->whereBetween('paid_at', [$startOfMonth, $now])->sum('amount'),
+            'active' => JokiOrder::whereIn('status', ['queued', 'assigned', 'in_progress', 'awaiting_confirmation'])->count(),
+            'unassigned' => JokiOrder::where('status', 'queued')->whereNull('assigned_user_id')->count(),
+            'disputed' => JokiOrder::where('status', 'disputed')->count(),
+            'refund_pending' => JokiOrder::where('payment_status', 'refund_pending')->count(),
+        ];
+
         return view('dashboard', compact(
+            'jokiStats',
             'title',
             'currentMonthRevenue',
             'lastMonthRevenue',

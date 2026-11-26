@@ -346,7 +346,11 @@ class PaymentController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        return view('payment.history', compact('transactions'));
+        // Phase 3: pembayaran jasa joki (10 terbaru; selengkapnya di halaman Pesanan Joki)
+        JokiOrder::expireStalePayments();
+        $jokiOrders = JokiOrder::where('user_id', auth()->id())->latest('id')->limit(10)->get();
+
+        return view('payment.history', compact('transactions', 'jokiOrders'));
     }
 
     // JOK-02: webhook order joki — aturan verifikasi sama dengan jual akun (invoice ID, nominal, IDR)

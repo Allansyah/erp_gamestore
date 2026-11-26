@@ -51,6 +51,17 @@
                 </form>
             @endif
 
+            @if (in_array($order->status, ['assigned', 'in_progress'], true) && $order->assigned_user_id === auth()->id())
+                <form method="POST" action="{{ route('admin.joki-orders.release', $order) }}" class="card card-body mb-5"
+                    onsubmit="return confirm('Lepas order ini? Tindakan ini tercatat dan dihitung di rekap kinerja penjoki.')">
+                    @csrf
+                    <h5 class="text-warning">Lepas Order</h5>
+                    <div class="form-text mb-3">Tidak bisa mengerjakan? Kembalikan ke admin agar ditugaskan ke penjoki lain. Setiap pelepasan tercatat atas nama Anda.</div>
+                    <textarea name="reason" class="form-control mb-3" rows="2" required minlength="10" maxlength="1000" placeholder="Alasan (minimal 10 karakter)"></textarea>
+                    <button class="btn btn-light-warning">Lepas Order</button>
+                </form>
+            @endif
+
             @if ($order->status === 'in_progress')
                 <form method="POST" action="{{ route('admin.joki-orders.progress', $order) }}" enctype="multipart/form-data" class="card card-body mb-5">
                     @csrf
@@ -135,6 +146,7 @@
                                 <strong>
                                     {{ $event->to_status ? (\App\Models\JokiOrder::STATUS_LABELS[$event->to_status] ?? $event->to_status) : ucfirst($event->type) }}
                                     @if ($event->type === 'assign') <span class="badge badge-light-info">penugasan</span> @endif
+                                    @if ($event->type === 'release') <span class="badge badge-light-danger">dilepas penjoki</span> @endif
                                     @if ($event->type === 'progress') <span class="badge badge-light">progres</span> @endif
                                 </strong>
                                 <span class="text-muted">{{ $event->created_at?->format('d M Y H:i') }} · {{ $event->user?->name ?? 'Sistem' }}</span>

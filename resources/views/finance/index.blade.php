@@ -97,6 +97,58 @@
         </div>
     </div>
 
+    {{-- Phase 3: jasa joki (angka di atas = jual akun) --}}
+    <div class="card mb-5">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+                <h4 class="mb-0">Jasa Joki</h4>
+                @can('read joki/orders')
+                    <a href="{{ route('admin.joki-orders.index') }}" class="btn btn-sm btn-light-primary">Kelola Order Joki</a>
+                @endcan
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Revenue Joki (lunas)</div>
+                    <div class="finance-stat-value" style="color: #5b6ef5;">Rp {{ number_format($joki['revenue'], 0, ',', '.') }}</div></div></div>
+                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Order Joki Dibayar</div>
+                    <div class="finance-stat-value">{{ $joki['paid_count'] }}</div></div></div>
+                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Menunggu Refund</div>
+                    <div class="finance-stat-value" style="color: #f1416c;">{{ $joki['refund_pending'] }}</div></div></div>
+                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Sudah Direfund</div>
+                    <div class="finance-stat-value" style="color: #f6c23e;">Rp {{ number_format($joki['refunded'], 0, ',', '.') }}</div></div></div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr class="fw-bold">
+                            <th>No. Order</th><th>Pembeli</th><th>Layanan</th><th>Total</th><th>Pembayaran</th><th>Metode</th><th>Dibayar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($joki['recent'] as $order)
+                            <tr>
+                                <td class="font-monospace">
+                                    @can('read joki/orders')
+                                        <a href="{{ route('admin.joki-orders.show', $order) }}">{{ $order->order_number }}</a>
+                                    @else
+                                        {{ $order->order_number }}
+                                    @endcan
+                                </td>
+                                <td>{{ $order->user?->name }}</td>
+                                <td>{{ $order->service_snapshot['judul'] ?? '-' }}</td>
+                                <td>Rp {{ number_format($order->amount, 0, ',', '.') }}</td>
+                                <td><span class="badge badge-light">{{ $order->paymentLabel() }}</span></td>
+                                <td>{{ $order->payment_method ?? '-' }}</td>
+                                <td>{{ $order->paid_at?->format('d M Y H:i') ?? '-' }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="text-center text-muted">Belum ada pembayaran joki.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     {{-- Filter Section --}}
     <div class="filter-section" id="filterSection">
         <div class="row g-3 align-items-end">

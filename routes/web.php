@@ -119,6 +119,7 @@ Route::middleware(['auth', 'staff'])->group(
             Route::get('/{order}', 'show')->name('show');
             Route::post('/{order}/assign', 'assign')->name('assign');
             Route::post('/{order}/start', 'start')->name('start');
+            Route::post('/{order}/release', 'release')->name('release');
             Route::post('/{order}/progress', 'progress')->name('progress');
             Route::post('/{order}/submit', 'submit')->name('submit');
             Route::post('/{order}/rework', 'rework')->name('rework');

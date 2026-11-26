@@ -39,7 +39,8 @@ class JokiOrderFlowTest extends TestCase
         Role::findOrCreate('Customer', 'web');
         Role::findOrCreate('Superuser', 'web');
         Permission::findOrCreate('read dashboard', 'web');
-        Role::findOrCreate('Administrator', 'web')->givePermissionTo(['read dashboard', 'read joki', 'read joki/orders', 'update joki/orders']);
+        Permission::findOrCreate('read finance', 'web');
+        Role::findOrCreate('Administrator', 'web')->givePermissionTo(['read dashboard', 'read finance', 'read joki', 'read joki/orders', 'update joki/orders']);
 
         $gameId = DB::table('kategori_game')->insertGetId(['name' => 'Mobile Legends', 'code' => 'ML', 'created_at' => now(), 'updated_at' => now()]);
         $this->serviceId = DB::table('list_jokis')->insertGetId([
@@ -389,5 +390,65 @@ class JokiOrderFlowTest extends TestCase
 
         $this->actingAs($this->customer)->get('/pesanan-joki')->assertOk()->assertSee($order->order_number);
         $this->actingAs(User::factory()->create())->get('/pesanan-joki')->assertOk()->assertDontSee($order->order_number);
+    }
+
+    // Penjoki melepas order: tercatat, kembali ke antrean, dihitung di rekap
+    public function test_joki_release_is_logged_returned_to_queue_and_counted(): void
+    {
+        $order = $this->inProgressOrder();
+
+        $this->actingAs($this->joki)->post("/joki/orders/{$order->id}/release", ['reason' => 'pendek'])->assertSessionHasErrors('reason');
+        $this->actingAs($this->joki)->post("/joki/orders/{$order->id}/release", ['reason' => 'Akun customer butuh OTP, tidak bisa lanjut'])
+            ->assertRedirect(route('admin.joki-orders.index'));
+
+        $order->refresh();
+        $this->assertSame('queued', $order->status);
+        $this->assertNull($order->assigned_user_id);
+        $event = $order->events()->where('type', 'release')->firstOrFail();
+        $this->assertSame($this->joki->id, $event->user_id);
+        $this->assertStringContainsString('Penjoki Satu', $event->note);
+
+        // Penjoki tidak lagi bisa membuka order itu; admin melihat rekap
+        $this->actingAs($this->joki)->get("/joki/orders/{$order->id}")->assertForbidden();
+        $this->actingAs($this->admin)->get('/joki/orders')->assertOk()->assertSee('Kinerja Penjoki')->assertSee('Penjoki Satu');
+
+        // Alasan internal tidak tampil ke customer
+        $this->actingAs($this->customer)->get("/pesanan-joki/{$order->id}")->assertOk()
+            ->assertSee('Order dialihkan ke penjoki lain.')->assertDontSee('butuh OTP');
+    }
+
+    public function test_only_assigned_joki_can_release_and_admin_uses_reassign(): void
+    {
+        $order = $this->inProgressOrder();
+
+        $this->actingAs($this->admin)->post("/joki/orders/{$order->id}/release", ['reason' => 'Admin mencoba melepas'])->assertSessionHas('error');
+        $this->assertSame($this->joki->id, $order->fresh()->assigned_user_id);
+
+        $order->update(['status' => 'awaiting_confirmation']);
+        $this->actingAs($this->joki)->post("/joki/orders/{$order->id}/release", ['reason' => 'Sudah kirim bukti tapi mau lepas'])->assertSessionHas('error');
+    }
+
+    public function test_frequent_releases_are_flagged_in_worker_stats(): void
+    {
+        for ($i = 0; $i < JokiOrder::RELEASE_WARNING_COUNT; $i++) {
+            $order = JokiOrder::create([
+                'order_number' => "JOKI-R{$i}", 'user_id' => $this->customer->id, 'list_joki_id' => $this->serviceId,
+                'service_snapshot' => ['judul' => 'x'], 'game_user_id' => 'x', 'amount' => 75000,
+                'payment_status' => 'paid', 'status' => 'assigned', 'assigned_user_id' => $this->joki->id,
+            ]);
+            $this->actingAs($this->joki)->post("/joki/orders/{$order->id}/release", ['reason' => 'Tidak sempat mengerjakan']);
+        }
+
+        $this->actingAs($this->admin)->get('/joki/orders')->assertOk()->assertSee('table-danger', false);
+    }
+
+    // Pembayaran joki tampil di riwayat customer, Finance dan Dashboard
+    public function test_joki_payments_appear_in_history_finance_and_dashboard(): void
+    {
+        $order = $this->paidOrder();
+
+        $this->actingAs($this->customer)->get('/payment/history')->assertOk()->assertSee('Pembayaran Joki')->assertSee($order->order_number);
+        $this->actingAs($this->admin)->get('/finance')->assertOk()->assertSee('Jasa Joki')->assertSee($order->order_number)->assertSee('75.000');
+        $this->actingAs($this->admin)->get('/dashboard')->assertOk()->assertSee('Revenue Joki Bulan Ini')->assertSee('Rp 75.000');
     }
 }

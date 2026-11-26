@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\DataTables\TransactionDataTable;
+use App\Models\JokiOrder;
 use App\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -54,7 +55,18 @@ class FinanceController extends Controller
             ->distinct()
             ->pluck('payment_method');
 
+        // Phase 3: ringkasan jasa joki (refund joki diproses di halaman Order Joki)
+        $jokiPaid = JokiOrder::whereIn('payment_status', ['paid', 'refund_pending', 'refunded']);
+        $joki = [
+            'revenue' => JokiOrder::where('payment_status', 'paid')->sum('amount'),
+            'paid_count' => (clone $jokiPaid)->count(),
+            'refund_pending' => JokiOrder::where('payment_status', 'refund_pending')->count(),
+            'refunded' => JokiOrder::where('payment_status', 'refunded')->sum('refund_amount'),
+            'recent' => (clone $jokiPaid)->with('user')->latest('paid_at')->limit(10)->get(),
+        ];
+
         return $dataTable->render('finance.index', compact(
+            'joki',
             'title',
             'totalRevenue',
             'totalTransactions',

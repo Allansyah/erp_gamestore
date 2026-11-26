@@ -6,6 +6,44 @@
         unset($filters['waiting_payment']);
     @endphp
 
+    @if (session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+
+    @if ($workerStats->isNotEmpty())
+        <div class="card mb-5">
+            <div class="card-body">
+                <h4 class="mb-1">Kinerja Penjoki</h4>
+                <div class="text-muted mb-4">{{ \App\Models\JokiOrder::RELEASE_WINDOW_DAYS }} hari terakhir. Baris merah = melepas order
+                    &ge; {{ \App\Models\JokiOrder::RELEASE_WARNING_COUNT }} kali.</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead>
+                            <tr class="fw-bold">
+                                <th>Penjoki</th>
+                                <th>Sedang dipegang</th>
+                                <th>Selesai</th>
+                                <th>Dilepas</th>
+                                <th>Komplain</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($workerStats as $stat)
+                                <tr class="{{ $stat->released >= \App\Models\JokiOrder::RELEASE_WARNING_COUNT ? 'table-danger' : '' }}">
+                                    <td>{{ $stat->user->name }} <small class="text-muted">{{ $stat->user->email }}</small></td>
+                                    <td>{{ $stat->active }}</td>
+                                    <td>{{ $stat->completed }}</td>
+                                    <td>{{ $stat->released }}</td>
+                                    <td>{{ $stat->disputed }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="card">
         <div class="card-body">
             <div class="d-flex flex-wrap gap-2 mb-5">

@@ -34,8 +34,54 @@ class JokiOrderAdminController extends Controller
         }
 
         $orders = $query->latest('id')->paginate(20)->withQueryString();
+        $workerStats = $user->can('update joki/orders') ? $this->workerStats() : collect();
 
-        return view('admin.joki-orders.index', compact('orders', 'title'));
+        return view('admin.joki-orders.index', compact('orders', 'title', 'workerStats'));
+    }
+
+    // Penjoki melepas order yang ditugaskan kepadanya (alasan wajib) → kembali ke antrean admin.
+    // Tercatat di timeline + activity log dan dihitung di rekap kinerja penjoki.
+    public function release(Request $request, JokiOrder $order)
+    {
+        $this->authorizeWork($order, $request);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:1000']]);
+
+        if ($order->assigned_user_id !== $request->user()->id) {
+            return back()->with('error', 'Hanya penjoki yang ditugaskan yang bisa melepas order ini. Admin memakai "Ganti Penjoki".');
+        }
+        if (! in_array($order->status, ['assigned', 'in_progress'], true)) {
+            return back()->with('error', 'Order hanya bisa dilepas saat Sudah Ditugaskan atau Sedang Dikerjakan.');
+        }
+
+        $note = 'Dilepas oleh penjoki ' . $request->user()->name . ': ' . $data['reason'];
+
+        try {
+            $order->transition('queued', $request->user(), $note, ['assigned_user_id' => null], 'release');
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.joki-orders.index')->with('success', 'Order dilepas dan dikembalikan ke antrean admin.');
+    }
+
+    // Rekap kinerja per penjoki (untuk admin): jumlah ditangani, selesai, dilepas & komplain
+    private function workerStats()
+    {
+        $since = now()->subDays(JokiOrder::RELEASE_WINDOW_DAYS);
+
+        return $this->assignableUsers()->map(function (User $worker) use ($since) {
+            $events = \App\Models\JokiOrderEvent::where('created_at', '>=', $since);
+
+            return (object) [
+                'user' => $worker,
+                'active' => JokiOrder::where('assigned_user_id', $worker->id)->whereIn('status', ['assigned', 'in_progress', 'awaiting_confirmation', 'disputed'])->count(),
+                'completed' => JokiOrder::where('assigned_user_id', $worker->id)->where('status', 'completed')->where('completed_at', '>=', $since)->count(),
+                'released' => (clone $events)->where('type', 'release')->where('user_id', $worker->id)->count(),
+                // Komplain atas order yang saat ini dipegang penjoki tersebut
+                'disputed' => (clone $events)->where('to_status', 'disputed')
+                    ->whereHas('order', fn ($q) => $q->where('assigned_user_id', $worker->id))->count(),
+            ];
+        })->filter(fn ($s) => $s->active || $s->completed || $s->released || $s->disputed || $s->user->hasRole('Joki'))->values();
     }
 
     public function show(Request $request, JokiOrder $order)

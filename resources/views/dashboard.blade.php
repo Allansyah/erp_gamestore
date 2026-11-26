@@ -194,6 +194,24 @@
         </div>
     </div>
 
+    {{-- Phase 3: jasa joki (kartu di atas = jual akun) --}}
+    <div class="row g-4 mb-5">
+        @foreach ([
+            ['Revenue Joki Bulan Ini', 'Rp ' . number_format($jokiStats['revenue_month'], 0, ',', '.'), 'fa-gamepad', '#eff6ff', '#5b6ef5', null],
+            ['Order Joki Berjalan', $jokiStats['active'], 'fa-tasks', '#e8fff3', '#50cd89', null],
+            ['Belum Ditugaskan', $jokiStats['unassigned'], 'fa-user-clock', '#fff8dd', '#f6c23e', 'unassigned'],
+            ['Komplain / Menunggu Refund', $jokiStats['disputed'] . ' / ' . $jokiStats['refund_pending'], 'fa-exclamation-triangle', '#fff5f8', '#f1416c', 'disputed'],
+        ] as [$label, $value, $icon, $bg, $color, $filter])
+            <div class="col-xl-3 col-md-6">
+                <a href="{{ route('admin.joki-orders.index', array_filter(['status' => $filter])) }}" class="stat-card d-block text-reset">
+                    <div class="stat-icon" style="background: {{ $bg }}; color: {{ $color }};"><i class="fas {{ $icon }}"></i></div>
+                    <div class="stat-value">{{ $value }}</div>
+                    <div class="stat-label">{{ $label }}</div>
+                </a>
+            </div>
+        @endforeach
+    </div>
+
     {{-- Charts Row 1 --}}
     <div class="row g-4 mb-5">
         <div class="col-xl-8">
