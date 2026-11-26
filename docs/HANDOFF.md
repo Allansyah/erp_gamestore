@@ -19,7 +19,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 | Fase | Status |
 |---|---|
 | Phase 0 — Takeover & Security | Selesai (kode); menunggu tindakan owner: grant-superuser + ganti password admin dummy |
-| Phase 1–6 | Belum disetujui — jangan dikerjakan |
+| Phase 1 — Compatibility & Payment | Selesai, E2E lulus; di branch `phase-1` (belum merge) |
+| Phase 2–6 | Phase 2 disetujui owner 26-11-2026; 3–6 belum |
 
 ## Format entri
 ```
@@ -168,3 +169,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Acceptance criteria Phase 1 yang SUDAH terbukti dengan test (Xendit di-mock): config:cache aman; webhook mismatch/replay/token salah tidak mengubah order; pembayaran terlambat tidak menjual dua kali; kredensial terenkripsi & hanya pembeli sah; hapus user/akun bertransaksi ditolak; refund butuh referensi; audit log.
 - BELUM terbukti (butuh owner): invoice test muncul di dashboard Xendit owner & pembayaran simulasi → webhook → paid (E2E). Langkah: (1) set izin key; (2) jalankan `php artisan serve` + tunnel (`ngrok http 8000`); (3) `APP_URL=https://<tunnel>` lalu `php artisan config:clear`; (4) Dashboard Xendit Test → Settings → Webhooks → Invoice paid: `https://<tunnel>/api/xendit-webhook`; (5) beli akun dummy dengan akun customer, bayar via simulasi di halaman invoice test; (6) cek transaksi `paid`, akun `sold`, kredensial tampil di halaman sukses.
 - `composer audit`: tersisa advisory laravel/framework (butuh upgrade, keputusan Phase 5) & phpunit (dev).
+
+## [2026-11-26] Phase 1 — Uji E2E Xendit test mode oleh owner — LULUS → Phase 1 SELESAI
+- Setup: izin key Xendit Test "Produk menerima pembayaran" = Write (perlu beberapa menit untuk berlaku); `php artisan serve` + ngrok; `.env` `APP_URL=https://bagful-patriarch-agreeing.ngrok-free.dev` (URL ngrok gratis BERUBAH tiap restart → update `APP_URL` + URL webhook di Dashboard Xendit; kembalikan ke `http://127.0.0.1:8000` bila tidak memakai tunnel). Webhook Xendit (Invoices) → `https://<ngrok>/api/xendit-webhook`.
+- Hasil terverifikasi di DB `fickry`: customer baru `pembelicoba` otomatis role Customer; transaksi #1 `paid` via webhook (amount=paid_amount=541699 IDR, PERMATA, xendit_invoice_id tersimpan); akun `sold`; activity log transaksi/stok/kredensial tercatat; tidak ada rahasia di `laravel.log`. Webhook contoh dari dashboard Xendit lolos token dan diabaikan (prefix bukan `INV-`).
+- Keputusan owner: Phase 1 tetap di branch `phase-1` (BELUM merge ke `main`, belum push).
