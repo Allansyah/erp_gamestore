@@ -107,9 +107,8 @@ User /topup → Pilih Game → Pilih Produk → Checkout → Bayar via Xendit
 - **Error `deleted_at column not found`**: Model `DitusiGame` dan `DitusiProduct` menggunakan `SoftDeletes` tapi migration awal tidak membuat kolom `deleted_at`. Fixed dengan migration tambahan `2026_09_28_000001_add_soft_deletes_to_ditusi_tables.php`.
 
 ### Credentials (Sandbox)
-- Client ID: `421341515`
-- Client Key: `0spOZMo16aFQLKwKz`
-- Base URL: `https://api.ditusi.co.id/api/dev/v1`
+- [DIREDAKSI 26-11-2026] Credential sandbox DITUSI milik pemilik project sebelumnya dihapus dari file ini dan **tidak boleh dipakai**. Isi `DITUSI_*` di `.env` hanya dengan akun milik owner saat aktivasi top-up disetujui (Phase 6).
+- Base URL sandbox: `https://api.ditusi.co.id/api/dev/v1`
 
 ### Commands
 ```bash

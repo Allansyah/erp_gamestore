@@ -25,3 +25,5 @@ yarn-error.log
 /node_modules
 /vendor
 .env
+# IDE config (jangan dipublikasikan)
+/public/.idea

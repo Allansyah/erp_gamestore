@@ -43,3 +43,25 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: tidak relevan (dokumentasi).
 - Berikutnya: 0.1 test aman.
 - Rollback: hapus file / revert commit.
+
+## [2026-11-26] Phase 0 — 0.1 Test aman — selesai
+- Masalah: phpunit memakai DB utama + semua Feature test memakai RefreshDatabase (mengosongkan DB); `UserFactory` hilang (19 test error).
+- Perubahan: `phpunit.xml` memaksa `DB_DATABASE=mandor_test`; guard di `tests/TestCase.php` menolak DB yang tidak berakhiran `_test`/`_testing`; `UserFactory` dibuat sesuai skema users aktual.
+- File: `phpunit.xml`, `tests/TestCase.php`, `database/factories/UserFactory.php` (baru).
+- DB/config: buat DB kosong `mandor_test` (sudah dibuat owner).
+- Test: guard diuji dengan DB `guard_check` → test dihentikan. Suite baseline: 19 lulus, 6 gagal — semua karena kolom `remember_token`/`email_verified_at` tidak ada (bug lama, lingkup Phase 2; termasuk profil ganti email → 500). Jumlah record DB `fickry` identik sebelum/sesudah.
+- Rollback: revert commit.
+
+## [2026-11-26] Phase 0 — 0.2 Baseline — selesai
+- Perubahan: branch `phase-0`; commit baseline (X1 hapus `KategoriGame_backup.php`, X2 factory unik, PRD, CLAUDE.md).
+- Backup: `../backups/fickry_before_phase0_20261126_212322.sql`, `../backups/.env.before_phase0`.
+- Catatan: `package-lock.json` sengaja tidak di-commit (hanya noise metadata npm lokal).
+
+## [2026-11-26] Phase 0 — 0.3 Kebersihan secret — selesai
+- Masalah: `public/.idea` ter-commit & bisa diakses publik; credential Ditusi tertulis di `history.md`; `.env.example` tanpa placeholder; key Xendit owner di `.env` berupa komentar sehingga tidak terbaca.
+- Perubahan: `public/.idea` dikeluarkan dari git + `.gitignore`; credential di `history.md` diredaksi; placeholder `XENDIT_*`, `TOPUP_ENABLED`, `DITUSI_*`, `ADMIN_SEED_PASSWORD` di `.env.example`; `.env` lokal: `XENDIT_SECRET_KEY` (test), `XENDIT_WEBHOOK_VERIFICATION_TOKEN`, `TOPUP_ENABLED=false`.
+- Temuan koreksi: credential Ditusi di history.md ternyata sama dengan **sandbox credential publik** di dokumentasi resmi Ditusi (`api-documentation.yml` §Sandbox Credentials) — bukan rahasia pribadi. Tetap tidak dipakai.
+- File: `.gitignore`, `.env.example`, `history.md`, `public/.idea/*` (untracked). `.env` (tidak di-git).
+- Test: scan working tree — key Xendit & token webhook tidak ada di file yang di-track; `config('xendit.*')` terbaca (key = test mode).
+- Catatan: folder `public/.idea` masih ada di disk lokal; jangan ikut di-upload saat deploy manual.
+- Rollback: revert commit; `.env` dari `../backups/.env.before_phase0`.
