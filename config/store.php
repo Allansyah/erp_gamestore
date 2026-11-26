@@ -7,4 +7,12 @@ return [
 
     // Batas komplain/refund pembelian akun: N hari sejak pembayaran
     'account_complaint_days' => (int) env('STORE_ACCOUNT_COMPLAINT_DAYS', 3),
+
+    // SLA refund (keputusan owner): admin meninjau maks. 24 jam; dana ditransfer maks. 48 jam (2×24 jam)
+    // setelah disetujui DAN rekening lengkap. Lewat batas → ditandai merah di admin.
+    'refund_review_hours' => (int) env('STORE_REFUND_REVIEW_HOURS', 24),
+    'refund_transfer_hours' => (int) env('STORE_REFUND_TRANSFER_HOURS', 48),
+
+    // Chat admin aktif 24 jam (keputusan owner)
+    'chat_hours' => env('STORE_CHAT_HOURS', '24 jam'),
 ];

@@ -27,8 +27,10 @@
                     <p class="font-bold text-white">Cara kerja refund</p>
                     <ol class="list-decimal ml-5 space-y-1">
                         <li>Anda mengajukan alasan dan rekening tujuan.</li>
-                        <li>Admin meninjau pengajuan. Bila disetujui, pesanan dibatalkan.</li>
-                        <li>Admin mentransfer <strong class="text-white">100% dana (Rp {{ number_format($amount, 0, ',', '.') }})</strong> ke rekening Anda dan mengunggah bukti transfer.</li>
+                        <li>Admin meninjau pengajuan maksimal {{ config('store.refund_review_hours') }} jam. Bila disetujui, pesanan dibatalkan.</li>
+                        <li>Admin mentransfer <strong class="text-white">100% dana (Rp {{ number_format($amount, 0, ',', '.') }})</strong> ke rekening Anda
+                            <strong class="text-white">maksimal {{ \App\Services\RefundService::slaText() }}</strong> setelah disetujui dan data rekening lengkap, lalu mengunggah bukti transfer.</li>
+                        <li>Lama dana masuk setelah ditransfer mengikuti bank: sesama bank/e-wallet biasanya instan, antar bank instan hingga 1 hari kerja.</li>
                         <li>Status setiap langkah dikirim lewat notifikasi dan email.</li>
                     </ol>
                     @unless ($isJoki)

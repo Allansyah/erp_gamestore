@@ -44,6 +44,9 @@
                         @if ($refund->hasBankDetails())
                             <p class="text-slate-400 mt-2">Rekening: {{ $refund->bank_name }} {{ $refund->maskedAccount() }} a.n. {{ $refund->account_holder }}</p>
                         @endif
+                        @if ($refund->deadline())
+                            <p class="text-sky-300 mt-2">{{ $refund->status === 'requested' ? 'Ditinjau admin paling lambat' : 'Dana ditransfer paling lambat' }}: {{ $refund->deadline()->format('d M Y H:i') }}</p>
+                        @endif
                         @if ($refund->status === 'completed')
                             <p class="text-emerald-300 mt-2">Ditransfer {{ $refund->completed_at?->format('d M Y H:i') }} · ref: {{ $refund->transfer_reference }}
                                 @if ($refund->transfer_proof_path)

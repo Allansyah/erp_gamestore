@@ -27,6 +27,14 @@ class RefundService
 
     public const TRANSACTION_REFUNDABLE_STATUSES = ['paid', 'exception'];
 
+    // "2×24 jam" dari config store.refund_transfer_hours
+    public static function slaText(): string
+    {
+        $hours = (int) config('store.refund_transfer_hours', 48);
+
+        return $hours % 24 === 0 ? ($hours / 24) . '×24 jam' : $hours . ' jam';
+    }
+
     public static function resolve(string $kind, int $id): Model
     {
         return match ($kind) {
@@ -93,6 +101,7 @@ class RefundService
                 'amount' => self::paidAmount($item), 'initiated_by' => 'customer', 'status' => 'requested',
                 'reason' => $data['reason'], 'bank_name' => $data['bank_name'],
                 'account_number' => $data['account_number'], 'account_holder' => $data['account_holder'],
+                'bank_completed_at' => now(),
             ]);
 
             if ($item instanceof JokiOrder) {
@@ -127,7 +136,7 @@ class RefundService
         $refund->refresh();
         Notify::user($refund->user, new SystemNotification('refund_approved', 'Refund disetujui',
             "Pengajuan refund {$refund->referenceNumber()} disetujui. Dana Rp " . number_format($refund->amount, 0, ',', '.') . ' akan ditransfer ke rekening Anda'
-            . ($refund->hasBankDetails() ? '.' : ' — mohon lengkapi data rekening.'),
+            . ($refund->hasBankDetails() ? ' maksimal ' . self::slaText() . '.' : ' — mohon lengkapi data rekening; dana ditransfer maksimal ' . self::slaText() . ' setelah rekening lengkap.'),
             route('refunds.index'), true));
 
         return $refund;
@@ -172,8 +181,8 @@ class RefundService
 
         $refund->refresh();
         Notify::user($refund->user, new SystemNotification('refund_approved', 'Pesanan dibatalkan — refund diproses',
-            "Pesanan {$refund->referenceNumber()} dibatalkan admin ({$reason}). Dana Rp " . number_format($refund->amount, 0, ',', '.') . ' akan dikembalikan'
-            . ($refund->hasBankDetails() ? '.' : ' — mohon lengkapi data rekening Anda.'),
+            "Pesanan {$refund->referenceNumber()} dibatalkan admin ({$reason}). Dana Rp " . number_format($refund->amount, 0, ',', '.') . ' akan dikembalikan maksimal '
+            . self::slaText() . ($refund->hasBankDetails() ? '.' : ' setelah Anda melengkapi data rekening.'),
             route('refunds.index'), true));
 
         return $refund;
@@ -184,6 +193,7 @@ class RefundService
         DB::transaction(function () use ($refund, $bank) {
             self::lockRequest($refund, RefundRequest::OPEN)->update([
                 'bank_name' => $bank['bank_name'], 'account_number' => $bank['account_number'], 'account_holder' => $bank['account_holder'],
+                'bank_completed_at' => now(),
             ]);
         });
 

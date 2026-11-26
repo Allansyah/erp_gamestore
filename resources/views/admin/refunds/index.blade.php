@@ -19,7 +19,7 @@
     <div class="card">
         <div class="card-body">
             <form method="GET" class="row g-3 mb-5">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <select name="status" class="form-select">
                         <option value="">Semua status</option>
                         @foreach (\App\Models\RefundRequest::STATUS_LABELS as $value => $label)
@@ -27,14 +27,20 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2 d-flex align-items-center">
+                    <div class="form-check">
+                        <input type="checkbox" name="overdue" value="1" id="overdue" class="form-check-input" @checked(request()->boolean('overdue'))>
+                        <label for="overdue" class="form-check-label">Lewat batas</label>
+                    </div>
+                </div>
+                <div class="col-md-2">
                     <select name="kind" class="form-select">
                         <option value="">Semua jenis</option>
                         <option value="joki" @selected(request('kind') === 'joki')>Jasa Joki</option>
                         <option value="akun" @selected(request('kind') === 'akun')>Pembelian Akun</option>
                     </select>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <input type="text" name="q" value="{{ request('q') }}" class="form-control" placeholder="No. order / transaksi, nama atau email pembeli">
                 </div>
                 <div class="col-md-2 d-flex gap-2">
@@ -60,7 +66,7 @@
                     </thead>
                     <tbody>
                         @forelse ($refunds as $refund)
-                            <tr>
+                            <tr class="{{ $refund->isOverdue() ? 'table-danger' : '' }}">
                                 <td>{{ $refund->created_at->format('d M Y H:i') }}</td>
                                 <td>{{ $refund->kindLabel() }}</td>
                                 <td class="font-monospace">{{ $refund->referenceNumber() }}</td>
@@ -68,7 +74,13 @@
                                 <td>Rp {{ number_format($refund->amount, 0, ',', '.') }}</td>
                                 <td>{{ $refund->initiated_by === 'customer' ? 'Pengajuan pembeli' : 'Dibatalkan admin' }}</td>
                                 <td>{!! $refund->hasBankDetails() ? '<span class="badge badge-light-success">Lengkap</span>' : '<span class="badge badge-light-warning">Belum ada</span>' !!}</td>
-                                <td><span class="badge {{ $badge[$refund->status] ?? 'badge-light' }}">{{ $refund->statusLabel() }}</span></td>
+                                <td><span class="badge {{ $badge[$refund->status] ?? 'badge-light' }}">{{ $refund->statusLabel() }}</span>
+                                    @if ($refund->isOverdue())
+                                        <br><span class="badge badge-danger mt-1">Lewat batas {{ $refund->deadline()->format('d M H:i') }}</span>
+                                    @elseif ($refund->deadline())
+                                        <br><small class="text-muted">Batas {{ $refund->deadline()->format('d M H:i') }}</small>
+                                    @endif
+                                </td>
                                 <td><a href="{{ route('admin.refunds.show', $refund) }}" class="btn btn-sm btn-light-primary">Detail</a></td>
                             </tr>
                         @empty

@@ -39,6 +39,12 @@ class RefundAdminController extends Controller
             });
         }
 
+        // "Lewat batas" dihitung di PHP (SLA bergantung pada beberapa kolom), lalu dipaginasi
+        if ($request->boolean('overdue')) {
+            $ids = (clone $query)->whereIn('status', RefundRequest::OPEN)->get()->filter->isOverdue()->pluck('id');
+            $query->whereIn('id', $ids);
+        }
+
         $refunds = $query->latest('id')->paginate(20)->withQueryString();
         $counts = RefundRequest::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 

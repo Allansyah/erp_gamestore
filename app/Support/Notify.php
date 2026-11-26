@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Pengiriman notifikasi yang tidak boleh menggagalkan proses utama (PRD: kegagalan email tidak membatalkan transaksi).
- * Notifikasi database dicoba lebih dulu; email terpisah sehingga gagal SMTP tidak menghilangkan lonceng.
+ * Notifikasi database disimpan langsung; email lewat antrean sehingga gagal SMTP tidak menghilangkan lonceng dan dicoba ulang.
  */
 class Notify
 {
@@ -26,9 +26,12 @@ class Notify
 
         if ($notification->mail) {
             try {
-                $user->notifyNow($notification, ['mail']);
+                // Masuk antrean (jobs): proses utama tidak menunggu SMTP; gagal dicoba ulang lalu tercatat di failed_jobs
+                $mail = clone $notification;
+                $mail->onlyChannels = ['mail'];
+                $user->notify($mail);
             } catch (\Throwable $e) {
-                Log::error('Gagal mengirim email notifikasi', ['user_id' => $user->id, 'kind' => $notification->kind, 'error' => $e->getMessage()]);
+                Log::error('Gagal memasukkan email notifikasi ke antrean', ['user_id' => $user->id, 'kind' => $notification->kind, 'error' => $e->getMessage()]);
             }
         }
     }

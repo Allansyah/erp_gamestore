@@ -28,7 +28,7 @@ class RefundRequest extends Model
 
     protected $fillable = [
         'user_id', 'refundable_type', 'refundable_id', 'amount', 'initiated_by', 'status', 'reason',
-        'bank_name', 'account_number', 'account_holder', 'reviewed_by', 'reviewed_at', 'admin_note',
+        'bank_name', 'account_number', 'account_holder', 'bank_completed_at', 'reviewed_by', 'reviewed_at', 'admin_note',
         'transfer_reference', 'transfer_proof_path', 'completed_by', 'completed_at',
     ];
 
@@ -38,6 +38,7 @@ class RefundRequest extends Model
         'amount' => 'integer',
         'account_number' => 'encrypted',
         'reviewed_at' => 'datetime',
+        'bank_completed_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
 
@@ -77,6 +78,30 @@ class RefundRequest extends Model
     public function hasBankDetails(): bool
     {
         return filled($this->bank_name) && filled($this->account_number) && filled($this->account_holder);
+    }
+
+    /**
+     * Batas waktu SLA (config store): 'requested' → ditinjau dalam refund_review_hours sejak diajukan;
+     * 'approved' + rekening lengkap → ditransfer dalam refund_transfer_hours sejak keduanya terpenuhi.
+     * null = tidak ada batas berjalan (selesai/ditolak, atau menunggu rekening dari pembeli).
+     */
+    public function deadline(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->status === 'requested') {
+            return $this->created_at->copy()->addHours((int) config('store.refund_review_hours', 24));
+        }
+        if ($this->status === 'approved' && $this->hasBankDetails()) {
+            $start = collect([$this->reviewed_at, $this->bank_completed_at])->filter()->max() ?? $this->updated_at;
+
+            return $start->copy()->addHours((int) config('store.refund_transfer_hours', 48));
+        }
+
+        return null;
+    }
+
+    public function isOverdue(): bool
+    {
+        return (bool) $this->deadline()?->isPast();
     }
 
     public function statusLabel(): string

@@ -3,16 +3,25 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Notifikasi umum: selalu tersimpan di database (lonceng notifikasi),
- * email hanya untuk kejadian penting ($mail = true). Jangan memuat password/token/kredensial.
+ * Notifikasi umum: selalu tersimpan di database (lonceng notifikasi, langsung),
+ * email hanya untuk kejadian penting ($mail = true) dan dikirim lewat antrean. Jangan memuat password/token/kredensial.
  */
-class SystemNotification extends Notification
+class SystemNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    // Email lewat antrean (keputusan owner 2026-11-27): dicoba ulang 3x dengan jeda; gagal permanen → failed_jobs
+    public int $tries = 3;
+
+    public array $backoff = [60, 300];
+
+    // Diisi Notify: kanal yang dipakai untuk pengiriman ini (database langsung, mail via antrean)
+    public ?array $onlyChannels = null;
 
     public function __construct(
         public string $kind,
@@ -27,7 +36,7 @@ class SystemNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return $this->mail ? ['database', 'mail'] : ['database'];
+        return $this->onlyChannels ?? ($this->mail ? ['database', 'mail'] : ['database']);
     }
 
     public function toArray(object $notifiable): array

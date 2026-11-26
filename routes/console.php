@@ -14,3 +14,6 @@ Schedule::command('transactions:expire')->everyMinute();
 // Phase 3: tutup tagihan joki yang kedaluwarsa; auto-selesai order joki tanpa respons (keputusan owner: 3 hari)
 Schedule::command('joki:expire-payments')->everyMinute();
 Schedule::command('joki:auto-complete')->hourly();
+
+// Phase 5: pengingat SLA refund (keputusan owner: tinjau 24 jam, transfer 2x24 jam)
+Schedule::command('refunds:remind-overdue')->hourly();

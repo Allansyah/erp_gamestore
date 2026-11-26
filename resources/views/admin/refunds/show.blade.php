@@ -22,7 +22,14 @@
                 <div class="card-body">
                     <h3 class="mb-4">Refund {{ $refund->kindLabel() }}</h3>
                     <table class="table table-sm mb-0">
-                        <tr><th>Status</th><td><strong>{{ $refund->statusLabel() }}</strong></td></tr>
+                        <tr><th>Status</th><td><strong>{{ $refund->statusLabel() }}</strong>
+                            @if ($refund->deadline())
+                                <br><span class="{{ $refund->isOverdue() ? 'text-danger fw-bold' : 'text-muted' }}">
+                                    {{ $refund->status === 'requested' ? 'Batas tinjau' : 'Batas transfer' }}: {{ $refund->deadline()->format('d M Y H:i') }}{{ $refund->isOverdue() ? ' — LEWAT BATAS' : '' }}</span>
+                            @elseif ($refund->status === 'approved')
+                                <br><span class="text-muted">Batas transfer dimulai setelah pembeli melengkapi rekening.</span>
+                            @endif
+                        </td></tr>
                         <tr><th>No. Pesanan</th><td class="font-monospace">
                             @if ($isJoki)
                                 <a href="{{ route('admin.joki-orders.show', $item) }}">{{ $item->order_number }}</a>
