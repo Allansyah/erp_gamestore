@@ -35,5 +35,12 @@ return [
         ],
     ],
 
+    // AUTH-02: Google OAuth milik owner (Google Cloud Console → Credentials → OAuth client ID)
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('APP_URL'), '/').'/auth/google/callback'),
+    ],
+
 
 ];

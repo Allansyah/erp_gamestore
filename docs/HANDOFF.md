@@ -20,7 +20,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 |---|---|
 | Phase 0 — Takeover & Security | Selesai (kode); menunggu tindakan owner: grant-superuser + ganti password admin dummy |
 | Phase 1 — Compatibility & Payment | Selesai, E2E lulus; di branch `phase-1` (belum merge) |
-| Phase 2–6 | Phase 2 disetujui owner 26-11-2026; 3–6 belum |
+| Phase 2 — Authentication | Selesai di kode (94 test lulus); menunggu kredensial Google & Brevo; branch `phase-2` |
+| Phase 3–6 | Belum disetujui |
 
 ## Format entri
 ```
@@ -174,3 +175,20 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Setup: izin key Xendit Test "Produk menerima pembayaran" = Write (perlu beberapa menit untuk berlaku); `php artisan serve` + ngrok; `.env` `APP_URL=https://bagful-patriarch-agreeing.ngrok-free.dev` (URL ngrok gratis BERUBAH tiap restart → update `APP_URL` + URL webhook di Dashboard Xendit; kembalikan ke `http://127.0.0.1:8000` bila tidak memakai tunnel). Webhook Xendit (Invoices) → `https://<ngrok>/api/xendit-webhook`.
 - Hasil terverifikasi di DB `fickry`: customer baru `pembelicoba` otomatis role Customer; transaksi #1 `paid` via webhook (amount=paid_amount=541699 IDR, PERMATA, xendit_invoice_id tersimpan); akun `sold`; activity log transaksi/stok/kredensial tercatat; tidak ada rahasia di `laravel.log`. Webhook contoh dari dashboard Xendit lolos token dan diabaikan (prefix bukan `INV-`).
 - Keputusan owner: Phase 1 tetap di branch `phase-1` (BELUM merge ke `main`, belum push).
+
+## [2026-11-27] Phase 2 — Authentication (AUTH-01..05) — selesai di kode; menunggu kredensial Google & Brevo dari owner
+- Branch `phase-2` (dibuat dari `phase-1`, belum merge). Backup: `../backups/fickry_before_phase2_*`, `fickry_before_authcols_*`.
+- Masalah: tabel users tanpa `email_verified_at`/`remember_token` (reset password & ganti email error 500); tidak ada verifikasi email, Google login, profil username/phone; redirect sesudah verifikasi/konfirmasi password/halaman tamu → `/dashboard` (customer 403); halaman login tidak menampilkan pesan error sama sekali; pesan lupa password membocorkan email terdaftar ("We can't find a user..."); register/forgot/reset tanpa throttle.
+- Perubahan:
+  - Migration `2026_11_27_000001_add_auth_columns_to_users_table`: `email_verified_at`, `remember_token`, `google_id` (unique), `password` nullable. User yang sudah ada ditandai terverifikasi (`created_at`). `down()` menolak bila ada akun Google-only.
+  - `User implements MustVerifyEmail`; `isStaff()`, `homeRoute()` (staf→dashboard, lainnya→beranda) dipakai di login, verifikasi email, prompt verifikasi, konfirmasi password, `EnsureStaff`, dan `redirectUsersTo` (bootstrap) untuk halaman tamu. Kirim email verifikasi/reset dibungkus try/catch (SMTP mati tidak menggagalkan registrasi; dicatat di log).
+  - Checkout (`payment.checkout`, `payment.create`) butuh `verified`. "Ingat saya" aktif kembali di `LoginRequest`.
+  - `PasswordResetLinkController`: pesan generik selalu sama. Throttle 6/menit: POST register, forgot-password, reset-password; Google 10/menit.
+  - Google OAuth: `laravel/socialite` 5.31 (`--no-security-blocking`, audit tetap 7 advisory), `config/services.php` `google`, `Auth/GoogleController` (cocokkan `google_id`; email lokal yang sama TIDAK ditautkan otomatis; akun baru = Customer; verified hanya bila Google `email_verified`; state invalid → ditolak), route `google.redirect`/`google.callback`, komponen `x-google-login-button` (tampil hanya bila dikonfigurasi) di login (2 form) & register.
+  - Profil: `username` (alpha_dash, unik) & `phone` (8–15 digit, opsional `+`); ganti email → verifikasi ulang + kirim link. `status`/role tidak bisa diubah lewat profil.
+  - Halaman login menampilkan `session('status')` & error pertama.
+  - `.env.example`: placeholder Brevo SMTP & Google.
+- Test: `tests/Feature/Auth/Phase2AuthTest.php` (16 test, Socialite & Notification di-mock) + test Breeze. **Suite: 94 lulus, 0 gagal** (6 kegagalan baseline sejak awal kini lulus). view/route/config cache OK. Smoke HTTP: login/register/forgot 200; Google redirect → login saat belum dikonfigurasi.
+- Tindakan owner: (1) Google Cloud Console → OAuth consent screen + OAuth client ID (Web), Authorized redirect URI `<APP_URL>/auth/google/callback` (ngrok: URL berubah tiap restart), isi `GOOGLE_CLIENT_ID/SECRET` di `.env`; (2) Brevo: verifikasi sender, buat SMTP key, isi `MAIL_*` (lihat `.env.example`). Selama `MAIL_MAILER=log`, link verifikasi/reset ada di `storage/logs/laravel.log`.
+- Catatan: halaman profil masih memakai layout admin (Customer Center = Phase 4 CX-01).
+- Rollback: `php artisan migrate:rollback --step=1` (ditolak bila ada akun Google-only) + revert commit; `composer remove laravel/socialite`.

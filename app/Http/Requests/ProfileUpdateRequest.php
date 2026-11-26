@@ -18,6 +18,9 @@ class ProfileUpdateRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($this->user()->id)],
+            // AUTH-05: field profil tambahan (role/status tidak bisa diubah dari sini)
+            'username' => ['nullable', 'string', 'alpha_dash', 'min:3', 'max:100', Rule::unique(User::class)->ignore($this->user()->id)],
+            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9]{8,15}$/'],
         ];
     }
 }

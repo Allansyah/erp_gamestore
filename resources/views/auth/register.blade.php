@@ -88,6 +88,7 @@
                         Daftar Sekarang
                     </button>
                 </form>
+                <x-google-login-button>Daftar dengan Google</x-google-login-button>
 
                 <!-- Login Link -->
                 <div class="mt-2 pt-10 border-t border-white/5 text-center">

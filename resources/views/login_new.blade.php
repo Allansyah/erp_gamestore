@@ -46,6 +46,13 @@
             <div class="glass p-10 rounded-xl">
                 <form class="space-y-6" method="POST" action="{{ route('login') }}">
                     @csrf
+                    {{-- Pesan status (mis. reset password berhasil) & error login --}}
+                    @if (session('status'))
+                        <div class="p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('status') }}</div>
+                    @endif
+                    @if ($errors->any())
+                        <div class="p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ $errors->first() }}</div>
+                    @endif
 
                     <!-- Email Input -->
                     <div>
@@ -89,6 +96,7 @@
                         Masuk Sekarang
                     </button>
                 </form>
+                <x-google-login-button />
 
                 <!-- Register Link -->
                 <div class="mt-2 pt-10 border-t border-white/5 text-center">
@@ -138,6 +146,13 @@
             <div class="glass p-10 rounded-xl">
                 <form class="space-y-6" method="POST" action="{{ route('login') }}">
                     @csrf
+                    {{-- Pesan status (mis. reset password berhasil) & error login --}}
+                    @if (session('status'))
+                        <div class="p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('status') }}</div>
+                    @endif
+                    @if ($errors->any())
+                        <div class="p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ $errors->first() }}</div>
+                    @endif
 
                     <!-- Email Input -->
                     <div>
@@ -181,6 +196,7 @@
                         Masuk Sekarang
                     </button>
                 </form>
+                <x-google-login-button />
 
                 <!-- Register Link -->
                 <div class="mt-2 pt-10 border-t border-white/5 text-center">

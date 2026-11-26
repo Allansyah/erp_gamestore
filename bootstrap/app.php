@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'topup.enabled' => \App\Http\Middleware\EnsureTopupEnabled::class,
         ]);
 
+        // User yang sudah login & membuka halaman tamu (login/register) → ke beranda/dashboard sesuai role
+        $middleware->redirectUsersTo(fn ($request) => route($request->user()->homeRoute()));
+
         // Cek staf sebelum route model binding (non-staf dapat 403, bukan 404)
         $middleware->prependToPriorityList(
             before: \Illuminate\Routing\Middleware\SubstituteBindings::class,

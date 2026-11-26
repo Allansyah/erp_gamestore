@@ -155,8 +155,9 @@ Route::middleware(['auth', 'staff'])->group(
 
 // AREA CUSTOMER (login): pembayaran akun & riwayat. Kepemilikan dicek di controller.
 Route::middleware(['auth'])->group(function () {
-    Route::get('payment/checkout/{akun}', [PaymentController::class, 'checkout'])->name('payment.checkout');
-    Route::post('payment/create-invoice/{akun}', [PaymentController::class, 'createInvoice'])->name('payment.create');
+    // AUTH-03: checkout hanya untuk email terverifikasi
+    Route::get('payment/checkout/{akun}', [PaymentController::class, 'checkout'])->middleware('verified')->name('payment.checkout');
+    Route::post('payment/create-invoice/{akun}', [PaymentController::class, 'createInvoice'])->middleware('verified')->name('payment.create');
     Route::get('payment/success/{transaction}', [PaymentController::class, 'success'])->name('payment.success');
     Route::get('payment/failed/{transaction}', [PaymentController::class, 'failed'])->name('payment.failed');
     Route::get('payment/history', [PaymentController::class, 'history'])->name('payment.history');

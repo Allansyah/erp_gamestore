@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -10,7 +10,8 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+// AUTH-03: akun lokal wajib verifikasi email (signed link)
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable, HasRoles, LogsActivity;
 
@@ -32,6 +33,7 @@ class User extends Authenticatable
         'password',
         'status',
         'phone',
+        'username',
     ];
     /**
      * The attributes that should be hidden for serialization.
@@ -42,6 +44,37 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    // Kegagalan SMTP (kuota/konfigurasi) tidak boleh menggagalkan registrasi / reset — cukup dicatat; user bisa kirim ulang
+    public function sendEmailVerificationNotification(): void
+    {
+        try {
+            parent::sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal mengirim email verifikasi', ['user_id' => $this->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        try {
+            parent::sendPasswordResetNotification($token);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal mengirim email reset password', ['user_id' => $this->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    // Staf = punya role selain Customer (area admin)
+    public function isStaff(): bool
+    {
+        return $this->roles()->where('name', '!=', 'Customer')->exists();
+    }
+
+    // AUTH-01: tujuan setelah login/verifikasi — staf ke dashboard, customer ke storefront
+    public function homeRoute(): string
+    {
+        return $this->isStaff() ? 'dashboard' : 'beranda';
+    }
 
     // SEC-06: user dengan riwayat transaksi tidak boleh dihapus (FK restrict)
     public function hasFinancialRecords(): bool

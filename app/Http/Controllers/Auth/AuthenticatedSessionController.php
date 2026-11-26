@@ -29,9 +29,7 @@ class    AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         // Redirect sesuai role (AUTH-01): staf → dashboard, customer → storefront
-        $isStaff = $request->user()->roles()->where('name', '!=', 'Customer')->exists();
-
-        return redirect()->intended(route($isStaff ? 'dashboard' : 'beranda', absolute: false));
+        return redirect()->intended(route($request->user()->homeRoute(), absolute: false));
     }
 
 

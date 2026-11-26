@@ -16,7 +16,7 @@ class EnsureStaff
     {
         $user = $request->user();
 
-        if (! $user || ! $user->roles()->where('name', '!=', 'Customer')->exists()) {
+        if (! $user || ! $user->isStaff()) {
             abort(403);
         }
 

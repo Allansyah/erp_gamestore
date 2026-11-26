@@ -1,0 +1,241 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/**
+ * Phase 2 — AUTH-01..05.
+ */
+class Phase2AuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::create(['name' => 'Customer', 'guard_name' => 'web']);
+        Role::create(['name' => 'Superuser', 'guard_name' => 'web']);
+        config(['services.google.client_id' => 'test-client', 'services.google.client_secret' => 'test-secret']);
+    }
+
+    private function googleUser(string $id, string $email, bool $verified = true): void
+    {
+        $user = (new SocialiteUser())->setRaw(['email_verified' => $verified])
+            ->map(['id' => $id, 'name' => 'Google User', 'email' => $email]);
+
+        Socialite::shouldReceive('driver->user')->andReturn($user);
+    }
+
+    private function akunId(): int
+    {
+        $gameId = DB::table('kategori_game')->insertGetId(['name' => 'G', 'code' => 'G1', 'created_at' => now(), 'updated_at' => now()]);
+
+        return DB::table('akun_game')->insertGetId(['game_id' => $gameId, 'judul' => 'A', 'harga_jual' => 1000, 'status' => 'ready', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    // AUTH-03
+    public function test_registration_sends_verification_email_and_user_is_unverified(): void
+    {
+        Notification::fake();
+
+        $this->post('/register', ['name' => 'Baru', 'email' => 'baru@test.com', 'password' => 'password', 'password_confirmation' => 'password']);
+
+        $user = User::where('email', 'baru@test.com')->first();
+        $this->assertNull($user->email_verified_at);
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_registration_still_succeeds_when_smtp_is_down(): void
+    {
+        // SMTP ke port yang tidak ada → pengiriman gagal, registrasi tetap jalan
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
+
+        $this->post('/register', ['name' => 'Baru', 'email' => 'smtpdown@test.com', 'password' => 'password', 'password_confirmation' => 'password'])
+            ->assertRedirect(route('beranda', absolute: false));
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_unverified_customer_cannot_checkout_until_verified(): void
+    {
+        $akunId = $this->akunId();
+        $user = User::factory()->unverified()->create();
+        $user->assignRole('Customer');
+
+        $this->actingAs($user)->get("/payment/checkout/{$akunId}")->assertRedirect(route('verification.notice'));
+        $this->actingAs($user)->post("/payment/create-invoice/{$akunId}")->assertRedirect(route('verification.notice'));
+
+        $user->markEmailAsVerified();
+        $this->actingAs($user->fresh())->get("/payment/checkout/{$akunId}")->assertOk();
+    }
+
+    // AUTH-04
+    public function test_reset_token_cannot_be_reused_and_old_password_stops_working(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $this->post('/forgot-password', ['email' => $user->email]);
+
+        $token = null;
+        Notification::assertSentTo($user, ResetPassword::class, function ($n) use (&$token) {
+            $token = $n->token;
+            return true;
+        });
+
+        $this->post('/reset-password', ['token' => $token, 'email' => $user->email, 'password' => 'baru-12345', 'password_confirmation' => 'baru-12345'])
+            ->assertSessionHasNoErrors();
+        $this->post('/reset-password', ['token' => $token, 'email' => $user->email, 'password' => 'lagi-12345', 'password_confirmation' => 'lagi-12345'])
+            ->assertSessionHasErrors('email');
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_reset_link_message_does_not_reveal_whether_email_exists(): void
+    {
+        Notification::fake();
+        $known = User::factory()->create();
+
+        $this->post('/forgot-password', ['email' => 'tidak-ada@test.com'])->assertSessionHasNoErrors();
+        $unknownStatus = session('status');
+
+        $this->post('/forgot-password', ['email' => $known->email])->assertSessionHasNoErrors();
+        $this->assertSame($unknownStatus, session('status'));
+
+        // Permintaan ulang (di-throttle broker) juga tidak membedakan
+        $this->post('/forgot-password', ['email' => $known->email])->assertSessionHasNoErrors();
+        $this->assertSame($unknownStatus, session('status'));
+        Notification::assertSentToTimes($known, ResetPassword::class, 1);
+    }
+
+    // AUTH-05
+    public function test_profile_updates_username_phone_and_reverifies_changed_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/profile', [
+            'name' => 'Nama', 'email' => 'email-baru@test.com', 'username' => 'pembeli_1', 'phone' => '081234567890',
+            'status' => 'inactive',
+        ])->assertSessionHasNoErrors();
+
+        $user->refresh();
+        $this->assertSame('pembeli_1', $user->username);
+        $this->assertSame('081234567890', $user->phone);
+        $this->assertSame('active', $user->status, 'Status tidak boleh bisa diubah dari profil');
+        $this->assertNull($user->email_verified_at);
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_profile_rejects_invalid_phone_and_username(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/profile', ['name' => 'N', 'email' => $user->email, 'phone' => 'abc', 'username' => 'a b'])
+            ->assertSessionHasErrors(['phone', 'username']);
+    }
+
+    // AUTH-01
+    public function test_logged_in_customer_visiting_login_goes_to_storefront_not_403(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Customer');
+
+        $this->actingAs($user)->get('/login')->assertRedirect(route('beranda'));
+    }
+
+    public function test_login_page_shows_error_message(): void
+    {
+        $user = User::factory()->create();
+
+        $this->followingRedirects()->from('/login')->post('/login', ['email' => $user->email, 'password' => 'salah'])
+            ->assertSee('Invalid credentials or your account is inactive.');
+    }
+
+    public function test_registration_is_throttled(): void
+    {
+        for ($i = 0; $i < 6; $i++) {
+            $this->post('/register', ['name' => 'x', 'email' => "x{$i}@test.com", 'password' => 'p', 'password_confirmation' => 'q']);
+        }
+
+        $this->post('/register', ['name' => 'x', 'email' => 'x9@test.com', 'password' => 'p', 'password_confirmation' => 'q'])->assertStatus(429);
+    }
+
+    // AUTH-02
+    public function test_google_new_user_becomes_verified_customer(): void
+    {
+        $this->googleUser('g-123', 'Gmail.User@gmail.com');
+
+        $this->get('/auth/google/callback')->assertRedirect(route('beranda', absolute: false));
+
+        $user = User::where('google_id', 'g-123')->first();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame('gmail.user@gmail.com', $user->email);
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertNull($user->password);
+        $this->assertSame(['Customer'], $user->getRoleNames()->all());
+    }
+
+    public function test_google_unverified_email_requires_verification(): void
+    {
+        Notification::fake();
+        $this->googleUser('g-456', 'belum@gmail.com', verified: false);
+
+        $this->get('/auth/google/callback');
+
+        $user = User::where('google_id', 'g-456')->first();
+        $this->assertNull($user->email_verified_at);
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_google_returning_user_logs_in_without_duplicate(): void
+    {
+        $this->googleUser('g-123', 'a@gmail.com');
+        $this->get('/auth/google/callback');
+        auth()->logout();
+
+        $this->get('/auth/google/callback');
+
+        $this->assertSame(1, User::where('google_id', 'g-123')->count());
+        $this->assertAuthenticated();
+    }
+
+    public function test_google_does_not_auto_link_existing_local_account(): void
+    {
+        $owner = User::factory()->create(['email' => 'owner@gmail.com']);
+        $owner->assignRole('Superuser');
+        $this->googleUser('g-attacker', 'owner@gmail.com');
+
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $this->assertNull($owner->fresh()->google_id);
+    }
+
+    public function test_google_invalid_state_is_rejected(): void
+    {
+        Socialite::shouldReceive('driver->user')->andThrow(new InvalidStateException());
+
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_google_button_hidden_and_redirect_blocked_when_not_configured(): void
+    {
+        config(['services.google.client_id' => null]);
+
+        $this->get('/login')->assertOk()->assertDontSee('Masuk dengan Google');
+        $this->get('/auth/google/redirect')->assertRedirect(route('login'));
+    }
+}

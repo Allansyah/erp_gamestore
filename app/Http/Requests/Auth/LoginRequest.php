@@ -41,10 +41,10 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        // Hanya user aktif. "Remember me" belum didukung: kolom remember_token belum ada (Phase 2).
+        // Hanya user aktif
         $credentials = $this->only('email', 'password') + ['status' => 'active'];
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
