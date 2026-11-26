@@ -130,6 +130,46 @@ class Phase2AuthTest extends TestCase
             ->assertSee('name="token" value="token-abc"', false)->assertSee('value="a@test.com"', false);
     }
 
+    public function test_verify_and_confirm_pages_use_storefront_layout(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)->get('/verify-email')->assertOk()
+            ->assertSee('Verifikasi Email')->assertSee($user->email)->assertSee('Kirim Ulang Email Verifikasi');
+        $this->actingAs($user)->get('/confirm-password')->assertOk()->assertSee('Konfirmasi Password');
+    }
+
+    public function test_google_only_user_can_set_password_via_forgot_password_then_login_manually(): void
+    {
+        Notification::fake();
+        $this->googleUser('g-lupa', 'lupa@gmail.com');
+        $this->get('/auth/google/callback');
+        auth()->logout();
+        $user = User::where('google_id', 'g-lupa')->first();
+
+        // Belum punya password → login manual ditolak dengan pesan biasa (bukan error 500)
+        $this->post('/login', ['email' => 'lupa@gmail.com', 'password' => 'apa-saja'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->post('/forgot-password', ['email' => 'lupa@gmail.com']);
+        $token = null;
+        Notification::assertSentTo($user, ResetPassword::class, function ($n) use (&$token) {
+            $token = $n->token;
+            return true;
+        });
+
+        $this->post('/reset-password', ['token' => $token, 'email' => 'lupa@gmail.com', 'password' => 'manual-12345', 'password_confirmation' => 'manual-12345'])
+            ->assertSessionHasNoErrors();
+
+        $this->post('/login', ['email' => 'lupa@gmail.com', 'password' => 'manual-12345'])->assertRedirect(route('beranda', absolute: false));
+        $this->assertAuthenticatedAs($user);
+
+        // Login Google tetap bisa dipakai
+        auth()->logout();
+        $this->get('/auth/google/callback');
+        $this->assertAuthenticatedAs($user);
+    }
+
     // AUTH-05
     public function test_profile_updates_username_phone_and_reverifies_changed_email(): void
     {

@@ -229,3 +229,11 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: `test_forgot_and_reset_pages_use_storefront_layout`. Suite 100 lulus; `view:cache` OK; kedua halaman 200 di server lokal.
 - Belum diubah (masih layout Breeze): `verify-email`, `confirm-password`.
 - Rollback: revert commit.
+
+## [2026-11-27] Phase 2 — tampilan Verifikasi Email & Konfirmasi Password + uji akun Google tanpa password
+- Owner mengonfirmasi halaman lupa/reset password aman. Lanjutan: `auth/verify-email.blade.php` dan `auth/confirm-password.blade.php` memakai `layouts.mainfront` dengan gaya yang sama (teks Indonesia). Route/form tidak berubah. Kini tidak ada lagi view auth yang memakai `x-guest-layout`.
+- Pertanyaan owner: user daftar via Google ingin login manual / kehilangan akun Google.
+  - Akun Google tidak punya password (`password` NULL). Login manual ditolak dengan pesan biasa. Lewat "Lupa Password" dengan email yang sama, link reset dikirim, user membuat password, lalu bisa login manual. Login Google tetap jalan. Sudah diuji.
+  - Bila akses ke Gmail juga hilang, link reset tidak bisa diterima. Pemulihan HANYA lewat admin (menu Users: ubah email ke alamat baru dan/atau set password) setelah identitas diverifikasi manual (mis. riwayat transaksi/no. HP). Belum ada alur pemulihan mandiri; ini kebijakan CS, keputusan owner.
+- Test: 2 test baru (`test_verify_and_confirm_pages_use_storefront_layout`, `test_google_only_user_can_set_password_via_forgot_password_then_login_manually`). Suite 102 lulus; `view:cache` OK.
+- Rollback: revert commit.
