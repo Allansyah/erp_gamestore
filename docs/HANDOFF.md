@@ -96,3 +96,19 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Owner sudah menjalankan `app:grant-superuser` → user #2 ber-role Superuser.
 - Masih terbuka: akun dummy `administrator@gmail.com` (user #1) masih memakai password default seeder lama — owner perlu mengganti/menonaktifkan.
 - Catatan Phase 1: uji webhook Xendit butuh tunnel publik (ngrok/Herd Share); saat itu `APP_URL` diisi URL tunnel dan `AppServiceProvider` (forceScheme http di local) perlu disesuaikan.
+
+## [2026-11-26] Phase 1 dimulai (disetujui owner). Branch `phase-1`. Backup: `../backups/fickry_before_phase1_20261126_214942.sql`, `composer.lock.before_phase1`, `package-lock.json.before_phase1`.
+
+## [2026-11-26] Phase 1 — 1.1 Baseline kompatibilitas — selesai
+- Masalah: `view:cache` gagal (`x-joki-card` & `x-responsive-nav-link` tidak ada); `route:cache` gagal (nama route `my-account.show` dobel). Filter AJAX joki error 500.
+- Perubahan: `front-joki-card-list` memakai `x-front-joki-card`; komponen `fresponsive-nav-link` di-rename kembali ke `responsive-nav-link` (nama asli Breeze, tidak ada pemakai nama lama); hapus route duplikat `GET /jual/my-account/{id}` (sudah ditangani route resource yang sama → `AkunGameController@show`).
+- Test: `view:cache`, `route:cache`, `config:cache` OK; `npm ci` + `npm run build` OK; suite 40 lulus / 6 gagal (baseline Phase 2).
+- Rollback: revert commit.
+
+## [2026-11-26] Phase 1 — 1.2 Patch dependency (tanpa naik major) — selesai
+- Composer 2.9 menolak semua versi Laravel 11.x (11.9–11.57.2) karena advisory keamanan → **celah Laravel core hanya tertutup lewat upgrade framework** (keputusan owner: ditunda; wajib diputuskan di Phase 5 sebelum production).
+- Perubahan: `composer update` guzzle/psr7/promises, symfony/*, league/commonmark, flysystem, psysh `--with-dependencies --no-security-blocking`, dengan symfony/string|translation|clock|event-dispatcher dikunci `^7.4` (hindari Symfony 8 yang butuh PHP 8.4 — versi PHP hosting belum diketahui). Laravel tetap 11.47.0, Xendit SDK 7.0.0. `npm audit fix` (tanpa --force).
+- Hasil: composer advisory 63 (15 paket) → 7 (2 paket: laravel/framework, phpunit[dev]). npm 11 → 2 (esbuild/vite dev-server saja; fix butuh Vite 8 = breaking, ditunda).
+- Catatan: `composer install` berikutnya mungkin perlu `--no-security-blocking` / `COMPOSER_NO_SECURITY_BLOCKING=1` selama masih Laravel 11.
+- Test: suite 40/6 (sama), 3 cache OK, build OK.
+- Rollback: kembalikan `composer.lock`/`package-lock.json` dari `../backups/*before_phase1` lalu `composer install --no-security-blocking` & `npm ci`.
