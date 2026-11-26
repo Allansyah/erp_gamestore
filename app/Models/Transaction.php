@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
+use Xendit\Invoice\InvoiceApi;
 
 class Transaction extends Model
 {
@@ -20,15 +21,24 @@ class Transaction extends Model
         'payment_link',
         'paid_at',
         'payment_details',
-        'expired_at'
+        'expired_at',
+        'xendit_invoice_id',
+        'paid_amount',
+        'currency',
+        'price_snapshot',
     ];
 
     protected $casts = [
         'payment_details' => 'array',
+        'price_snapshot' => 'array',
         'paid_at' => 'datetime',
         'expired_at' => 'datetime',
-        'amount' => 'integer'
+        'amount' => 'integer',
+        'paid_amount' => 'integer',
     ];
+
+    // Status yang masih boleh menerima pembayaran (pembayaran terlambat tetap dicatat)
+    public const PAYABLE_STATUSES = ['pending', 'expired', 'cancelled'];
 
     // Relasi ke AkunGame
     public function akunGame(): BelongsTo
@@ -73,6 +83,10 @@ class Transaction extends Model
     // Ambil ID invoice Xendit dari payment_details (kompatibel data lama double-encode)
     public function getXenditInvoiceId(): ?string
     {
+        if ($this->xendit_invoice_id) {
+            return $this->xendit_invoice_id;
+        }
+
         $details = $this->payment_details;
 
         if (is_string($details)) {
@@ -85,56 +99,87 @@ class Transaction extends Model
         return is_array($details) ? ($details['id'] ?? null) : null;
     }
 
-    // Tandai lunas + akun terjual (aman terhadap race condition)
-    public function markPaid(array $payload = []): bool
+    /**
+     * Catat pembayaran terverifikasi (PAY-04/05). Atomik + idempotent.
+     *
+     * $payment: data tervalidasi dari webhook/API (paid_amount, currency, payment_method, paid_at, payment_details).
+     * Return: 'paid' | 'already_paid' | 'exception' (akun sudah terjual → review manual) | 'ignored'.
+     */
+    public function markPaid(array $payment = []): string
     {
-        $paid = false;
+        $outcome = 'ignored';
+        $invoicesToVoid = [];
 
-        DB::transaction(function () use ($payload, &$paid) {
+        DB::transaction(function () use ($payment, &$outcome, &$invoicesToVoid) {
             $fresh = self::whereKey($this->id)->lockForUpdate()->first();
 
-            if (!$fresh || $fresh->status === 'paid') {
+            if (! $fresh) {
+                return;
+            }
+            if ($fresh->status === 'paid') {
+                $outcome = 'already_paid';
+                return;
+            }
+            if (! in_array($fresh->status, self::PAYABLE_STATUSES, true)) {
+                \Log::warning('Pembayaran diabaikan: status transaksi tidak bisa menerima pembayaran', [
+                    'transaction_id' => $fresh->transaction_id,
+                    'status' => $fresh->status,
+                ]);
                 return;
             }
 
-            $updates = [
-                'status' => 'paid',
-                'paid_at' => $fresh->paid_at ?? now(),
-            ];
-            if ($payload) {
-                $updates['payment_details'] = $payload;
-            }
-
-            $fresh->update($updates);
+            $updates = array_filter([
+                'paid_amount' => $payment['paid_amount'] ?? null,
+                'currency' => $payment['currency'] ?? null,
+                'payment_method' => $payment['payment_method'] ?? null,
+                'payment_details' => $payment['payment_details'] ?? null,
+            ], fn ($v) => $v !== null);
+            $updates['paid_at'] = $payment['paid_at'] ?? $fresh->paid_at ?? now();
 
             $akun = AkunGame::whereKey($fresh->akun_game_id)->lockForUpdate()->first();
 
-            if ($akun && $akun->status !== 'sold') {
-                $akun->update([
-                    'status' => 'sold',
-                    'sold_at' => $akun->sold_at ?? now(),
-                ]);
-            } elseif ($akun) {
-                \Log::warning('Akun sudah sold saat menerima pembayaran', [
-                    'akun_id' => $akun->id,
+            // Akun sudah terjual/hilang → jangan serahkan; tandai exception untuk refund/penggantian manual
+            if (! $akun || $akun->status === 'sold') {
+                $fresh->update($updates + ['status' => 'exception']);
+                \Log::warning('Pembayaran terlambat: akun tidak tersedia → exception', [
                     'transaction_id' => $fresh->transaction_id,
+                    'akun_id' => $fresh->akun_game_id,
                 ]);
+                $outcome = 'exception';
+                return;
             }
 
-            // Transaksi pending lain untuk akun yang sama sudah tidak bisa diproses
-            self::where('akun_game_id', $fresh->akun_game_id)
+            $fresh->update($updates + ['status' => 'paid']);
+            $akun->update([
+                'status' => 'sold',
+                'sold_at' => $akun->sold_at ?? now(),
+            ]);
+
+            // Transaksi pending lain untuk akun yang sama tidak bisa diproses lagi; invoicenya dimatikan setelah commit
+            $others = self::where('akun_game_id', $fresh->akun_game_id)
                 ->where('id', '!=', $fresh->id)
                 ->where('status', 'pending')
-                ->update(['status' => 'expired']);
+                ->lockForUpdate()
+                ->get();
+            foreach ($others as $other) {
+                $invoicesToVoid[] = $other->getXenditInvoiceId();
+                $other->update(['status' => 'expired']);
+            }
 
-            $paid = true;
+            $outcome = 'paid';
         });
 
-        if ($paid) {
-            $this->refresh();
+        $this->refresh();
+
+        foreach (array_filter($invoicesToVoid) as $invoiceId) {
+            try {
+                app(InvoiceApi::class)->expireInvoice($invoiceId);
+            } catch (\Throwable $e) {
+                \Log::warning('Gagal mematikan invoice Xendit pembeli lain', ['invoice_id' => $invoiceId, 'error' => $e->getMessage()]);
+            }
         }
 
-        return $paid;
+        return $outcome;
     }
 
     // Expire semua transaksi pending yang melewati batas waktu. Return jumlah yang di-expire.
@@ -159,18 +204,18 @@ class Transaction extends Model
         return $count;
     }
 
-    // Tandai kedaluwarsa/batal + lepas kunci akun
-    public function markExpired(): bool
+    // Tandai kedaluwarsa ('expired') atau dibatalkan pembeli ('cancelled') + lepas kunci akun
+    public function markExpired(string $status = 'expired'): bool
     {        $expired = false;
 
-        DB::transaction(function () use (&$expired) {
+        DB::transaction(function () use (&$expired, $status) {
             $fresh = self::whereKey($this->id)->lockForUpdate()->first();
 
             if (!$fresh || $fresh->status !== 'pending') {
                 return;
             }
 
-            $fresh->update(['status' => 'expired']);
+            $fresh->update(['status' => $status]);
             $fresh->releaseAkunLock();
 
             $expired = true;

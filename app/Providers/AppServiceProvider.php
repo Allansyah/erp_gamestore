@@ -13,7 +13,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Xendit InvoiceApi selalu memakai default Configuration dengan key dari config (bisa di-mock di test)
+        $this->app->bind(\Xendit\Invoice\InvoiceApi::class, function () {
+            \Xendit\Configuration::setXenditKey((string) config('xendit.secret_key'));
+
+            return new \Xendit\Invoice\InvoiceApi();
+        });
     }
 
     /**

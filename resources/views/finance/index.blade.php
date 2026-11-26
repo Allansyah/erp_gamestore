@@ -116,6 +116,10 @@
                     <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
                     <option value="failed" {{ request('status') == 'failed' ? 'selected' : '' }}>Failed</option>
                     <option value="expired" {{ request('status') == 'expired' ? 'selected' : '' }}>Expired</option>
+                    <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
+                    <option value="exception" {{ request('status') == 'exception' ? 'selected' : '' }}>Perlu Review</option>
+                    <option value="refund_pending" {{ request('status') == 'refund_pending' ? 'selected' : '' }}>Refund Diproses</option>
+                    <option value="refunded" {{ request('status') == 'refunded' ? 'selected' : '' }}>Refunded</option>
                 </select>
             </div>
             <div class="col-xl-2 col-md-4">

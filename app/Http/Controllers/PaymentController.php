@@ -17,7 +17,8 @@ class PaymentController extends Controller
 
     public function __construct()
     {
-        Configuration::setXenditKey(env('XENDIT_SECRET_KEY'));
+        // PAY-01: baca dari config (aman saat config:cache)
+        Configuration::setXenditKey((string) config('xendit.secret_key'));
     }
 
     public function checkout($akunId)
@@ -113,6 +114,14 @@ class PaymentController extends Controller
                 'user_id' => $user->id,
                 'transaction_id' => $transactionId,
                 'amount' => $akun->harga_jual,
+                'currency' => 'IDR',
+                // Snapshot agar perubahan katalog tidak mengubah riwayat (PAY-02)
+                'price_snapshot' => [
+                    'judul' => $akun->judul,
+                    'unique_code' => $akun->unique_code,
+                    'game_id' => $akun->game_id,
+                    'harga_jual' => (int) $akun->harga_jual,
+                ],
                 'status' => 'pending',
                 'expired_at' => Carbon::now()->addMinutes(self::PAYMENT_TIMEOUT_MINUTES),
             ]);
@@ -136,7 +145,7 @@ class PaymentController extends Controller
 
         try {
             // Buat invoice di Xendit
-            $apiInstance = new InvoiceApi();
+            $apiInstance = app(InvoiceApi::class);
 
             $createInvoiceRequest = [
                 'external_id' => $transaction->transaction_id,
@@ -153,6 +162,7 @@ class PaymentController extends Controller
             $response = $apiInstance->createInvoice($createInvoiceRequest);
 
             $transaction->update([
+                'xendit_invoice_id' => $response['id'],
                 'payment_link' => $response['invoice_url'],
                 'payment_details' => $response,
             ]);
@@ -186,13 +196,13 @@ class PaymentController extends Controller
         $invoiceId = $transaction->getXenditInvoiceId();
         if ($invoiceId) {
             try {
-                (new InvoiceApi())->expireInvoice($invoiceId);
+                app(InvoiceApi::class)->expireInvoice($invoiceId);
             } catch (\Exception $e) {
                 \Log::warning('Gagal membatalkan invoice Xendit: ' . $e->getMessage());
             }
         }
 
-        $transaction->markExpired();
+        $transaction->markExpired('cancelled');
 
         return redirect()->route('payment.history')
             ->with('success', 'Pembelian dibatalkan. Akun telah dilepas untuk pembeli lain.');
@@ -222,10 +232,12 @@ class PaymentController extends Controller
             return response()->json(['status' => 'invalid token'], 401);
         }
 
-        $status = strtoupper($payload['status'] ?? '');
-        $externalId = $payload['external_id'] ?? null;
+        $status = strtoupper((string) ($payload['status'] ?? ''));
+        $externalId = (string) ($payload['external_id'] ?? '');
 
-        if (!$externalId) {
+        // Dispatcher per lini bisnis berdasarkan prefix external_id (1.11).
+        // INV- = jual akun. Prefix lain (mis. JOKI- di Phase 3) belum ditangani → diabaikan.
+        if (! str_starts_with($externalId, 'INV-')) {
             return response()->json(['status' => 'ignored']);
         }
 
@@ -236,9 +248,45 @@ class PaymentController extends Controller
             return response()->json(['status' => 'not found']);
         }
 
-        if (in_array($status, ['PAID', 'SETTLED'])) {
-            $transaction->markPaid($payload);
-        } elseif ($status === 'EXPIRED') {
+        // PAY-03: invoice ID harus cocok dengan invoice yang dibuat untuk transaksi ini
+        $invoiceId = $transaction->getXenditInvoiceId();
+        if ($invoiceId && ($payload['id'] ?? null) !== $invoiceId) {
+            \Log::warning('Webhook ditolak: invoice ID tidak cocok', ['external_id' => $externalId]);
+            return response()->json(['status' => 'invoice mismatch'], 422);
+        }
+
+        if (in_array($status, ['PAID', 'SETTLED'], true)) {
+            // PAY-03: nominal & mata uang harus sesuai transaksi
+            $amount = (int) round((float) ($payload['amount'] ?? -1));
+            $paidAmount = isset($payload['paid_amount']) ? (int) round((float) $payload['paid_amount']) : $amount;
+            $currency = strtoupper((string) ($payload['currency'] ?? 'IDR'));
+
+            if ($amount !== (int) $transaction->amount || $paidAmount < (int) $transaction->amount || $currency !== 'IDR') {
+                \Log::warning('Webhook ditolak: nominal/mata uang tidak cocok', [
+                    'external_id' => $externalId,
+                    'expected' => (int) $transaction->amount,
+                    'amount' => $amount,
+                    'paid_amount' => $paidAmount,
+                    'currency' => $currency,
+                ]);
+                return response()->json(['status' => 'amount mismatch'], 422);
+            }
+
+            $outcome = $transaction->markPaid([
+                'paid_amount' => $paidAmount,
+                'currency' => $currency,
+                'payment_method' => $payload['payment_channel'] ?? $payload['payment_method'] ?? null,
+                'paid_at' => isset($payload['paid_at']) ? Carbon::parse($payload['paid_at']) : null,
+                'payment_details' => array_intersect_key($payload, array_flip([
+                    'id', 'external_id', 'status', 'amount', 'paid_amount', 'currency',
+                    'payment_method', 'payment_channel', 'bank_code', 'paid_at',
+                ])),
+            ]);
+
+            return response()->json(['status' => $outcome]);
+        }
+
+        if ($status === 'EXPIRED') {
             $transaction->markExpired();
         }
 
@@ -253,10 +301,11 @@ class PaymentController extends Controller
             abort(403);
         }
 
-        // Verifikasi status invoice langsung ke Xendit sebelum menandai lunas
+        // Redirect bukan bukti bayar: verifikasi server-to-server ke Xendit sebelum menandai lunas
         if ($transaction->status === 'pending') {
-            if ($this->isInvoicePaid($transaction)) {
-                $transaction->markPaid();
+            $payment = $this->fetchPaidInvoice($transaction);
+            if ($payment) {
+                $transaction->markPaid($payment);
             }
         }
 
@@ -300,28 +349,44 @@ class PaymentController extends Controller
             ->first();
     }
 
-    // Cek status invoice sebenarnya ke API Xendit
-    private function isInvoicePaid(Transaction $transaction): bool
+    // Cek invoice sebenarnya ke API Xendit. Return data pembayaran bila lunas & nominal cocok, selain itu null.
+    private function fetchPaidInvoice(Transaction $transaction): ?array
     {
         $invoiceId = $transaction->getXenditInvoiceId();
 
         if (!$invoiceId) {
-            return false;
+            return null;
         }
 
         try {
-            $apiInstance = new InvoiceApi();
-            $invoice = $apiInstance->getInvoiceById($invoiceId);
+            $invoice = app(InvoiceApi::class)->getInvoiceById($invoiceId);
 
-            $status = $invoice->getStatus();
-            $status = is_object($status) && method_exists($status, 'getValue')
-                ? $status->getValue()
-                : (string) $status;
+            $status = strtoupper($this->enumValue($invoice->getStatus()));
+            if (! in_array($status, ['PAID', 'SETTLED'], true)) {
+                return null;
+            }
 
-            return in_array(strtoupper($status), ['PAID', 'SETTLED'], true);
+            $amount = (int) round((float) $invoice->getAmount());
+            $currency = strtoupper($this->enumValue($invoice->getCurrency()) ?: 'IDR');
+            if ($amount !== (int) $transaction->amount || $currency !== 'IDR') {
+                \Log::warning('Verifikasi invoice: nominal/mata uang tidak cocok', ['transaction_id' => $transaction->transaction_id]);
+                return null;
+            }
+
+            return [
+                'paid_amount' => $amount,
+                'currency' => $currency,
+                'payment_method' => $this->enumValue($invoice->getPaymentMethod()) ?: null,
+            ];
         } catch (\Exception $e) {
             \Log::error('Gagal verifikasi invoice Xendit: ' . $e->getMessage());
-            return false;
+            return null;
         }
+    }
+
+    // Nilai string dari enum SDK Xendit (objek dengan getValue) atau skalar
+    private function enumValue($value): string
+    {
+        return is_object($value) && method_exists($value, 'getValue') ? (string) $value->getValue() : (string) $value;
     }
 }

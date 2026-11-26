@@ -75,6 +75,10 @@ class TransactionDataTable extends DataTable
                     'pending' => ['badge-light-warning', 'PENDING'],
                     'failed'  => ['badge-light-danger', 'GAGAL'],
                     'expired' => ['badge-light-secondary', 'EXPIRED'],
+                    'cancelled' => ['badge-light-secondary', 'DIBATALKAN'],
+                    'exception' => ['badge-light-danger', 'PERLU REVIEW'],
+                    'refund_pending' => ['badge-light-info', 'REFUND DIPROSES'],
+                    'refunded' => ['badge-light-dark', 'REFUNDED'],
                 ];
                 [$cls, $label] = $map[$row->status] ?? ['badge-light-secondary', strtoupper($row->status)];
                 return '<span class="badge py-3 px-4 fs-7 ' . $cls . '">

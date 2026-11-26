@@ -112,3 +112,18 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Catatan: `composer install` berikutnya mungkin perlu `--no-security-blocking` / `COMPOSER_NO_SECURITY_BLOCKING=1` selama masih Laravel 11.
 - Test: suite 40/6 (sama), 3 cache OK, build OK.
 - Rollback: kembalikan `composer.lock`/`package-lock.json` dari `../backups/*before_phase1` lalu `composer install --no-security-blocking` & `npm ci`.
+
+## [2026-11-26] Phase 1 — 1.3 PAY-01, 1.4 PAY-03, 1.5 PAY-04/05, 1.6 PAY-02, 1.11 dispatcher — selesai
+- Masalah: `env()` di controller (key hilang setelah `config:cache`); webhook tidak memvalidasi invoice ID/nominal/mata uang; pembayaran terlambat bisa menjual akun dua kali; invoice pembeli lain tidak dimatikan; `payment_method` tidak tersimpan; tidak ada snapshot harga; batal = `expired`.
+- Perubahan:
+  - `AppServiceProvider::register`: binding `Xendit\Invoice\InvoiceApi` → selalu set key dari `config('xendit.secret_key')` (PENTING: jangan `app(InvoiceApi::class)` tanpa binding ini — container akan membuat `Configuration` baru tanpa key). Controller memakai `config()` bukan `env()`.
+  - Migration `2026_11_26_000001_add_payment_fields_to_transactions_table`: kolom `xendit_invoice_id` (index), `paid_amount`, `currency`, `price_snapshot`; enum status + `cancelled`, `exception`, `refund_pending`, `refunded`. `down()` menolak rollback bila sudah ada status exception/refund.
+  - `Transaction::markPaid(array $payment): string` → `paid|already_paid|exception|ignored`. Hanya dari `pending|expired|cancelled`; akun sudah sold/hilang → `exception` (tanpa kredensial, review manual); pending lain untuk akun sama → expired + invoice Xendit-nya di-expire setelah commit. `markExpired($status)`; cancel pembeli → `cancelled`.
+  - `PaymentController::handleWebhook`: token (Phase 0) → dispatcher prefix (`INV-` = akun; lainnya `ignored`) → invoice ID harus cocok → PAID: `amount` = transaksi, `paid_amount` ≥ amount, currency IDR, else 422 → simpan paid_amount/currency/payment_method/paid_at + subset payload.
+  - Halaman sukses: verifikasi server-to-server + cek nominal/mata uang (`fetchPaidInvoice`).
+  - `createInvoice`: simpan `xendit_invoice_id`, `currency`, `price_snapshot`.
+  - Finance: filter & label status baru. `update-17-10-2026.md`: nama env diperbaiki ke `XENDIT_WEBHOOK_VERIFICATION_TOKEN`.
+- DB: migration dijalankan di `mandor_test` (uji up→down→up OK) dan `fickry` (backup `fickry_before_phase1_*`); jumlah data tidak berubah.
+- Test: `tests/Feature/Payment/AccountPaymentFlowTest.php` (13 test, Xendit di-mock: snapshot, webhook valid, replay idempotent, mismatch nominal/currency/invoice 422, prefix lain diabaikan, void invoice pembeli lain, pembayaran terlambat → exception tanpa kredensial, terlambat tapi akun masih ada → paid, kredensial hanya pemilik setelah paid, verifikasi halaman sukses, cancel). Suite: 53 lulus / 6 gagal (baseline Phase 2).
+- Catatan: SDK Xendit 7.0 memunculkan DEPRECATED warning di PHP 8.4 (bawaan vendor, tidak fatal).
+- Rollback: `php artisan migrate:rollback --step=1` (hanya bila belum ada status exception/refund) + revert commit.

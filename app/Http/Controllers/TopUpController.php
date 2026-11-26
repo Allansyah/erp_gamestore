@@ -15,7 +15,8 @@ class TopUpController extends Controller
 {
     public function __construct()
     {
-        Configuration::setXenditKey(env('XENDIT_SECRET_KEY'));
+        // PAY-01: baca dari config (aman saat config:cache)
+        Configuration::setXenditKey((string) config('xendit.secret_key'));
     }
 
     public function games()
