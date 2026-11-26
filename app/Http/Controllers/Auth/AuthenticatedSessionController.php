@@ -29,7 +29,7 @@ class    AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         // Redirect sesuai role (AUTH-01): staf → dashboard, customer → storefront
-        return redirect()->intended(route($request->user()->homeRoute(), absolute: false));
+        return \App\Support\LoginRedirect::to($request->user());
     }
 
 

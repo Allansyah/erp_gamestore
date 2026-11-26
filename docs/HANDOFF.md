@@ -214,3 +214,11 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test tetap memakai `MAIL_MAILER=array` (phpunit.xml) → tidak mengirim email sungguhan. Suite 95 lulus.
 - Catatan: `APP_NAME=Laravel` → nama pengirim email "Laravel". Pengirim @gmail.com lewat Brevo bisa masuk spam (DMARC Gmail); untuk produksi sebaiknya pakai domain sendiri yang diautentikasi di Brevo.
 - Rollback: kembalikan `.env` dari backup (`MAIL_MAILER=log`) lalu `php artisan config:clear`.
+
+## [2026-11-27] Phase 2 — perbaikan: Customer mendapat 403 (Forbidden) sesudah login
+- Laporan owner: sesudah reset password, login dengan password benar memunculkan Forbidden; setelah refresh ternyata sudah login.
+- Penyebab: `redirect()->intended()` memakai URL yang tersimpan saat tamu sempat membuka halaman staf (mis. `/dashboard`). Customer lalu diarahkan ke sana dan ditolak `EnsureStaff` (403). Login sebenarnya sudah berhasil.
+- Perubahan: `app/Support/LoginRedirect::to()` dipakai di `AuthenticatedSessionController` dan `GoogleController`. Untuk non-staf, URL intended yang route-nya bermiddleware `staff` dibuang lalu diarahkan ke `homeRoute()`. URL customer (mis. `/payment/history`) dan intended staf tetap dihormati.
+- Test: 4 test baru di `Phase2AuthTest`. 2 gagal sebelum perbaikan (bug terbukti), semua lulus sesudahnya. Suite 99 lulus; `route:cache` OK.
+- Catatan: test menulis log ke `storage/logs/laravel.log` (channel sama dengan aplikasi). Pembersihan belum diminta.
+- Rollback: revert commit.

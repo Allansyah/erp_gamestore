@@ -82,7 +82,7 @@ class GoogleController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended(route($user->homeRoute(), absolute: false));
+        return \App\Support\LoginRedirect::to($user);
     }
 
     private function fail(string $message): RedirectResponse

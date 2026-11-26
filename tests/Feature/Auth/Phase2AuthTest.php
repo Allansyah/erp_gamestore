@@ -155,6 +155,48 @@ class Phase2AuthTest extends TestCase
         $this->actingAs($user)->get('/login')->assertRedirect(route('beranda'));
     }
 
+    public function test_customer_with_stale_admin_intended_url_lands_on_storefront_not_403(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Customer');
+
+        // Tamu membuka halaman admin → URL disimpan sebagai "intended"
+        $this->get('/dashboard')->assertRedirect(route('login'));
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('beranda', absolute: false));
+    }
+
+    public function test_customer_keeps_intended_customer_url_after_login(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Customer');
+
+        $this->get('/payment/history')->assertRedirect(route('login'));
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(url('/payment/history'));
+    }
+
+    public function test_staff_keeps_intended_admin_url_after_login(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Superuser');
+
+        $this->get('/dashboard')->assertRedirect(route('login'));
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(url('/dashboard'));
+    }
+
+    public function test_google_customer_with_stale_admin_intended_url_lands_on_storefront(): void
+    {
+        $this->get('/dashboard');
+        $this->googleUser('g-789', 'baru789@gmail.com');
+
+        $this->get('/auth/google/callback')->assertRedirect(route('beranda', absolute: false));
+    }
+
     public function test_login_page_renders_single_form_without_broken_comment(): void
     {
         $html = $this->get('/login')->assertOk()->getContent();
