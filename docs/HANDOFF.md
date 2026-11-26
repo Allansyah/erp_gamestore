@@ -18,7 +18,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 ## Status fase
 | Fase | Status |
 |---|---|
-| Phase 0 — Takeover & Security | Sedang dikerjakan |
+| Phase 0 — Takeover & Security | Selesai (kode); menunggu tindakan owner: grant-superuser + ganti password admin dummy |
 | Phase 1–6 | Belum disetujui — jangan dikerjakan |
 
 ## Format entri
@@ -65,3 +65,28 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: scan working tree — key Xendit & token webhook tidak ada di file yang di-track; `config('xendit.*')` terbaca (key = test mode).
 - Catatan: folder `public/.idea` masih ada di disk lokal; jangan ikut di-upload saat deploy manual.
 - Rollback: revert commit; `.env` dari `../backups/.env.before_phase0`.
+
+## [2026-11-26] Phase 0 — 0.4–0.10 Role, akses admin, login, webhook, top-up OFF, test — selesai (menunggu 2 tindakan owner)
+- Masalah: semua route admin hanya `auth` → customer bisa eskalasi role, lihat dashboard/finance, export data, ubah role/menu/akses; registrasi tanpa role & diarahkan ke dashboard; `/clear-cache` publik & `test-xendit`; login tanpa rate limit; webhook Xendit fail-open; top-up aktif; webhook Ditusi fail-open & log token; DitusiService TypeError saat config kosong.
+- Perubahan:
+  - Middleware `staff` (`app/Http/Middleware/EnsureStaff.php`): area admin hanya untuk user dengan role selain Customer; diprioritaskan sebelum route model binding (`bootstrap/app.php`).
+  - `Gate::before` di `AppServiceProvider`: role Superuser lolos semua Gate.
+  - `routes/web.php`: grup admin `['auth','staff']`; grup customer `['auth']` (payment/*, topup history); URL & nama route **tidak berubah**; route `clear-cache` & `test-xendit` dihapus (+ `CacheController` & `PaymentController::testXendit` yang jadi orphan).
+  - `Gate::authorize` per method: User, Role, Permission, Menu, AksesRole, Kategori, Produk, KategoriGame, Dashboard (`read dashboard`), Finance detail/export (`read finance`), AkunGame `getGameDetails`, 3 controller Ditusi admin (`read topup`/`update topup` — permission baru).
+  - UserController: hanya Superuser yang boleh memberi role Superuser atau mengubah/menghapus akun Superuser.
+  - Registrasi → role `Customer` (`Role::findOrCreate`) → redirect `beranda`. Login memakai `LoginRequest::authenticate()` (status aktif + rate limit 5x) → staf ke `dashboard`, customer ke `beranda`.
+  - Webhook Xendit: 503 bila `XENDIT_WEBHOOK_VERIFICATION_TOKEN` kosong; log hanya id/external_id/status.
+  - Top-up: `config/topup.php` (`TOPUP_ENABLED`, default false) + middleware `topup.enabled` pada order/success/failed, webhook top-up lama, webhook Ditusi (api), aksi admin yang memanggil API (sync, balance); tombol checkout "Belum tersedia"; command `ditusi:sync-*` menolak jalan; DitusiService cast string; webhook Ditusi fail-closed + `hash_equals` + tidak log token.
+  - Seeder: role `Customer` (RoleSeeder), permission `read topup`/`update topup` (PermissionSeeder), password admin seeder dari `ADMIN_SEED_PASSWORD` atau acak (UserRolePermissionSeeder).
+  - Command `php artisan app:grant-superuser {email}` (CLI, dengan konfirmasi).
+- File baru: `app/Http/Middleware/EnsureStaff.php`, `app/Http/Middleware/EnsureTopupEnabled.php`, `config/topup.php`, `app/Console/Commands/GrantSuperuser.php`, `tests/Feature/Security/AdminAccessTest.php`, `tests/Feature/Security/TopupDisabledTest.php`, `tests/Feature/Payment/WebhookSecurityTest.php`.
+- File diubah: `bootstrap/app.php`, `app/Providers/AppServiceProvider.php`, `routes/web.php`, `routes/api.php`, 13 controller (lihat git diff), `Auth/RegisteredUserController.php`, `Auth/AuthenticatedSessionController.php`, `Requests/Auth/LoginRequest.php`, `PaymentController.php`, `DitusiWebhookController.php`, `Services/DitusiService.php`, `Console/Commands/SyncDitusi*.php`, `resources/views/topup/checkout.blade.php`, 3 seeder, `tests/Feature/Auth/{Registration,Authentication}Test.php` (ekspektasi redirect baru). Dihapus: `app/Http/Controllers/CacheController.php`.
+- DB/config: **tidak ada migration & seeder TIDAK dijalankan ke `fickry`** (RoleSeeder/UserRolePermissionSeeder memakai `syncPermissions` → akan menimpa permission; jangan dijalankan ulang di DB existing). Role Customer dibuat otomatis saat registrasi pertama.
+- Test (dijalankan, DB `mandor_test`): 46 test → **40 lulus, 6 gagal**. 6 gagal = baseline lama Phase 2 (kolom `email_verified_at`/`remember_token` tidak ada: EmailVerification x3, password reset, profil update x2). Matriks akses memeriksa SEMUA route ber-middleware `staff`: guest → login, customer & user tanpa role → 403. DB `fickry` identik sebelum/sesudah. `config:cache` OK. Smoke test HTTP (artisan serve sementara): storefront 200, admin → login, route uji 404, webhook Ditusi 503, webhook Xendit tanpa token 401.
+- Tindakan owner yang dibutuhkan:
+  1. `php artisan app:grant-superuser <email-akun-owner>` — akun owner (user #2) belum punya role; tanpa ini owner tidak bisa masuk admin.
+  2. Ganti password akun dummy `administrator@gmail.com` (masih password default seeder lama) atau nonaktifkan.
+- Bug lama tercatat (belum diperbaiki, di luar Phase 0): route `joki.getDetails` memanggil method yang tidak ada (500); `view:cache` gagal karena `x-joki-card` (Phase 1/1.1); profil ganti email → 500 (Phase 2); `APP_URL=http://localhost` tidak sesuai alamat lokal.
+- Rollback: `git revert` commit Phase 0 security (satu commit). Tidak ada perubahan DB. Darurat akses: `php artisan app:grant-superuser`.
+
+## Status Phase 0: SELESAI dari sisi kode — semua acceptance criteria lulus test, kecuali "Superuser bisa akses" pada DB lokal yang menunggu tindakan owner #1. Phase 1 BELUM disetujui.

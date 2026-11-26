@@ -27,6 +27,8 @@ class MenuController extends Controller
      */
     public function create()
     {
+        Gate::authorize('create konfigurasi/menu');
+
         //
     }
 
@@ -35,6 +37,8 @@ class MenuController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize(($request->mode_form === 'Ubah' ? 'update ' : 'create ') . 'konfigurasi/menu');
+
         $error = "";
         $data['name'] = ($_POST["nama"] != "") ? $_POST["nama"] : "";
         $data['url'] = ($_POST["urlMenu"] != "") ? $_POST["urlMenu"] : "";
@@ -79,6 +83,8 @@ class MenuController extends Controller
      */
     public function show(Menu $menu)
     {
+        Gate::authorize('read konfigurasi/menu');
+
         //
     }
 
@@ -87,6 +93,8 @@ class MenuController extends Controller
      */
     public function edit(string $id)
     {
+        Gate::authorize('update konfigurasi/menu');
+
         $role = menu::find($id);
         return response()->json($role);
     }
@@ -96,6 +104,8 @@ class MenuController extends Controller
      */
     public function update(Request $request, Menu $menu)
     {
+        Gate::authorize('update konfigurasi/menu');
+
         //
     }
 
@@ -104,6 +114,8 @@ class MenuController extends Controller
      */
     public function destroy(string $id)
     {
+        Gate::authorize('delete konfigurasi/menu');
+
         Menu::find($id)->delete();
         if (response() === false) {
             $return["msgServer"] = "Hapus Data Menu Gagal.";

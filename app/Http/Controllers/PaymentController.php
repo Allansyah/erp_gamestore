@@ -202,16 +202,24 @@ class PaymentController extends Controller
     {
         $payload = $request->all();
 
-        \Log::info('Webhook received:', $payload);
+        // Log seperlunya saja (tanpa data pembayaran/pelanggan lengkap)
+        \Log::info('Webhook received', [
+            'id' => $payload['id'] ?? null,
+            'external_id' => $payload['external_id'] ?? null,
+            'status' => $payload['status'] ?? null,
+        ]);
 
-        // Verifikasi token callback dari Xendit
-        $expectedToken = config('xendit.webhook_verification_token');
-        if ($expectedToken) {
-            $receivedToken = $request->header('x-callback-token');
-            if (!$receivedToken || !hash_equals($expectedToken, $receivedToken)) {
-                \Log::warning('Webhook ditolak: token verifikasi tidak cocok');
-                return response()->json(['status' => 'invalid token'], 401);
-            }
+        // Verifikasi token callback dari Xendit — fail closed bila token belum dikonfigurasi (SEC-05)
+        $expectedToken = (string) config('xendit.webhook_verification_token');
+        if ($expectedToken === '') {
+            \Log::error('Webhook ditolak: XENDIT_WEBHOOK_VERIFICATION_TOKEN belum dikonfigurasi');
+            return response()->json(['status' => 'webhook not configured'], 503);
+        }
+
+        $receivedToken = (string) $request->header('x-callback-token');
+        if ($receivedToken === '' || !hash_equals($expectedToken, $receivedToken)) {
+            \Log::warning('Webhook ditolak: token verifikasi tidak cocok');
+            return response()->json(['status' => 'invalid token'], 401);
         }
 
         $status = strtoupper($payload['status'] ?? '');
@@ -279,33 +287,6 @@ class PaymentController extends Controller
             ->paginate(10);
 
         return view('payment.history', compact('transactions'));
-    }
-
-    public function testXendit()
-    {
-        try {
-            $apiInstance = new InvoiceApi();
-
-            $createInvoiceRequest = [
-                'external_id' => 'TEST-' . time(),
-                'amount' => 10000,
-                'payer_email' => auth()->user()->email ?? 'test@example.com',
-                'description' => 'Test Invoice',
-            ];
-
-            $response = $apiInstance->createInvoice($createInvoiceRequest);
-
-            return response()->json([
-                'success' => true,
-                'invoice_url' => $response['invoice_url']
-            ]);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'error' => $e->getMessage()
-            ]);
-        }
     }
 
     // Transaksi pending aktif milik user untuk suatu akun

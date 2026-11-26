@@ -29,6 +29,8 @@ class PermissionController extends Controller
      */
     public function create()
     {
+        Gate::authorize('create konfigurasi/permissions');
+
         //
     }
 
@@ -37,6 +39,8 @@ class PermissionController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize(($request->mode_form === 'Ubah' ? 'update ' : 'create ') . 'konfigurasi/permissions');
+
         $error = "";
         $data['name'] = ($_POST["nama"] != "") ? $_POST["nama"] : "";
         $data['guard_name'] = ($_POST["guard"] != "") ? $_POST["guard"] : "";
@@ -77,6 +81,8 @@ class PermissionController extends Controller
      */
     public function show(Permission $permission)
     {
+        Gate::authorize('read konfigurasi/permissions');
+
         //
     }
 
@@ -85,6 +91,8 @@ class PermissionController extends Controller
      */
     public function edit(string $id)
     {
+        Gate::authorize('update konfigurasi/permissions');
+
         //
         $role = Permission::find($id);
         return response()->json($role);
@@ -95,6 +103,8 @@ class PermissionController extends Controller
      */
     public function update(Request $request, Permission $permission)
     {
+        Gate::authorize('update konfigurasi/permissions');
+
         //
     }
 
@@ -103,6 +113,8 @@ class PermissionController extends Controller
      */
     public function destroy(string $id)
     {
+        Gate::authorize('delete konfigurasi/permissions');
+
         Permission::find($id)->delete();
         if (response() === false) {
             $return["msgServer"] = "Hapus Data Permissions Gagal.";

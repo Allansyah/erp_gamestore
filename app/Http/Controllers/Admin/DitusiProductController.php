@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DitusiProduct;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Yajra\DataTables\DataTables;
 
 class DitusiProductController extends Controller
 {
     public function index(Request $request)
     {
+        Gate::authorize('read topup');
+
         if ($request->ajax()) {
             $data = DitusiProduct::query();
 
@@ -39,6 +42,8 @@ class DitusiProductController extends Controller
 
     public function show($id)
     {
+        Gate::authorize('read topup');
+
         $product = DitusiProduct::findOrFail($id);
         $title = 'Detail Product: ' . $product->name;
         return view('admin.ditusi.products.show', compact('product', 'title'));
@@ -46,6 +51,8 @@ class DitusiProductController extends Controller
 
     public function toggleActive($id)
     {
+        Gate::authorize('update topup');
+
         $product = DitusiProduct::findOrFail($id);
         $product->update(['is_active' => !$product->is_active]);
         return response()->json(['success' => true, 'is_active' => $product->is_active]);

@@ -20,6 +20,8 @@ class KategoriGameController extends Controller
 
     public function store(Request $request)
     {
+        Gate::authorize(($request->mode_form === 'Ubah' ? 'update ' : 'create ') . 'game/kategori-game');
+
         $request->validate([
             'nama' => 'required',
             'code' => 'required',
@@ -64,11 +66,15 @@ class KategoriGameController extends Controller
 
     public function edit($id)
     {
+        Gate::authorize('update game/kategori-game');
+
         return response()->json(KategoriGame::find($id));
     }
 
     public function destroy($id)
     {
+        Gate::authorize('delete game/kategori-game');
+
         $kategori = KategoriGame::find($id);
 
         if ($kategori) {
@@ -94,6 +100,8 @@ class KategoriGameController extends Controller
     // Method baru untuk menghapus gambar tanpa menghapus data
     public function deleteImage($id)
     {
+        Gate::authorize('update game/kategori-game');
+
         $kategori = KategoriGame::find($id);
         if ($kategori && $kategori->image) {
             Storage::disk('public')->delete('master-game/' . $kategori->image);

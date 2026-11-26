@@ -31,6 +31,8 @@ class RoleController extends Controller
      */
     public function create()
     {
+        Gate::authorize('create konfigurasi/role');
+
         return 'create role page';
     }
 
@@ -39,6 +41,8 @@ class RoleController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize(($request->mode_form === 'Ubah' ? 'update ' : 'create ') . 'konfigurasi/role');
+
         $error = "";
         $data['name'] = ($_POST["nama"] != "") ? $_POST["nama"] : "";
         $data['guard_name'] = ($_POST["guard"] != "") ? $_POST["guard"] : "";
@@ -79,6 +83,8 @@ class RoleController extends Controller
      */
     public function show(string $id)
     {
+        Gate::authorize('read konfigurasi/role');
+
     }
 
     /**
@@ -86,6 +92,8 @@ class RoleController extends Controller
      */
     public function edit(string $id)
     {
+        Gate::authorize('update konfigurasi/role');
+
         //
         $role = Role::find($id);
 
@@ -98,6 +106,8 @@ class RoleController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        Gate::authorize('update konfigurasi/role');
+
         //
     }
 
@@ -106,6 +116,8 @@ class RoleController extends Controller
      */
     public function destroy(string $id)
     {
+        Gate::authorize('delete konfigurasi/role');
+
         Role::find($id)->delete();
         if (response() === false) {
             $return["msgServer"] = "Hapus Data Role Gagal.";

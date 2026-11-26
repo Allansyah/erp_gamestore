@@ -67,6 +67,8 @@ class FinanceController extends Controller
 
     public function detail($id)
     {
+        Gate::authorize('read finance');
+
         $transaction = Transaction::with(['akunGame.game', 'akunGame.kategoriAkun', 'akunGame.server', 'user'])
             ->findOrFail($id);
 
@@ -99,6 +101,8 @@ class FinanceController extends Controller
 
     public function export(Request $request)
     {
+        Gate::authorize('read finance');
+
         $query = Transaction::with(['akunGame.game', 'user']);
 
         if ($request->filled('date_from')) {

@@ -13,9 +13,12 @@ class UserRolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
+        // Tanpa password default: pakai ADMIN_SEED_PASSWORD, atau digenerate acak (ditampilkan sekali)
+        $plainPassword = env('ADMIN_SEED_PASSWORD') ?: Str::random(20);
+
         $default = [
             //'email_verified_at' => now(),
-            'password' => Hash::make('12345'),
+            'password' => Hash::make($plainPassword),
             //'remember_token' => Str::random(10),
         ];
 
@@ -25,6 +28,10 @@ class UserRolePermissionSeeder extends Seeder
                 'name' => 'administrator',
             ], $default)
         );
+
+        if ($admin->wasRecentlyCreated && ! env('ADMIN_SEED_PASSWORD')) {
+            $this->command?->warn("Password admin awal (simpan & segera ganti): {$plainPassword}");
+        }
 
         // === CREATE ROLE ===
         $role_admin = Role::firstOrCreate(['name' => 'Administrator']);

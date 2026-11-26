@@ -27,7 +27,8 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        // Phase 0: user tanpa role staf diarahkan ke storefront
+        $response->assertRedirect(route('beranda', absolute: false));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

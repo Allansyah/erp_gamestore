@@ -12,7 +12,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->alias([
+            'staff' => \App\Http\Middleware\EnsureStaff::class,
+            'topup.enabled' => \App\Http\Middleware\EnsureTopupEnabled::class,
+        ]);
+
+        // Cek staf sebelum route model binding (non-staf dapat 403, bukan 404)
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            prepend: \App\Http\Middleware\EnsureStaff::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

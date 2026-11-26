@@ -26,6 +26,8 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        // Phase 0: registrasi publik = Customer → diarahkan ke storefront, bukan dashboard admin
+        $response->assertRedirect(route('beranda', absolute: false));
+        $this->assertTrue(auth()->user()->hasRole('Customer'));
     }
 }

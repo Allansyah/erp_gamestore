@@ -32,6 +32,13 @@ class UserController extends Controller
         $mode = $request->mode_form;
         $userId = $request->id_user;
 
+        Gate::authorize($mode === 'Ubah' ? 'update konfigurasi/user' : 'create konfigurasi/user');
+
+        // Hanya Superuser yang boleh memberi role Superuser (SEC-02)
+        if ($request->userRole && Role::find($request->userRole)?->name === 'Superuser' && ! $request->user()->hasRole('Superuser')) {
+            abort(403);
+        }
+
         $data = [
             'name'      => $request->nama,
             'email'     => $request->email,
@@ -85,6 +92,11 @@ class UserController extends Controller
                 ]);
             }
 
+            // Akun Superuser hanya boleh diubah oleh Superuser
+            if ($user->hasRole('Superuser') && ! $request->user()->hasRole('Superuser')) {
+                abort(403);
+            }
+
             $user->update($data);
 
             // Update role (hapus lama → isi baru)
@@ -110,6 +122,8 @@ class UserController extends Controller
      */
     public function edit(string $id)
     {
+        Gate::authorize('update konfigurasi/user');
+
         $user = User::with('roles')->find($id);
 
         return response()->json($user);
@@ -120,7 +134,13 @@ class UserController extends Controller
      */
     public function destroy(string $id)
     {
+        Gate::authorize('delete konfigurasi/user');
+
         $user = User::find($id);
+
+        if ($user && $user->hasRole('Superuser') && ! auth()->user()->hasRole('Superuser')) {
+            abort(403);
+        }
 
         if (!$user) {
             return response()->json([

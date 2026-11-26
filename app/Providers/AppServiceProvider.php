@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,5 +26,8 @@ class AppServiceProvider extends ServiceProvider
     } else {
         URL::forceScheme('https');
     }
+
+        // Superuser (owner) selalu lolos semua Gate, termasuk permission baru.
+        Gate::before(fn ($user) => $user->hasRole('Superuser') ? true : null);
     }
 }

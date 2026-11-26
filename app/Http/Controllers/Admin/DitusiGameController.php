@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DitusiGame;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Yajra\DataTables\DataTables;
 
 class DitusiGameController extends Controller
 {
     public function index(Request $request)
     {
+        Gate::authorize('read topup');
+
         if ($request->ajax()) {
             $data = DitusiGame::query();
 
@@ -32,6 +35,8 @@ class DitusiGameController extends Controller
 
     public function show($id)
     {
+        Gate::authorize('read topup');
+
         $game = DitusiGame::with('products')->findOrFail($id);
         $title = 'Detail Game: ' . $game->title;
         return view('admin.ditusi.games.show', compact('game', 'title'));
@@ -39,6 +44,8 @@ class DitusiGameController extends Controller
 
     public function toggleActive($id)
     {
+        Gate::authorize('update topup');
+
         $game = DitusiGame::findOrFail($id);
         $game->update(['is_active' => !$game->is_active]);
         return response()->json(['success' => true, 'is_active' => $game->is_active]);

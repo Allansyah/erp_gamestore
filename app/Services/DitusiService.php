@@ -14,11 +14,12 @@ class DitusiService
 
     public function __construct()
     {
-        $this->clientId = config('ditusi.client_id');
-        $this->clientKey = config('ditusi.client_key');
-        $this->baseUrl = config('ditusi.use_sandbox')
+        // Cast string: app tidak crash (TypeError) saat key Ditusi kosong (TOP-01 / T11)
+        $this->clientId = (string) config('ditusi.client_id');
+        $this->clientKey = (string) config('ditusi.client_key');
+        $this->baseUrl = (string) (config('ditusi.use_sandbox')
             ? config('ditusi.sandbox_url')
-            : config('ditusi.base_url');
+            : config('ditusi.base_url'));
     }
 
     public function generateTokenSignature(string $timestamp): string

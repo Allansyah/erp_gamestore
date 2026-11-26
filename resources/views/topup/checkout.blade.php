@@ -59,10 +59,18 @@
                         </div>
                     @endif
 
+                    @if(config('topup.enabled'))
                     <button type="submit"
                             class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-white font-black text-lg transition active:scale-[0.98] mt-4">
                         Bayar Rp {{ number_format($product->price, 0, ',', '.') }}
                     </button>
+                    @else
+                    {{-- TOP-00: halaman tetap tampil, transaksi belum bisa dilakukan --}}
+                    <button type="button" disabled aria-disabled="true"
+                            class="w-full py-4 bg-slate-700 rounded-xl text-slate-300 font-black text-lg mt-4 cursor-not-allowed">
+                        Belum tersedia
+                    </button>
+                    @endif
                 </form>
             </div>
         </div>

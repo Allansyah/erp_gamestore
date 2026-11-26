@@ -23,30 +23,15 @@ class    AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        //        $request->authenticate();
-        //
-        //        $request->session()->regenerate();
-        //
-        //        return redirect()->intended(route('dashboard', absolute: false));
+        // authenticate(): cek kredensial + status aktif + rate limit (5x gagal → terkunci sementara)
+        $request->authenticate();
 
-        $credentials = [
-            'email' => $request->email,
-            'password' => $request->password,
-            'status' => 'active', // Check for active user (status = 1)
-        ];
+        $request->session()->regenerate();
 
-        // if (auth()->attempt($credentials)) {
-        if (Auth::attempt($credentials)) {
+        // Redirect sesuai role (AUTH-01): staf → dashboard, customer → storefront
+        $isStaff = $request->user()->roles()->where('name', '!=', 'Customer')->exists();
 
-            // User is authenticated and active, proceed with login logic
-            $request->session()->regenerate();
-            return redirect()->intended(route('dashboard', absolute: false));
-        } else {
-            // Invalid credentials or inactive user
-            return back()->withErrors([
-                'email' => 'Invalid credentials or your account is inactive.',
-            ]);
-        }
+        return redirect()->intended(route($isStaff ? 'dashboard' : 'beranda', absolute: false));
     }
 
 

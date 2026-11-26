@@ -29,6 +29,8 @@ class AkunGameController extends Controller
 
     public function getGameDetails($gameId)
     {
+        Gate::authorize('read jual/my-account');
+
         $types = KategoriAkun::where('game_id', $gameId)->where('is_active', 1)->get(['id', 'nama_tipe']);
         $servers = ServerGame::where('kategori_game_id', $gameId)->where('is_active', 1)->get(['id', 'name']);
         $characters = MasterCharacter::where('game_id', $gameId)->where('is_active', 1)->get(['id', 'name', 'rarity']);

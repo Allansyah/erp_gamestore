@@ -19,6 +19,8 @@ class RoleSeeder extends Seeder
         $admin     = Role::firstOrCreate(['name' => 'Administrator', 'guard_name' => 'web']);
         $manager   = Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
         $sales     = Role::firstOrCreate(['name' => 'Sales', 'guard_name' => 'web']);
+        // Role default pelanggan (tanpa permission admin) — Phase 0
+        Role::firstOrCreate(['name' => 'Customer', 'guard_name' => 'web']);
 
 
         /**

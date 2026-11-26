@@ -7,12 +7,15 @@ use App\Models\AkunGame;
 use App\Models\KategoriGame;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index()
     {
+        Gate::authorize('read dashboard');
+
         $title = 'Dashboard';
         $now = Carbon::now();
         $startOfMonth = $now->copy()->startOfMonth();

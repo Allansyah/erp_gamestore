@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\DitusiTransaction;
 use App\Services\DitusiService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Yajra\DataTables\DataTables;
 
 class DitusiTransactionController extends Controller
 {
     public function index(Request $request)
     {
+        Gate::authorize('read topup');
+
         if ($request->ajax()) {
             $data = DitusiTransaction::with('user')->latest();
 
@@ -40,6 +43,8 @@ class DitusiTransactionController extends Controller
 
     public function show($id)
     {
+        Gate::authorize('read topup');
+
         $transaction = DitusiTransaction::with('user')->findOrFail($id);
         $title = 'Detail Transaksi: ' . $transaction->reference_id;
         return view('admin.ditusi.transactions.show', compact('transaction', 'title'));
@@ -47,6 +52,8 @@ class DitusiTransactionController extends Controller
 
     public function syncStatus($id, DitusiService $ditusi)
     {
+        Gate::authorize('update topup');
+
         $transaction = DitusiTransaction::findOrFail($id);
 
         if (!$transaction->ditusi_transaction_id) {

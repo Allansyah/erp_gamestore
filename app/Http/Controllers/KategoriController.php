@@ -24,6 +24,8 @@ class KategoriController extends Controller
      */
     public function create()
     {
+        Gate::authorize('create master/kategori-produk');
+
         //
     }
 
@@ -32,6 +34,8 @@ class KategoriController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize(($request->mode_form === 'Ubah' ? 'update ' : 'create ') . 'master/kategori-produk');
+
         $error = "";
         $data['name'] = ($request->nama != "") ? $request->nama : "";
         $data['slug'] = ($request->slug != "") ? $request->slug : "";
@@ -78,6 +82,8 @@ class KategoriController extends Controller
      */
     public function show(string $id)
     {
+        Gate::authorize('read master/kategori-produk');
+
         //
     }
 
@@ -86,6 +92,8 @@ class KategoriController extends Controller
      */
     public function edit(string $id)
     {
+        Gate::authorize('update master/kategori-produk');
+
         $kategori = KategoriProduk::find($id);
         return response()->json($kategori);
     }
@@ -95,6 +103,8 @@ class KategoriController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        Gate::authorize('update master/kategori-produk');
+
         //
     }
 
@@ -103,6 +113,8 @@ class KategoriController extends Controller
      */
     public function destroy(string $id)
     {
+        Gate::authorize('delete master/kategori-produk');
+
         KategoriProduk::find($id)->delete();
         if (response() === false) {
             $return["msgServer"] = "Data Kategori Produk Gagal Dihapus.";

@@ -13,6 +13,12 @@ class SyncDitusiGames extends Command
 
     public function handle(DitusiService $ditusi): int
     {
+        // TOP-00: tidak ada panggilan API Ditusi selama top-up nonaktif
+        if (! config('topup.enabled')) {
+            $this->warn('Top-up nonaktif (TOPUP_ENABLED=false). Sync dibatalkan.');
+            return self::FAILURE;
+        }
+
         $this->info('Fetching games from DITUSI...');
 
         try {

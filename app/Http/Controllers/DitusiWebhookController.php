@@ -9,16 +9,28 @@ use Illuminate\Support\Facades\Log;
 
 class DitusiWebhookController extends Controller
 {
+    /**
+     * Token header Authorization (sesuai dokumentasi Ditusi). Fail closed bila
+     * DITUSI_WEBHOOK_TOKEN kosong; dibandingkan constant-time (T1/T12).
+     */
+    private function hasValidToken(Request $request): bool
+    {
+        $expected = (string) config('ditusi.webhook_token');
+        $received = (string) $request->header('Authorization');
+
+        return $expected !== '' && $received !== '' && hash_equals($expected, $received);
+    }
+
     public function handleTransactionWebhook(Request $request)
     {
         $payload = $request->all();
-        Log::info('DITUSI Transaction Webhook:', $payload);
+        Log::info('DITUSI Transaction Webhook', [
+            'reference_id' => $payload['data']['transactionReferenceId'] ?? null,
+            'status' => $payload['data']['status'] ?? null,
+        ]);
 
-        $token = $request->header('Authorization');
-        $expectedToken = config('ditusi.webhook_token');
-
-        if ($expectedToken && $token !== $expectedToken) {
-            Log::warning('DITUSI webhook invalid token', ['token' => $token]);
+        if (! $this->hasValidToken($request)) {
+            Log::warning('DITUSI webhook invalid token');
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 
@@ -59,12 +71,11 @@ class DitusiWebhookController extends Controller
     public function handleProductWebhook(Request $request)
     {
         $payload = $request->all();
-        Log::info('DITUSI Product Webhook:', $payload);
+        Log::info('DITUSI Product Webhook', [
+            'product_code' => $payload['data']['productCode'] ?? null,
+        ]);
 
-        $token = $request->header('Authorization');
-        $expectedToken = config('ditusi.webhook_token');
-
-        if ($expectedToken && $token !== $expectedToken) {
+        if (! $this->hasValidToken($request)) {
             return response()->json(['message' => 'Unauthorized'], 401);
         }
 

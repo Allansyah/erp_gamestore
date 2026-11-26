@@ -19,6 +19,10 @@ class PermissionSeeder extends Seeder
             // FINANCE
             'read finance',
 
+            // TOP-UP (Ditusi admin) — Phase 0
+            'read topup',
+            'update topup',
+
             'read konfigurasi',
 
             'read konfigurasi/role',

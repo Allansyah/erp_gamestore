@@ -30,6 +30,8 @@ class ProdukController extends Controller
 
     public function listProduk(Request $request)
     {
+        Gate::authorize('read master/produk');
+
         $search = $request->input('search');
 
         $produk = Produk::where('name', 'LIKE', "%{$search}%")
@@ -58,6 +60,8 @@ class ProdukController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize(($request->mode_form === 'Ubah' ? 'update ' : 'create ') . 'master/produk');
+
         $error = "";
         $data['kategori_id'] = ($request->kategori != "") ? $request->kategori : "";
         $data['name'] = ($request->nama != "") ? $request->nama : "";
@@ -140,6 +144,8 @@ class ProdukController extends Controller
      */
     public function show(string $id)
     {
+        Gate::authorize('read master/produk');
+
         //
     }
     /**
@@ -147,6 +153,8 @@ class ProdukController extends Controller
      */
     public function edit(string $id)
     {
+        Gate::authorize('update master/produk');
+
         $data['image'] = "";
         $data['kategori'] = Produk::find($id);
         if ($data['kategori']->image != NULL) {
@@ -160,6 +168,8 @@ class ProdukController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        Gate::authorize('update master/produk');
+
         //
     }
 
@@ -168,6 +178,8 @@ class ProdukController extends Controller
      */
     public function destroy(string $id)
     {
+        Gate::authorize('delete master/produk');
+
         Produk::find($id)->delete();
         if (response() === false) {
             $return["message"] = "Data Produk Gagal Dihapus.";

@@ -40,6 +40,8 @@ class AksesRoleController extends Controller
      */
     public function create()
     {
+        Gate::authorize('update konfigurasi/akses-role');
+
 
     }
 
@@ -48,6 +50,8 @@ class AksesRoleController extends Controller
      */
     public function store(Request $request)
     {
+        Gate::authorize('update konfigurasi/akses-role');
+
         $error = "";
         $data['role_id'] = ($_POST["id_role"] != "") ? $_POST["id_role"] : "";
         $data['permission_id'] = ($_POST["permit"] != "") ? $_POST["permit"] : "";
@@ -79,6 +83,8 @@ class AksesRoleController extends Controller
      */
     public function show(string $id)
     {
+        Gate::authorize('read konfigurasi/akses-role');
+
         //
     }
 
@@ -87,6 +93,8 @@ class AksesRoleController extends Controller
      */
     public function edit(string $id)
     {
+        Gate::authorize('update konfigurasi/akses-role');
+
         $data['roleid'] = $id;
         $data['role'] =  DB::table('role_has_permissions')->where('role_id','=',$id)->get();
 
@@ -98,6 +106,8 @@ class AksesRoleController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        Gate::authorize('update konfigurasi/akses-role');
+
         //
     }
 
@@ -106,6 +116,8 @@ class AksesRoleController extends Controller
      */
     public function destroy(Request $request, $id)
     {
+        Gate::authorize('update konfigurasi/akses-role');
+
         $role_id = $request->input('role');
 //        dd($id, $request->input('role'));
 

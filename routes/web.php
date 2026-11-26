@@ -4,7 +4,6 @@ use App\Http\Controllers\AccountDetailController;
 use App\Http\Controllers\AksesRoleController;
 use App\Http\Controllers\AkunGameController;
 use App\Http\Controllers\BranchController;
-use App\Http\Controllers\CacheController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomersController;
 use App\Http\Controllers\DriverController;
@@ -72,7 +71,7 @@ Route::get('/topup/checkout/{productCode}', [TopUpController::class, 'checkout']
 // halaman admin
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])
+    ->middleware(['auth', 'verified', 'staff'])
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
@@ -81,7 +80,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 require __DIR__ . '/auth.php';
-Route::middleware(['auth'])->group(
+
+// AREA ADMIN: hanya staf (role selain Customer). Hak per aksi dicek Gate di controller.
+Route::middleware(['auth', 'staff'])->group(
     function () {
         Route::prefix('konfigurasi')->group(function () {
             Route::resource('/role', RoleController::class);
@@ -113,15 +114,6 @@ Route::middleware(['auth'])->group(
 
         Route::get('/produk/list', [ProdukController::class, 'listProduk'])->name('produk.list');
 
-        // PAYMENT ROUTES - Tambahkan ini
-    Route::get('payment/checkout/{akun}', [PaymentController::class, 'checkout'])->name('payment.checkout');
-    Route::post('payment/create-invoice/{akun}', [PaymentController::class, 'createInvoice'])->name('payment.create');
-    Route::get('payment/success/{transaction}', [PaymentController::class, 'success'])->name('payment.success');
-    Route::get('payment/failed/{transaction}', [PaymentController::class, 'failed'])->name('payment.failed');
-        Route::get('payment/history', [PaymentController::class, 'history'])->name('payment.history');
-        Route::post('payment/cancel/{transaction}', [PaymentController::class, 'cancel'])->name('payment.cancel');
-        Route::get('test-xendit', [PaymentController::class, 'testXendit'])->name('test.xendit');
-
         // FINANCE ROUTES
         Route::prefix('finance')->name('finance.')->group(function () {
             Route::get('/', [FinanceController::class, 'index'])->name('index');
@@ -141,28 +133,41 @@ Route::middleware(['auth'])->group(
 
             Route::get('/transactions', [DitusiTransactionController::class, 'index'])->name('transactions.index');
             Route::get('/transactions/{id}', [DitusiTransactionController::class, 'show'])->name('transactions.show');
-            Route::post('/transactions/{id}/sync', [DitusiTransactionController::class, 'syncStatus'])->name('transactions.sync');
+            // Aksi yang memanggil API Ditusi hanya saat top-up aktif
+            Route::post('/transactions/{id}/sync', [DitusiTransactionController::class, 'syncStatus'])
+                ->middleware('topup.enabled')->name('transactions.sync');
 
             Route::get('/balance', function (DitusiService $ditusi) {
+                \Illuminate\Support\Facades\Gate::authorize('read topup');
                 try {
                     $response = $ditusi->getBalance();
                     return response()->json($response);
                 } catch (\Exception $e) {
                     return response()->json(['error' => $e->getMessage()], 500);
                 }
-            })->name('balance');
+            })->middleware('topup.enabled')->name('balance');
         });
-
-        // USER TOPUP PAYMENT ROUTES
-        Route::post('/topup/order', [TopUpController::class, 'createOrder'])->name('topup.order');
-        Route::get('/topup/success/{transaction}', [TopUpController::class, 'success'])->name('topup.success');
-        Route::get('/topup/failed/{transaction}', [TopUpController::class, 'failed'])->name('topup.failed');
-        Route::get('/topup/history', [TopUpController::class, 'history'])->name('topup.history');
-
     }
 );
 
-// Xendit webhook terdaftar di routes/api.php (tanpa CSRF middleware)
-Route::post('api/ditusi-topup-webhook', [TopUpController::class, 'handleXenditWebhook'])->name('ditusi.topup.webhook');
+// AREA CUSTOMER (login): pembayaran akun & riwayat. Kepemilikan dicek di controller.
+Route::middleware(['auth'])->group(function () {
+    Route::get('payment/checkout/{akun}', [PaymentController::class, 'checkout'])->name('payment.checkout');
+    Route::post('payment/create-invoice/{akun}', [PaymentController::class, 'createInvoice'])->name('payment.create');
+    Route::get('payment/success/{transaction}', [PaymentController::class, 'success'])->name('payment.success');
+    Route::get('payment/failed/{transaction}', [PaymentController::class, 'failed'])->name('payment.failed');
+    Route::get('payment/history', [PaymentController::class, 'history'])->name('payment.history');
+    Route::post('payment/cancel/{transaction}', [PaymentController::class, 'cancel'])->name('payment.cancel');
 
-Route::get('clear-cache', [CacheController::class, 'index']);
+    // USER TOPUP PAYMENT ROUTES — diblokir selama TOPUP_ENABLED=false (riwayat tetap bisa dilihat)
+    Route::post('/topup/order', [TopUpController::class, 'createOrder'])->middleware('topup.enabled')->name('topup.order');
+    Route::get('/topup/success/{transaction}', [TopUpController::class, 'success'])->middleware('topup.enabled')->name('topup.success');
+    Route::get('/topup/failed/{transaction}', [TopUpController::class, 'failed'])->middleware('topup.enabled')->name('topup.failed');
+    Route::get('/topup/history', [TopUpController::class, 'history'])->name('topup.history');
+});
+
+// Webhook Xendit top-up (lama). Diblokir selama top-up nonaktif.
+Route::post('api/ditusi-topup-webhook', [TopUpController::class, 'handleXenditWebhook'])
+    ->middleware('topup.enabled')->name('ditusi.topup.webhook');
+
+// Route uji `test-xendit` dan `clear-cache` publik dihapus (Phase 0 / SEC-04).

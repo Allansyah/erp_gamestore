@@ -41,11 +41,14 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // Hanya user aktif. "Remember me" belum didukung: kolom remember_token belum ada (Phase 2).
+        $credentials = $this->only('email', 'password') + ['status' => 'active'];
+
+        if (! Auth::attempt($credentials)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => 'Invalid credentials or your account is inactive.',
             ]);
         }
 
