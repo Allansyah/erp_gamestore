@@ -17,8 +17,8 @@ class KategoriProdukFactory extends Factory
     public function definition(): array
     {
         return [
-            'category_code' => strtoupper(fake()->bothify('CAT-##')),
-            'name' => $name = fake()->word(),
+            'category_code' => strtoupper(fake()->unique()->bothify('CAT-###')),
+            'name' => $name = fake()->unique()->word(),
             'slug' => Str::slug($name),
             'description' => fake()->sentence()
         ];
