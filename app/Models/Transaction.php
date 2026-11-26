@@ -26,6 +26,13 @@ class Transaction extends Model
         'paid_amount',
         'currency',
         'price_snapshot',
+        'status_before_refund',
+        'refund_amount',
+        'refund_reason',
+        'refund_reference',
+        'refund_requested_at',
+        'refunded_at',
+        'refunded_by',
     ];
 
     protected $casts = [
@@ -35,6 +42,9 @@ class Transaction extends Model
         'expired_at' => 'datetime',
         'amount' => 'integer',
         'paid_amount' => 'integer',
+        'refund_amount' => 'integer',
+        'refund_requested_at' => 'datetime',
+        'refunded_at' => 'datetime',
     ];
 
     // Status yang masih boleh menerima pembayaran (pembayaran terlambat tetap dicatat)

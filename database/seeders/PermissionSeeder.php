@@ -18,6 +18,7 @@ class PermissionSeeder extends Seeder
 
             // FINANCE
             'read finance',
+            'update finance', // refund manual (Phase 1 / PAY-06)
 
             // TOP-UP (Ditusi admin) — Phase 0
             'read topup',

@@ -96,7 +96,95 @@ class FinanceController extends Controller
                 'server' => $transaction->akunGame->server->name ?? '-',
             ],
             'payment_details' => $paymentDetails,
+            'refund' => [
+                'amount' => $transaction->refund_amount,
+                'reason' => $transaction->refund_reason,
+                'reference' => $transaction->refund_reference,
+                'requested_at' => $transaction->refund_requested_at?->format('d M Y H:i'),
+                'refunded_at' => $transaction->refunded_at?->format('d M Y H:i'),
+            ],
+            'can_manage_refund' => Gate::allows('update finance'),
         ]);
+    }
+
+    /**
+     * PAY-06: ajukan refund untuk transaksi paid/exception (dana belum dikembalikan).
+     */
+    public function refundRequest(Request $request, $id)
+    {
+        Gate::authorize('update finance');
+        $data = $request->validate([
+            'refund_amount' => ['required', 'integer', 'min:1'],
+            'refund_reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        return $this->refundTransition($id, ['paid', 'exception'], function (Transaction $tx) use ($data) {
+            if ($data['refund_amount'] > ($tx->paid_amount ?? $tx->amount)) {
+                abort(422, 'Nominal refund melebihi nominal yang dibayar.');
+            }
+
+            return [
+                'status_before_refund' => $tx->status,
+                'status' => 'refund_pending',
+                'refund_amount' => $data['refund_amount'],
+                'refund_reason' => $data['refund_reason'],
+                'refund_requested_at' => now(),
+            ];
+        }, 'refund diajukan');
+    }
+
+    /**
+     * PAY-06: tandai refunded HANYA setelah dana benar-benar dikembalikan (wajib referensi bukti).
+     */
+    public function refundConfirm(Request $request, $id)
+    {
+        Gate::authorize('update finance');
+        $data = $request->validate([
+            'refund_reference' => ['required', 'string', 'max:255'],
+        ]);
+
+        return $this->refundTransition($id, ['refund_pending'], fn () => [
+            'status' => 'refunded',
+            'refund_reference' => $data['refund_reference'],
+            'refunded_at' => now(),
+            'refunded_by' => auth()->id(),
+        ], 'refund dikonfirmasi selesai');
+    }
+
+    /**
+     * PAY-06: refund gagal/dibatalkan → kembali ke review manual (exception).
+     */
+    public function refundCancel($id)
+    {
+        Gate::authorize('update finance');
+
+        return $this->refundTransition($id, ['refund_pending'], fn () => [
+            'status' => 'exception',
+        ], 'refund dibatalkan, kembali ke review');
+    }
+
+    // Transisi status refund atomik + activity log
+    private function refundTransition($id, array $allowedFrom, callable $updates, string $logMessage)
+    {
+        $transaction = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $allowedFrom, $updates) {
+            $tx = Transaction::whereKey($id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($tx->status, $allowedFrom, true)) {
+                abort(422, "Status {$tx->status} tidak bisa diproses untuk aksi ini.");
+            }
+
+            $from = $tx->status;
+            $tx->update($updates($tx));
+
+            return [$tx, $from];
+        });
+
+        [$tx, $from] = $transaction;
+        activity('refund')->performedOn($tx)->causedBy(auth()->user())
+            ->withProperties(['from' => $from, 'to' => $tx->status, 'refund_amount' => $tx->refund_amount])
+            ->log($logMessage);
+
+        return response()->json(['success' => true, 'status' => $tx->status]);
     }
 
     public function export(Request $request)

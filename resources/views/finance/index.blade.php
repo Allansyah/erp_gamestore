@@ -301,6 +301,13 @@
                 window.print();
             });
 
+            // Escape HTML untuk semua data dari server (cegah XSS dari nama/email pelanggan)
+            function esc(v) {
+                return String(v ?? '').replace(/[&<>"']/g, function (c) {
+                    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+                });
+            }
+
             // View Detail
             $(document).on('click', '.view-detail', function () {
                 var id = $(this).data('id');
@@ -323,52 +330,52 @@
                             <div class="row g-4">
                                 <div class="col-md-6">
                                     <div class="detail-label">Transaction ID</div>
-                                    <div class="detail-value" style="color:#5b6ef5; font-family:monospace;">#${data.transaction_id}</div>
+                                    <div class="detail-value" style="color:#5b6ef5; font-family:monospace;">#${esc(data.transaction_id)}</div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Status</div>
                                     <div class="detail-value">
                                         <span class="badge-status ${statusClass}">
-                                            <i class="fas fa-circle" style="font-size:5px;"></i> ${data.status.toUpperCase()}
+                                            <i class="fas fa-circle" style="font-size:5px;"></i> ${esc(data.status.toUpperCase())}
                                         </span>
                                     </div>
                                 </div>
                                 <div class="col-12"><hr class="my-0"></div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Pembeli</div>
-                                    <div class="detail-value">${data.buyer.name}</div>
-                                    <div style="font-size:12px; color:#a1a5b7;">${data.buyer.email}</div>
+                                    <div class="detail-value">${esc(data.buyer.name)}</div>
+                                    <div style="font-size:12px; color:#a1a5b7;">${esc(data.buyer.email)}</div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Jumlah</div>
-                                    <div class="detail-value" style="font-size:20px; color:#1e1e2d;">Rp ${data.amount}</div>
+                                    <div class="detail-value" style="font-size:20px; color:#1e1e2d;">Rp ${esc(data.amount)}</div>
                                 </div>
                                 <div class="col-12"><hr class="my-0"></div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Produk</div>
-                                    <div class="detail-value">${data.product.judul}</div>
-                                    <div style="font-size:12px; color:#a1a5b7;">${data.product.game} / ${data.product.kategori}</div>
+                                    <div class="detail-value">${esc(data.product.judul)}</div>
+                                    <div style="font-size:12px; color:#a1a5b7;">${esc(data.product.game)} / ${esc(data.product.kategori)}</div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Server</div>
-                                    <div class="detail-value">${data.product.server}</div>
+                                    <div class="detail-value">${esc(data.product.server)}</div>
                                 </div>
                                 <div class="col-12"><hr class="my-0"></div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Metode Pembayaran</div>
-                                    <div class="detail-value">${data.payment_method}</div>
+                                    <div class="detail-value">${esc(data.payment_method)}</div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Tanggal Dibuat</div>
-                                    <div class="detail-value">${data.created_at}</div>
+                                    <div class="detail-value">${esc(data.created_at)}</div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Tanggal Bayar</div>
-                                    <div class="detail-value">${data.paid_at}</div>
+                                    <div class="detail-value">${esc(data.paid_at)}</div>
                                 </div>
                                 <div class="col-md-6">
                                     <div class="detail-label">Expired At</div>
-                                    <div class="detail-value">${data.expired_at}</div>
+                                    <div class="detail-value">${esc(data.expired_at)}</div>
                                 </div>
                         `;
 
@@ -376,8 +383,36 @@
                             html += `<div class="col-12"><hr class="my-0"></div>
                                 <div class="col-12">
                                     <div class="detail-label">Payment Details (Xendit)</div>
-                                    <pre class="mt-2 p-3 rounded" style="background:#f9f9f9; font-size:11px; max-height:200px; overflow:auto;">${JSON.stringify(data.payment_details, null, 2)}</pre>
+                                    <pre class="mt-2 p-3 rounded" style="background:#f9f9f9; font-size:11px; max-height:200px; overflow:auto;">${esc(JSON.stringify(data.payment_details, null, 2))}</pre>
                                 </div>`;
+                        }
+
+                        // Refund manual (PAY-06)
+                        if (data.refund && data.refund.amount) {
+                            html += `<div class="col-12"><hr class="my-0"></div>
+                                <div class="col-md-6"><div class="detail-label">Refund</div>
+                                    <div class="detail-value">Rp ${esc(Number(data.refund.amount).toLocaleString('id-ID'))}</div>
+                                    <div style="font-size:12px; color:#a1a5b7;">${esc(data.refund.reason)}</div></div>
+                                <div class="col-md-6"><div class="detail-label">Referensi / Waktu</div>
+                                    <div class="detail-value">${esc(data.refund.reference || '-')}</div>
+                                    <div style="font-size:12px; color:#a1a5b7;">Diajukan ${esc(data.refund.requested_at || '-')} · Selesai ${esc(data.refund.refunded_at || '-')}</div></div>`;
+                        }
+                        if (data.can_manage_refund && ['paid', 'exception'].includes(data.status)) {
+                            html += `<div class="col-12"><hr class="my-0"></div>
+                                <div class="col-12"><div class="detail-label">Ajukan Refund</div>
+                                    <div class="row g-2 mt-1">
+                                        <div class="col-md-4"><input type="number" min="1" class="form-control form-control-sm" id="refund_amount" value="${esc(data.amount_raw)}" aria-label="Nominal refund"></div>
+                                        <div class="col-md-8"><input type="text" maxlength="1000" class="form-control form-control-sm" id="refund_reason" placeholder="Alasan refund" aria-label="Alasan refund"></div>
+                                    </div>
+                                    <button class="btn btn-sm btn-light-warning mt-2 refund-action" data-action="request" data-id="${esc(data.id)}">Ajukan Refund</button>
+                                    <div class="text-muted fs-8 mt-1">Status menjadi "Refund Diproses". Kembalikan dana di luar sistem, lalu konfirmasi dengan referensi bukti.</div></div>`;
+                        }
+                        if (data.can_manage_refund && data.status === 'refund_pending') {
+                            html += `<div class="col-12"><hr class="my-0"></div>
+                                <div class="col-12"><div class="detail-label">Konfirmasi Refund</div>
+                                    <input type="text" maxlength="255" class="form-control form-control-sm mt-1" id="refund_reference" placeholder="Referensi bukti transfer refund" aria-label="Referensi bukti refund">
+                                    <button class="btn btn-sm btn-light-success mt-2 refund-action" data-action="confirm" data-id="${esc(data.id)}">Dana Sudah Dikembalikan</button>
+                                    <button class="btn btn-sm btn-light-danger mt-2 refund-action" data-action="cancel" data-id="${esc(data.id)}">Batalkan Refund</button></div>`;
                         }
 
                         html += '</div>';
@@ -385,6 +420,34 @@
                     },
                     error: function () {
                         $body.html('<div class="text-center py-5 text-danger"><i class="fas fa-exclamation-triangle fa-3x mb-3"></i><p>Gagal memuat data transaksi.</p></div>');
+                    }
+                });
+            });
+
+            // Aksi refund (request / confirm / cancel)
+            $(document).on('click', '.refund-action', function () {
+                var id = $(this).data('id');
+                var action = $(this).data('action');
+                var payload = {};
+                if (action === 'request') {
+                    payload = { refund_amount: $('#refund_amount').val(), refund_reason: $('#refund_reason').val() };
+                } else if (action === 'confirm') {
+                    payload = { refund_reference: $('#refund_reference').val() };
+                }
+                if (!confirm('Lanjutkan aksi refund ini?')) return;
+
+                $.ajax({
+                    url: '{{ url("finance/refund") }}/' + id + '/' + action,
+                    method: 'POST',
+                    data: payload,
+                    headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+                    success: function () {
+                        $('#detailModal').modal('hide');
+                        table.ajax.reload(null, false);
+                    },
+                    error: function (xhr) {
+                        var msg = (xhr.responseJSON && (xhr.responseJSON.message)) || 'Gagal memproses refund.';
+                        alert(msg);
                     }
                 });
             });

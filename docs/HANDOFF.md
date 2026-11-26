@@ -143,3 +143,14 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: `tests/Feature/Security/FinancialRecordRetentionTest.php` (5 test). Suite 61 lulus / 6 gagal (baseline Phase 2).
 - Catatan: kebijakan arsip/pseudonimisasi akun pelanggan (PRD SEC-06) belum dibuat — keputusan owner, bukan Phase 1.
 - Rollback: `php artisan migrate:rollback --step=1` + revert commit.
+
+## [2026-11-26] Phase 1 — 1.9 PAY-06 Refund manual + perbaikan XSS Finance — selesai
+- Masalah: tidak ada alur refund; nama/email pelanggan dirender tanpa escape di DataTable & modal Finance (stored XSS ke admin — nama diisi bebas saat registrasi).
+- Perubahan:
+  - Migration `2026_11_26_000004_add_refund_fields_to_transactions_table`: `status_before_refund`, `refund_amount`, `refund_reason`, `refund_reference`, `refund_requested_at`, `refunded_at`, `refunded_by` (FK users restrict).
+  - Route POST `finance/refund/{id}/request|confirm|cancel` (grup staff) + permission baru `update finance` (PermissionSeeder; Superuser otomatis lolos). Transisi atomik (lockForUpdate): `paid|exception → refund_pending` (nominal ≤ dibayar + alasan) → `refunded` (WAJIB referensi bukti, actor & waktu dicatat) atau `cancel → exception` (kembali ke review). Activity log `log_name=refund`.
+  - Modal Finance: tampil info refund + form aksi (hanya bila `can_manage_refund`); semua nilai di-escape (`esc()`). `TransactionDataTable`: `e()` untuk nama/email/produk/metode.
+  - Efek: transaksi refund tidak lagi `paid` → tidak dihitung omzet; pembeli tidak lagi melihat kredensial (view hanya untuk `paid`). Status akun TIDAK diubah otomatis (keputusan owner per kasus).
+- DB: siklus down/up diuji di `mandor_test`; `fickry` backup `../backups/fickry_before_refund_*` lalu migrate OK.
+- Test: `tests/Feature/Payment/RefundTest.php` (7 test termasuk XSS). Suite 68 lulus / 6 gagal (baseline Phase 2). view/route/config cache OK.
+- Rollback: `php artisan migrate:rollback --step=1` + revert commit.

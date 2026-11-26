@@ -118,6 +118,10 @@ Route::middleware(['auth', 'staff'])->group(
             Route::get('/', [FinanceController::class, 'index'])->name('index');
             Route::get('/export', [FinanceController::class, 'export'])->name('export');
             Route::get('/detail/{transaction}', [FinanceController::class, 'detail'])->name('detail');
+            // Refund manual (PAY-06) — butuh permission 'update finance'
+            Route::post('/refund/{transaction}/request', [FinanceController::class, 'refundRequest'])->name('refund.request');
+            Route::post('/refund/{transaction}/confirm', [FinanceController::class, 'refundConfirm'])->name('refund.confirm');
+            Route::post('/refund/{transaction}/cancel', [FinanceController::class, 'refundCancel'])->name('refund.cancel');
         });
 
         // DITUSI ADMIN ROUTES

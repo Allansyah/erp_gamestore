@@ -54,15 +54,16 @@ class TransactionDataTable extends DataTable
         }
 
         return (new EloquentDataTable($query))
+            // Escape data dari user (nama/email pelanggan) agar tidak terjadi XSS di panel admin
             ->addColumn('buyer', function ($row) {
-                $name = $row->user->name ?? '-';
-                $email = $row->user->email ?? '';
+                $name = e($row->user->name ?? '-');
+                $email = e($row->user->email ?? '');
                 return '<div class="fw-semibold fs-7">' . $name . '</div>
                         <div class="fs-8 text-muted">' . $email . '</div>';
             })
             ->addColumn('product', function ($row) {
-                $judul = $row->akunGame->judul ?? '-';
-                $game = $row->akunGame->game->name ?? '';
+                $judul = e($row->akunGame->judul ?? '-');
+                $game = e($row->akunGame->game->name ?? '');
                 return '<div class="fw-semibold fs-7">' . $judul . '</div>
                         <div class="fs-8 text-muted">' . $game . '</div>';
             })
@@ -87,7 +88,7 @@ class TransactionDataTable extends DataTable
             })
             ->editColumn('payment_method', function ($row) {
                 return $row->payment_method
-                    ? '<span class="badge py-3 px-4 fs-7 badge-light-primary">' . strtoupper($row->payment_method) . '</span>'
+                    ? '<span class="badge py-3 px-4 fs-7 badge-light-primary">' . e(strtoupper($row->payment_method)) . '</span>'
                     : '<span class="text-muted">-</span>';
             })
             ->editColumn('created_at', function ($row) {
@@ -100,11 +101,11 @@ class TransactionDataTable extends DataTable
                             data-txid="' . $row->transaction_id . '"
                             data-amount="' . number_format($row->amount, 0, ',', '.') . '"
                             data-status="' . $row->status . '"
-                            data-buyer="' . ($row->user->name ?? '-') . '"
-                            data-email="' . ($row->user->email ?? '-') . '"
-                            data-product="' . ($row->akunGame->judul ?? '-') . '"
-                            data-game="' . ($row->akunGame->game->name ?? '-') . '"
-                            data-method="' . ($row->payment_method ?? '-') . '"
+                            data-buyer="' . e($row->user->name ?? '-') . '"
+                            data-email="' . e($row->user->email ?? '-') . '"
+                            data-product="' . e($row->akunGame->judul ?? '-') . '"
+                            data-game="' . e($row->akunGame->game->name ?? '-') . '"
+                            data-method="' . e($row->payment_method ?? '-') . '"
                             data-paid="' . ($row->paid_at ? $row->paid_at->format('d M Y H:i') : '-') . '"
                             data-created="' . $row->created_at->format('d M Y H:i') . '"
                             title="Detail">
