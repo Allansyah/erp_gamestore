@@ -27,7 +27,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if (app()->isLocal()) {
-        URL::forceScheme('http');
+        // Lokal: ikuti skema APP_URL (http://127.0.0.1:8000, atau https saat memakai tunnel ngrok/Herd Share untuk uji webhook)
+        URL::forceScheme(str_starts_with((string) config('app.url'), 'https://') ? 'https' : 'http');
     } else {
         URL::forceScheme('https');
     }
