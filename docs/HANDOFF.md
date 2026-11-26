@@ -127,3 +127,11 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: `tests/Feature/Payment/AccountPaymentFlowTest.php` (13 test, Xendit di-mock: snapshot, webhook valid, replay idempotent, mismatch nominal/currency/invoice 422, prefix lain diabaikan, void invoice pembeli lain, pembayaran terlambat → exception tanpa kredensial, terlambat tapi akun masih ada → paid, kredensial hanya pemilik setelah paid, verifikasi halaman sukses, cancel). Suite: 53 lulus / 6 gagal (baseline Phase 2).
 - Catatan: SDK Xendit 7.0 memunculkan DEPRECATED warning di PHP 8.4 (bawaan vendor, tidak fatal).
 - Rollback: `php artisan migrate:rollback --step=1` (hanya bila belum ada status exception/refund) + revert commit.
+
+## [2026-11-26] Phase 1 — 1.7 SEC-03/ACC-03 Enkripsi kredensial akun — selesai
+- Masalah: `akun_game.email/password/email_password` plaintext & ikut serialisasi JSON; akses kredensial tidak tercatat.
+- Perubahan: cast `encrypted` + `$hidden` di `AkunGame`; migration `2026_11_26_000002_encrypt_akun_game_credentials` (kolom → `text`, enkripsi data lama dengan verifikasi dekripsi, idempotent; `down()` dekripsi & kembali ke `string`). Activity log `log_name=kredensial` saat admin membuka detail/edit akun dan saat pembeli membuka kredensial (halaman sukses, status paid) — tanpa nilai rahasia.
+- **PENTING: kredensial sekarang bergantung pada `APP_KEY`. Jangan generate ulang `APP_KEY` di `.env` existing; simpan salinannya di tempat aman. Kehilangan APP_KEY = kredensial akun tidak bisa dibuka.**
+- DB: siklus up→down→up diuji di `mandor_test` dengan baris plaintext lama (OK). `fickry`: backup `../backups/fickry_before_encrypt_20261126_215916.sql`, migrate → 27/27 akun terdekripsi OK, 0 plaintext tersisa.
+- Test: `tests/Feature/Account/CredentialProtectionTest.php` (terenkripsi di DB, tidak ada di JSON, akses admin tercatat tanpa rahasia); fixture `AccountPaymentFlowTest` memakai ciphertext. Suite 56 lulus / 6 gagal (baseline Phase 2).
+- Rollback: `php artisan migrate:rollback --step=1` (mendekripsi kembali) atau restore backup di atas.

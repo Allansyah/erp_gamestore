@@ -311,6 +311,13 @@ class PaymentController extends Controller
 
         $akun = $transaction->akunGame;
 
+        // ACC-03: kredensial hanya tampil bila paid (lihat view) — catat aksesnya tanpa nilai rahasia
+        if ($transaction->status === 'paid' && $akun) {
+            activity('kredensial')->performedOn($akun)->causedBy(auth()->user())
+                ->withProperties(['transaction_id' => $transaction->transaction_id])
+                ->log('pembeli membuka kredensial');
+        }
+
         return view('payment.success', compact('transaction', 'akun'));
     }
 

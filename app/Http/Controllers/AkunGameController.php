@@ -116,6 +116,8 @@ class AkunGameController extends Controller
     {
         Gate::authorize('update jual/my-account');
         $akun = AkunGame::with(['characters'])->findOrFail($id);
+        // ACC-03: catat akses kredensial (tanpa nilai rahasia)
+        activity('kredensial')->performedOn($akun)->causedBy(auth()->user())->log('admin membuka kredensial (edit)');
 
         // Tambahkan image_url ke response
         return response()->json([
@@ -183,6 +185,7 @@ class AkunGameController extends Controller
         Gate::authorize('read jual/my-account');
 
         $akun = AkunGame::with(['game', 'kategoriAkun', 'server', 'simpan', 'characters'])->findOrFail($id);
+        activity('kredensial')->performedOn($akun)->causedBy(auth()->user())->log('admin membuka kredensial (detail)');
 
         return response()->json([
             'id' => $akun->id,

@@ -5,6 +5,7 @@ namespace Tests\Feature\Payment;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 use Tests\TestCase;
@@ -31,7 +32,7 @@ class AccountPaymentFlowTest extends TestCase
         $gameId = DB::table('kategori_game')->insertGetId(['name' => 'Game', 'code' => 'G1', 'created_at' => now(), 'updated_at' => now()]);
         $this->akunId = DB::table('akun_game')->insertGetId([
             'game_id' => $gameId, 'judul' => 'Akun Sultan', 'harga_jual' => 50000, 'status' => 'ready',
-            'email' => 'akun@game.test', 'password' => self::SECRET,
+            'email' => Crypt::encryptString('akun@game.test'), 'password' => Crypt::encryptString(self::SECRET),
             'created_at' => now(), 'updated_at' => now(),
         ]);
 

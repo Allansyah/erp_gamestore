@@ -44,7 +44,14 @@ class AkunGame extends Model
         'is_active' => 'boolean',
         'is_rated' => 'boolean',
         'sold_at' => 'datetime',
+        // SEC-03: kredensial akun game terenkripsi di database (butuh APP_KEY yang sama)
+        'email' => 'encrypted',
+        'password' => 'encrypted',
+        'email_password' => 'encrypted',
     ];
+
+    // Kredensial tidak pernah ikut serialisasi (JSON/array/cache)
+    protected $hidden = ['email', 'password', 'email_password'];
 
     public function transactions()
     {
