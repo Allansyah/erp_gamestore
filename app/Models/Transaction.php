@@ -15,6 +15,11 @@ class Transaction extends Model
 
     protected $table = 'transactions';
 
+    public function refundRequests(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(RefundRequest::class, 'refundable')->latest('id');
+    }
+
     // Audit perubahan status & refund (tanpa payload pembayaran)
     public function getActivitylogOptions(): LogOptions
     {

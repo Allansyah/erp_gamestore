@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\JokiOrder;
 use App\Models\User;
+use App\Services\JokiViolationMonitor;
+use App\Services\RefundService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,7 +27,8 @@ class JokiOrderAdminController extends Controller
         $query = JokiOrder::with(['user', 'assignee'])->where('payment_status', '!=', 'pending');
 
         if (! $user->can('update joki/orders')) {
-            $query->where('assigned_user_id', $user->id);
+            // Penjoki yang di-ban tidak melihat order apa pun
+            $user->isJokiBanned() ? $query->whereRaw('1 = 0') : $query->where('assigned_user_id', $user->id);
         }
         if ($request->filled('status')) {
             $request->status === 'unassigned'
@@ -64,24 +67,11 @@ class JokiOrderAdminController extends Controller
         return redirect()->route('admin.joki-orders.index')->with('success', 'Order dilepas dan dikembalikan ke antrean admin.');
     }
 
-    // Rekap kinerja per penjoki (untuk admin): jumlah ditangani, selesai, dilepas & komplain
+    // Rekap kinerja per penjoki (untuk admin): dihitung dari penjoki yang memegang order saat kejadian
     private function workerStats()
     {
-        $since = now()->subDays(JokiOrder::RELEASE_WINDOW_DAYS);
-
-        return $this->assignableUsers()->map(function (User $worker) use ($since) {
-            $events = \App\Models\JokiOrderEvent::where('created_at', '>=', $since);
-
-            return (object) [
-                'user' => $worker,
-                'active' => JokiOrder::where('assigned_user_id', $worker->id)->whereIn('status', ['assigned', 'in_progress', 'awaiting_confirmation', 'disputed'])->count(),
-                'completed' => JokiOrder::where('assigned_user_id', $worker->id)->where('status', 'completed')->where('completed_at', '>=', $since)->count(),
-                'released' => (clone $events)->where('type', 'release')->where('user_id', $worker->id)->count(),
-                // Komplain atas order yang saat ini dipegang penjoki tersebut
-                'disputed' => (clone $events)->where('to_status', 'disputed')
-                    ->whereHas('order', fn ($q) => $q->where('assigned_user_id', $worker->id))->count(),
-            ];
-        })->filter(fn ($s) => $s->active || $s->completed || $s->released || $s->disputed || $s->user->hasRole('Joki'))->values();
+        return JokiViolationMonitor::stats($this->assignableUsers(), JokiOrder::RELEASE_WINDOW_DAYS)
+            ->filter(fn ($s) => $s->active || $s->completed || $s->released || $s->disputed || $s->user->hasRole('Joki'))->values();
     }
 
     public function show(Request $request, JokiOrder $order)
@@ -92,8 +82,9 @@ class JokiOrderAdminController extends Controller
         $order->load(['user', 'assignee', 'events.user']);
         $title = 'Order Joki ' . $order->order_number;
         $workers = $order->isManagedBy($request->user()) ? $this->assignableUsers() : collect();
+        $refund = $order->isManagedBy($request->user()) ? $order->refundRequests()->first() : null;
 
-        return view('admin.joki-orders.show', compact('order', 'title', 'workers'));
+        return view('admin.joki-orders.show', compact('order', 'title', 'workers', 'refund'));
     }
 
     public function assign(Request $request, JokiOrder $order)
@@ -172,7 +163,8 @@ class JokiOrderAdminController extends Controller
             return back()->with('error', 'Kerjakan ulang hanya dari status Menunggu Konfirmasi atau Komplain.');
         }
 
-        return $this->run(fn () => $order->transition('in_progress', $request->user(), 'Dikerjakan ulang: ' . $data['note']), 'Order dikembalikan ke pengerjaan.');
+        // type 'rework' dihitung sebagai indikator kinerja penjoki
+        return $this->run(fn () => $order->transition('in_progress', $request->user(), 'Dikerjakan ulang: ' . $data['note'], [], 'rework'), 'Order dikembalikan ke pengerjaan.');
     }
 
     // Admin: tutup order (mis. komplain ditolak setelah ditinjau)
@@ -198,24 +190,21 @@ class JokiOrderAdminController extends Controller
             return back()->with('error', 'Order belum dibayar; akan kedaluwarsa otomatis.');
         }
 
-        return $this->run(fn () => $order->cancelByAdmin($request->user(), $data['reason']), 'Order dibatalkan. Lakukan refund lalu konfirmasi di bawah.');
+        // Order yang sudah dibayar → pengajuan refund 'disetujui' dibuat otomatis (100%, keputusan owner);
+        // transfer diproses di menu Finance > Refund setelah rekening pembeli lengkap.
+        return $this->run(function () use ($order, $request, $data) {
+            $order->cancelByAdmin($request->user(), $data['reason']);
+            if ($order->fresh()->payment_status === 'refund_pending') {
+                RefundService::adminInitiated($order, $request->user(), $data['reason']);
+            }
+        }, 'Order dibatalkan. Refund 100% diproses di menu Finance › Refund.');
     }
 
-    public function refund(Request $request, JokiOrder $order)
-    {
-        $this->authorizeManage();
-        $data = $request->validate([
-            'refund_amount' => ['required', 'integer', 'min:1'],
-            'refund_reference' => ['required', 'string', 'max:255'],
-        ]);
-
-        return $this->run(fn () => $order->confirmRefund($request->user(), (int) $data['refund_amount'], $data['refund_reference']), 'Refund dicatat.');
-    }
-
-    // Yang bisa ditugaskan: role Joki, Administrator, Superuser (owner tunggal bisa mengerjakan sendiri)
+    // Yang bisa ditugaskan: role Joki, Administrator, Superuser (owner tunggal bisa mengerjakan sendiri); penjoki yang di-ban dikecualikan
     private function assignableUsers()
     {
-        return User::role(['Joki', 'Administrator', 'Superuser'])->where('status', 'active')->orderBy('name')->get(['id', 'name', 'email']);
+        return User::role(['Joki', 'Administrator', 'Superuser'])->where('status', 'active')->whereNull('joki_banned_at')
+            ->orderBy('name')->get(['id', 'name', 'email']);
     }
 
     private function storeAttachment(Request $request, JokiOrder $order): ?string

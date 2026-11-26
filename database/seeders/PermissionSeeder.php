@@ -180,6 +180,13 @@ class PermissionSeeder extends Seeder
             'read joki/orders',
             'update joki/orders',
 
+            // Pelanggaran/ban penjoki, refund, log aktivitas — Superuser & Administrator (keputusan owner 2026-11-27)
+            'read joki/violations',
+            'update joki/violations',
+            'read finance/refunds',
+            'update finance/refunds',
+            'read konfigurasi/activity-log',
+
 
 
             // Master / Product

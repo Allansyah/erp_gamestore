@@ -13,6 +13,14 @@
     @if (session('error') || $errors->any())
         <div class="alert alert-danger">{{ session('error') ?? $errors->first() }}</div>
     @endif
+    @if ($refund)
+        <div class="alert {{ $refund->status === 'requested' ? 'alert-warning' : 'alert-info' }} d-flex justify-content-between flex-wrap gap-2">
+            <span>Refund: <strong>{{ $refund->statusLabel() }}</strong> ({{ $refund->initiated_by === 'customer' ? 'diajukan pembeli' : 'dibatalkan admin' }}, Rp {{ number_format($refund->amount, 0, ',', '.') }})</span>
+            @can('read finance/refunds')
+                <a href="{{ route('admin.refunds.show', $refund) }}" class="fw-bold">Proses di menu Refund &rarr;</a>
+            @endcan
+        </div>
+    @endif
 
     <div class="row g-5">
         <div class="col-lg-5">
@@ -114,25 +122,15 @@
 
                 @if (! in_array($order->status, ['waiting_payment', 'completed', 'cancelled'], true))
                     <form method="POST" action="{{ route('admin.joki-orders.cancel', $order) }}" class="card card-body mb-5"
-                        onsubmit="return confirm('Batalkan order ini? Pembeli harus direfund manual.')">
+                        onsubmit="return confirm('Batalkan order ini? Dana dikembalikan 100% lewat menu Refund.')">
                         @csrf
                         <h5 class="text-danger">Batalkan Order</h5>
+                        <div class="form-text mb-3">Order yang sudah dibayar otomatis masuk menu Finance › Refund (100%). Pembeli diminta melengkapi rekening.</div>
                         <textarea name="reason" class="form-control mb-3" rows="2" required maxlength="1000" placeholder="Alasan pembatalan (terlihat oleh pembeli)"></textarea>
                         <button class="btn btn-light-danger">Batalkan &amp; Refund</button>
                     </form>
                 @endif
 
-                @if ($order->payment_status === 'refund_pending')
-                    <form method="POST" action="{{ route('admin.joki-orders.refund', $order) }}" class="card card-body mb-5">
-                        @csrf
-                        <h5>Konfirmasi Refund</h5>
-                        <div class="form-text mb-3">Transfer dana ke pembeli secara manual (di luar sistem), lalu catat di sini.</div>
-                        <input type="number" name="refund_amount" class="form-control mb-3" min="1" max="{{ $order->paid_amount ?? $order->amount }}"
-                            value="{{ $order->paid_amount ?? $order->amount }}" required>
-                        <input type="text" name="refund_reference" class="form-control mb-3" required maxlength="255" placeholder="No. referensi transfer">
-                        <button class="btn btn-primary">Simpan Refund</button>
-                    </form>
-                @endif
             @endif
         </div>
 
@@ -148,6 +146,8 @@
                                     @if ($event->type === 'assign') <span class="badge badge-light-info">penugasan</span> @endif
                                     @if ($event->type === 'release') <span class="badge badge-light-danger">dilepas penjoki</span> @endif
                                     @if ($event->type === 'progress') <span class="badge badge-light">progres</span> @endif
+                                    @if ($event->type === 'rework') <span class="badge badge-light-warning">kerjakan ulang</span> @endif
+                                    @if ($event->type === 'unassign') <span class="badge badge-light-danger">penjoki di-ban</span> @endif
                                 </strong>
                                 <span class="text-muted">{{ $event->created_at?->format('d M Y H:i') }} · {{ $event->user?->name ?? 'Sistem' }}</span>
                             </div>

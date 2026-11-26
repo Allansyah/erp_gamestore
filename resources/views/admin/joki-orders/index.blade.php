@@ -9,13 +9,16 @@
     @if (session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
+    @if (auth()->user()->isJokiBanned() && ! auth()->user()->can('update joki/orders'))
+        <div class="alert alert-danger">Akun penjoki Anda sedang dinonaktifkan (ban) oleh admin. Hubungi admin untuk informasi lebih lanjut.</div>
+    @endif
 
     @if ($workerStats->isNotEmpty())
         <div class="card mb-5">
             <div class="card-body">
                 <h4 class="mb-1">Kinerja Penjoki</h4>
-                <div class="text-muted mb-4">{{ \App\Models\JokiOrder::RELEASE_WINDOW_DAYS }} hari terakhir. Baris merah = melepas order
-                    &ge; {{ \App\Models\JokiOrder::RELEASE_WARNING_COUNT }} kali.</div>
+                <div class="text-muted mb-4">{{ \App\Models\JokiOrder::RELEASE_WINDOW_DAYS }} hari terakhir. Baris merah = ada indikasi pelanggaran.
+                    @can('read joki/violations') <a href="{{ route('admin.joki-violations.index') }}">Kelola pelanggaran &amp; ban &rarr;</a> @endcan</div>
                 <div class="table-responsive">
                     <table class="table table-sm table-bordered align-middle mb-0">
                         <thead>
@@ -29,7 +32,7 @@
                         </thead>
                         <tbody>
                             @foreach ($workerStats as $stat)
-                                <tr class="{{ $stat->released >= \App\Models\JokiOrder::RELEASE_WARNING_COUNT ? 'table-danger' : '' }}">
+                                <tr class="{{ $stat->violations ? 'table-danger' : '' }}">
                                     <td>{{ $stat->user->name }} <small class="text-muted">{{ $stat->user->email }}</small></td>
                                     <td>{{ $stat->active }}</td>
                                     <td>{{ $stat->completed }}</td>

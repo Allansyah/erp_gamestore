@@ -12,6 +12,11 @@ use App\Http\Controllers\FrontBerandaController;
 use App\Http\Controllers\JokiController;
 use App\Http\Controllers\JokiOrderController;
 use App\Http\Controllers\Admin\JokiOrderAdminController;
+use App\Http\Controllers\Admin\JokiViolationController;
+use App\Http\Controllers\Admin\RefundAdminController;
+use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\RefundController;
 use App\Http\Controllers\KategoriAkunController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\KategoriGameController;
@@ -125,8 +130,21 @@ Route::middleware(['auth', 'staff'])->group(
             Route::post('/{order}/rework', 'rework')->name('rework');
             Route::post('/{order}/complete', 'complete')->name('complete');
             Route::post('/{order}/cancel', 'cancel')->name('cancel');
-            Route::post('/{order}/refund', 'refund')->name('refund');
         });
+
+        // PELANGGARAN & BAN PENJOKI — hanya Superuser/Administrator (permission dicek di controller)
+        Route::prefix('joki/violations')->name('admin.joki-violations.')->controller(JokiViolationController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/rules', 'storeRule')->name('rules.store');
+            Route::put('/rules/{rule}', 'updateRule')->name('rules.update');
+            Route::delete('/rules/{rule}', 'destroyRule')->name('rules.destroy');
+            Route::post('/record', 'storeViolation')->name('store');
+            Route::post('/users/{user}/ban', 'ban')->name('ban');
+            Route::post('/users/{user}/unban', 'unban')->name('unban');
+        });
+
+        // LOG AKTIVITAS — hanya Superuser/Administrator
+        Route::get('konfigurasi/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
 
         Route::get('/produk/list', [ProdukController::class, 'listProduk'])->name('produk.list');
 
@@ -139,6 +157,16 @@ Route::middleware(['auth', 'staff'])->group(
             Route::post('/refund/{transaction}/request', [FinanceController::class, 'refundRequest'])->name('refund.request');
             Route::post('/refund/{transaction}/confirm', [FinanceController::class, 'refundConfirm'])->name('refund.confirm');
             Route::post('/refund/{transaction}/cancel', [FinanceController::class, 'refundCancel'])->name('refund.cancel');
+        });
+
+        // REFUND (pengajuan customer & pembatalan admin) — joki dan pembelian akun
+        Route::prefix('finance/refunds')->name('admin.refunds.')->controller(RefundAdminController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{refund}', 'show')->name('show');
+            Route::post('/{refund}/approve', 'approve')->name('approve');
+            Route::post('/{refund}/reject', 'reject')->name('reject');
+            Route::post('/{refund}/bank', 'updateBank')->name('bank');
+            Route::post('/{refund}/complete', 'complete')->name('complete');
         });
 
         // DITUSI ADMIN ROUTES
@@ -191,6 +219,23 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{order}/konfirmasi', 'confirm')->name('confirm');
         Route::post('/{order}/komplain', 'complain')->name('complain');
         Route::get('/{order}/bukti/{event}', 'attachment')->name('attachment');
+    });
+
+    // REFUND customer: ajukan (kind = joki|akun), lengkapi rekening, pantau status
+    Route::prefix('refund')->name('refunds.')->controller(RefundController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/ajukan/{kind}/{id}', 'create')->whereIn('kind', ['joki', 'akun'])->whereNumber('id')->name('create');
+        Route::post('/ajukan/{kind}/{id}', 'store')->whereIn('kind', ['joki', 'akun'])->whereNumber('id')->middleware('throttle:10,1')->name('store');
+        Route::post('/{refund}/rekening', 'updateBank')->name('bank');
+        Route::get('/{refund}/bukti', 'proof')->name('proof');
+    });
+
+    // NOTIFIKASI (semua user login)
+    Route::prefix('notifikasi')->name('notifications.')->controller(NotificationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/jumlah', 'unreadCount')->name('count');
+        Route::post('/baca-semua', 'readAll')->name('read-all');
+        Route::get('/{id}', 'open')->name('open');
     });
 
     // USER TOPUP PAYMENT ROUTES — diblokir selama TOPUP_ENABLED=false (riwayat tetap bisa dilihat)

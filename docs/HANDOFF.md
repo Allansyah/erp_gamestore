@@ -21,13 +21,19 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Setelah dibayar, **hanya admin yang bisa membatalkan** (lalu refund manual). Customer hanya bisa membatalkan tagihan yang belum dibayar.
 - Penutupan: customer konfirmasi/komplain; **auto-selesai 3 hari** setelah bukti dikirim (`JokiOrder::AUTO_COMPLETE_DAYS`).
 
+## Keputusan owner Phase 3 lanjutan (27-11-2026)
+- **Tidak ada denda/potongan komisi dulu** → penjoki bermasalah di-**ban**. Ban, aturan pelanggaran dan log aktivitas **hanya Superuser & Administrator**.
+- Indikator pelanggaran **bisa diatur** kedua role; saat ambang tercapai → catatan + **notifikasi ke Superuser & Administrator** (tanpa ban otomatis).
+- Refund **100%** (juga untuk joki yang sudah dikerjakan sebagian). **Pembelian akun memakai alur refund yang sama.**
+- Phase 4 disetujui ("silahkan lanjut"): chat **polling** (tanpa server realtime), email hanya untuk kejadian penting.
+
 ## Status fase
 | Fase | Status |
 |---|---|
 | Phase 0 — Takeover & Security | Selesai (kode); menunggu tindakan owner: grant-superuser + ganti password admin dummy |
 | Phase 1 — Compatibility & Payment | Selesai, E2E lulus; di branch `phase-1` (belum merge) |
 | Phase 2 — Authentication | Selesai; Google OAuth & Brevo terkonfigurasi, diuji owner; branch `phase-2` |
-| Phase 3 — Joki Order System | Selesai di kode (124 test lulus); menunggu uji E2E owner; branch `phase-3` |
+| Phase 3 — Joki Order System | Selesai di kode + pelanggaran/ban, refund, log aktivitas, notifikasi (149 test lulus); menunggu uji E2E owner; branch `phase-3` |
 | Phase 4–6 | Belum disetujui |
 
 ## Format entri
@@ -276,3 +282,20 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: 4 test baru di `JokiOrderFlowTest` (pelepasan + privasi alasan, hanya penjoki yang ditugaskan, tanda merah, tampil di riwayat/finance/dashboard). Suite 128 lulus; view/route cache OK; `npm run build`.
 - Menunggu keputusan owner: aturan denda penjoki, kebijakan refund (lihat laporan di chat).
 - Rollback: revert commit (tanpa migration baru).
+
+## [2026-11-27] Phase 3 — lanjutan 2: pelanggaran & ban penjoki, alur refund (joki + akun), log aktivitas, notifikasi — selesai
+- Permintaan owner: ban (bukan denda) oleh Superuser/Administrator; indikator kinerja + notifikasi pelanggaran yang bisa diatur; refund 100% yang jelas antara pembeli & owner (sama untuk akun); halaman riwayat log aktivitas dengan banyak filter (hanya 2 role itu).
+- Perubahan:
+  - Migration `2026_11_28_000001_…` (aditif): `users.joki_banned_at/_reason/_by`; `joki_order_events.worker_id` (penjoki yang memegang order saat kejadian; data lama: event `release` diisi dari `user_id`); tabel `joki_violation_rules` (default: melepas order 3x/30 hari, dikomplain 3x/30 hari), `joki_violations`, `refund_requests` (polymorphic joki/transaksi; `account_number` terenkripsi), `notifications`. `down()` menolak bila refund/pelanggaran sudah berisi data.
+  - Migration `2026_11_28_000002_…` (aditif): permission `read/update joki/violations`, `read/update finance/refunds`, `read konfigurasi/activity-log` → Administrator; menu "Pelanggaran Penjoki" (Master Joki Game), "Refund" (Finance), "Log Aktivitas" (Configuration). Seeder ikut diperbarui (TIDAK dijalankan di fickry).
+  - `JokiOrder::transition()` mengisi `worker_id` lalu memanggil `App\Services\JokiViolationMonitor::check()` (di luar transaksi; gagal → hanya dicatat log). Kerjakan ulang admin kini event `rework`.
+  - `JokiViolationMonitor`: hitung release/dispute/rework per penjoki per aturan aktif; ambang tercapai → `JokiViolation` (auto) + activity log + notifikasi Superuser/Administrator; satu catatan per aturan per periode.
+  - `Admin\JokiViolationController` (`/joki/violations`): indikator per penjoki (7/30/90/365 hari), CRUD aturan, catat pelanggaran manual, ban (alasan wajib; hanya role Joki murni; order `assigned/in_progress` dikembalikan ke antrean dengan event `unassign` yang tidak dihitung sebagai pelanggaran) & cabut ban. Penjoki yang di-ban tidak bisa melihat/mengerjakan order dan tidak muncul di daftar penugasan.
+  - Refund: `App\Services\RefundService` + `RefundController` (customer: `/refund`, `/refund/ajukan/{joki|akun}/{id}`, lengkapi rekening, lihat bukti) + `Admin\RefundAdminController` (`/finance/refunds`: filter, detail, setujui → order dibatalkan/transaksi `refund_pending`, tolak beralasan, isi rekening, selesai = no. referensi + foto bukti wajib → `refunded`). Nominal selalu 100% yang dibayar. Batal admin di Order Joki otomatis membuat pengajuan `approved` (route lama `POST /joki/orders/{order}/refund` dihapus). Jalur refund lama di Finance (modal transaksi) ikut membuat/menutup pengajuan.
+  - Notifikasi: `App\Notifications\SystemNotification` (database; + email untuk refund disetujui/ditolak/selesai) lewat `App\Support\Notify` (gagal kirim tidak membatalkan proses). Lonceng di header admin & navbar toko, halaman `/notifikasi` (buka = tandai dibaca; redirect hanya ke path internal), tandai semua dibaca.
+  - Log aktivitas `/konfigurasi/activity-log`: filter kategori, pelaku, model, ID objek, event, kata kunci, rentang tanggal, "hanya sistem"; properti sensitif (password/token/secret/credential/rekening) disamarkan.
+  - View baru: `admin/refunds/index|show`, `admin/joki-violations/index`, `konfigurasi/activity-log/index`, `refunds/index|create`, `notifications/admin|front`. Diubah: detail order joki admin/customer (status/ajukan refund, badge rework/unassign), rekap Order Joki (merah = ada pelanggaran), riwayat pembayaran (tombol Refund), navbar toko (lonceng, Refund Saya).
+- DB: backup `../backups/fickry_before_phase3b_20261127_061610.sql`, lalu kedua migration dijalankan di `fickry` (terverifikasi: 3 menu, 2 aturan default, 5 permission Administrator).
+- Test: `tests/Feature/Refund/RefundRequestFlowTest.php` (9), `tests/Feature/Joki/JokiViolationTest.php` (8), `tests/Feature/Admin/ActivityLogAndNotificationTest.php` (4); `JokiOrderFlowTest` (batal admin → refund lewat menu Refund) & `Payment/RefundTest` (hitung log refund per transaksi + pengajuan ikut selesai) disesuaikan. **Suite 149 lulus.** route/view cache OK; `npm run build`.
+- Catatan/risiko: refund pembelian akun mengembalikan dana penuh padahal akun sudah diserahkan → admin wajib mengamankan akun sebelum menyetujui (peringatan di halaman). Belum ada SLA waktu refund (keputusan owner). `public/hot` ada (Vite dev berjalan).
+- Rollback: `php artisan migrate:rollback --step=2` (ditolak bila sudah ada refund/pelanggaran → pulihkan dari backup) + revert commit.

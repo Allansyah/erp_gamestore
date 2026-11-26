@@ -63,10 +63,23 @@
                     @elseif ($order->status === 'disputed')
                         <p class="text-amber-300">Komplain sedang ditinjau admin.</p>
                     @elseif (in_array($order->payment_status, ['refund_pending', 'refunded'], true))
-                        <p class="text-slate-300">Pesanan dibatalkan admin. Status refund: <span class="font-bold text-white">{{ $order->paymentLabel() }}</span>.</p>
+                        <p class="text-slate-300">Pesanan dibatalkan. Status refund: <span class="font-bold text-white">{{ $order->paymentLabel() }}</span>.</p>
                     @else
-                        <p class="text-slate-300">Status: <span class="font-bold text-white">{{ $order->statusLabel() }}</span>.
-                            Pembatalan setelah pembayaran hanya bisa dilakukan oleh admin.</p>
+                        <p class="text-slate-300">Status: <span class="font-bold text-white">{{ $order->statusLabel() }}</span>.</p>
+                    @endif
+
+                    {{-- Refund: status pengajuan atau tombol ajukan (keputusan admin) --}}
+                    @if ($refund)
+                        <div class="p-3 rounded-lg bg-slate-900/60 border border-white/10">
+                            <p class="text-slate-300">Refund: <span class="font-bold text-white">{{ $refund->statusLabel() }}</span></p>
+                            @if ($refund->isOpen() && ! $refund->hasBankDetails())
+                                <p class="text-amber-300 mt-1">Lengkapi data rekening agar dana bisa ditransfer.</p>
+                            @endif
+                            <a href="{{ route('refunds.index') }}" class="inline-block mt-2 text-indigo-400 font-bold hover:underline">Lihat di Refund Saya</a>
+                        </div>
+                    @endif
+                    @if ($order->payment_status === 'paid' && in_array($order->status, \App\Services\RefundService::JOKI_REFUNDABLE_STATUSES, true) && ! $refund?->isOpen())
+                        <a href="{{ route('refunds.create', ['joki', $order->id]) }}" class="block text-center py-2 border border-red-500/40 text-red-300 rounded-lg font-bold hover:bg-red-500/10">Ajukan Pembatalan &amp; Refund</a>
                     @endif
                 </div>
             </div>
@@ -81,7 +94,7 @@
                             </span>
                             <span class="text-slate-400">{{ $event->created_at?->format('d M Y H:i') }}</span>
                         </div>
-                        @if ($event->type === 'release')
+                        @if (in_array($event->type, ['release', 'unassign'], true))
                             {{-- Alasan pelepasan bersifat internal --}}
                             <p class="text-slate-300 mt-1">Order dialihkan ke penjoki lain.</p>
                         @elseif ($event->note)

@@ -142,7 +142,7 @@ class FinanceController extends Controller
                 'refund_reason' => $data['refund_reason'],
                 'refund_requested_at' => now(),
             ];
-        }, 'refund diajukan');
+        }, 'refund diajukan', fn (Transaction $tx) => \App\Services\RefundService::adminInitiated($tx, auth()->user(), $data['refund_reason'], (int) $data['refund_amount']));
     }
 
     /**
@@ -160,7 +160,7 @@ class FinanceController extends Controller
             'refund_reference' => $data['refund_reference'],
             'refunded_at' => now(),
             'refunded_by' => auth()->id(),
-        ], 'refund dikonfirmasi selesai');
+        ], 'refund dikonfirmasi selesai', fn (Transaction $tx) => \App\Services\RefundService::closeOpenFor($tx, auth()->user(), 'completed', $data['refund_reference']));
     }
 
     /**
@@ -172,11 +172,11 @@ class FinanceController extends Controller
 
         return $this->refundTransition($id, ['refund_pending'], fn () => [
             'status' => 'exception',
-        ], 'refund dibatalkan, kembali ke review');
+        ], 'refund dibatalkan, kembali ke review', fn (Transaction $tx) => \App\Services\RefundService::closeOpenFor($tx, auth()->user(), 'rejected', null, 'Refund dibatalkan admin di Finance; transaksi kembali ke review.'));
     }
 
-    // Transisi status refund atomik + activity log
-    private function refundTransition($id, array $allowedFrom, callable $updates, string $logMessage)
+    // Transisi status refund atomik + activity log; $after menyelaraskan pengajuan refund (menu Finance › Refund)
+    private function refundTransition($id, array $allowedFrom, callable $updates, string $logMessage, ?callable $after = null)
     {
         $transaction = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $allowedFrom, $updates) {
             $tx = Transaction::whereKey($id)->lockForUpdate()->firstOrFail();
@@ -195,6 +195,10 @@ class FinanceController extends Controller
         activity('refund')->performedOn($tx)->causedBy(auth()->user())
             ->withProperties(['from' => $from, 'to' => $tx->status, 'refund_amount' => $tx->refund_amount])
             ->log($logMessage);
+
+        if ($after) {
+            $after($tx);
+        }
 
         return response()->json(['success' => true, 'status' => $tx->status]);
     }

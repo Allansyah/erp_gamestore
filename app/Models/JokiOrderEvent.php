@@ -9,7 +9,7 @@ class JokiOrderEvent extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['joki_order_id', 'user_id', 'type', 'from_status', 'to_status', 'note', 'attachment_path'];
+    protected $fillable = ['joki_order_id', 'user_id', 'worker_id', 'type', 'from_status', 'to_status', 'note', 'attachment_path'];
 
     public function order(): BelongsTo
     {

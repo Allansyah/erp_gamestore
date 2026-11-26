@@ -110,6 +110,11 @@ class JokiOrder extends Model
         return $this->hasMany(JokiOrderEvent::class)->orderBy('id');
     }
 
+    public function refundRequests(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(RefundRequest::class, 'refundable')->latest('id');
+    }
+
     public function statusLabel(): string
     {
         return self::STATUS_LABELS[$this->status] ?? $this->status;
@@ -130,7 +135,7 @@ class JokiOrder extends Model
     public function isWorkableBy(User $user): bool
     {
         return $this->isManagedBy($user)
-            || ($this->assigned_user_id === $user->id && $user->can('read joki/orders'));
+            || ($this->assigned_user_id === $user->id && $user->can('read joki/orders') && ! $user->isJokiBanned());
     }
 
     public function isVisibleTo(User $user): bool
@@ -158,7 +163,9 @@ class JokiOrder extends Model
      */
     public function transition(string $to, ?User $actor, ?string $note = null, array $changes = [], string $type = 'status', ?string $attachment = null): self
     {
-        DB::transaction(function () use ($to, $actor, $note, $changes, $type, $attachment) {
+        $event = null;
+
+        DB::transaction(function () use ($to, $actor, $note, $changes, $type, $attachment, &$event) {
             $fresh = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
 
             if (! $fresh->canTransitionTo($to)) {
@@ -173,12 +180,21 @@ class JokiOrder extends Model
                 default => [],
             };
 
+            // worker_id = penjoki yang memegang order SEBELUM perubahan (untuk indikator pelanggaran)
+            $worker = $fresh->assigned_user_id;
             $fresh->update(['status' => $to] + $timestamps + $changes);
-            $fresh->events()->create([
-                'user_id' => $actor?->id, 'type' => $type, 'from_status' => $from, 'to_status' => $to,
+            $event = $fresh->events()->create([
+                'user_id' => $actor?->id, 'worker_id' => $worker, 'type' => $type, 'from_status' => $from, 'to_status' => $to,
                 'note' => $note, 'attachment_path' => $attachment,
             ]);
         });
+
+        // Di luar transaksi: kegagalan notifikasi tidak membatalkan perubahan status
+        try {
+            \App\Services\JokiViolationMonitor::check($event);
+        } catch (\Throwable $e) {
+            \Log::error('Gagal memeriksa indikator pelanggaran penjoki', ['order_id' => $this->id, 'error' => $e->getMessage()]);
+        }
 
         return $this->refresh();
     }

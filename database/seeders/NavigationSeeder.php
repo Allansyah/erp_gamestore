@@ -204,6 +204,33 @@ class NavigationSeeder extends Seeder
                 'sort' => 2,
                 'permission' => 'read joki/orders'
             ],
+            [
+                'name' => 'Pelanggaran Penjoki',
+                'url' => 'joki/violations',
+                'icon' => 'fas fa-user-slash',
+                'menu_heading' => 'Pelanggaran Penjoki',
+                'parent' => 'Master Joki Game',
+                'sort' => 3,
+                'permission' => 'read joki/violations'
+            ],
+            [
+                'name' => 'Refund',
+                'url' => 'finance/refunds',
+                'icon' => 'fas fa-undo',
+                'menu_heading' => 'Refund',
+                'parent' => 'Finance',
+                'sort' => 2,
+                'permission' => 'read finance/refunds'
+            ],
+            [
+                'name' => 'Log Aktivitas',
+                'url' => 'konfigurasi/activity-log',
+                'icon' => 'fas fa-history',
+                'menu_heading' => 'Log Aktivitas',
+                'parent' => 'Configuration',
+                'sort' => 6,
+                'permission' => 'read konfigurasi/activity-log'
+            ],
             // master game
             // [
             //     'name' => 'Master Game',

@@ -54,7 +54,12 @@ class RefundTest extends TestCase
         $this->assertSame('refunded', $tx->status);
         $this->assertSame('TRF-123', $tx->refund_reference);
         $this->assertSame($this->owner->id, $tx->refunded_by);
-        $this->assertSame(2, DB::table('activity_log')->where('log_name', 'refund')->count());
+        $this->assertSame(2, DB::table('activity_log')->where('log_name', 'refund')->where('subject_type', Transaction::class)->count());
+
+        // Jalur Finance lama ikut mencatat & menutup pengajuan refund (menu Finance › Refund)
+        $request = \App\Models\RefundRequest::firstOrFail();
+        $this->assertSame('completed', $request->status);
+        $this->assertSame('TRF-123', $request->transfer_reference);
     }
 
     public function test_refund_amount_cannot_exceed_paid_amount(): void

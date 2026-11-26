@@ -94,8 +94,9 @@ class JokiOrderController extends Controller
     {
         $this->authorizeOwner($request, $order);
         $order->load(['events.user', 'assignee']);
+        $refund = $order->refundRequests()->first();
 
-        return view('joki-orders.show', compact('order'));
+        return view('joki-orders.show', compact('order', 'refund'));
     }
 
     // Redirect sukses dari Xendit BUKAN bukti bayar: cek server-to-server dulu

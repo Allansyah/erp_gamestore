@@ -217,6 +217,18 @@
 
 
                 <!--end::Theme mode-->
+                {{-- Lonceng notifikasi (indikasi pelanggaran penjoki, refund, dll.) --}}
+                @php($unreadNotif = Auth::user()->unreadNotifications()->count())
+                <div class="app-navbar-item ms-1 ms-lg-3">
+                    <a href="{{ route('notifications.index') }}"
+                        class="btn btn-icon btn-custom btn-icon-muted btn-active-light btn-active-color-primary w-35px h-35px w-md-40px h-md-40px position-relative"
+                        title="Notifikasi">
+                        <i class="fas fa-bell fs-3"></i>
+                        @if ($unreadNotif)
+                            <span class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-danger">{{ $unreadNotif > 9 ? '9+' : $unreadNotif }}</span>
+                        @endif
+                    </a>
+                </div>
                 <div class="app-navbar-item ms-1 ms-lg-3" id="kt_header_user_menu_toggle">
 
                     <div class="d-none d-md-flex flex-column align-items-end justify-content-center me-2 me-md-4">

@@ -86,7 +86,20 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return Transaction::where('user_id', $this->id)->exists()
             || DitusiTransaction::where('user_id', $this->id)->exists()
-            || JokiOrder::where('user_id', $this->id)->exists();
+            || JokiOrder::where('user_id', $this->id)->exists()
+            || RefundRequest::where('user_id', $this->id)->exists();
+    }
+
+    // Penjoki yang di-ban Superuser/Administrator tidak bisa ditugaskan maupun mengerjakan order
+    public function isJokiBanned(): bool
+    {
+        return $this->joki_banned_at !== null;
+    }
+
+    // Ban hanya untuk akun penjoki murni (bukan pengelola)
+    public function isBannableWorker(): bool
+    {
+        return $this->hasRole('Joki') && ! $this->hasAnyRole(['Superuser', 'Administrator']);
     }
 
     /**
@@ -99,6 +112,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'joki_banned_at' => 'datetime',
         ];
     }
 }

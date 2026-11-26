@@ -361,10 +361,25 @@ class JokiOrderFlowTest extends TestCase
         $this->assertSame('cancelled', $order->status);
         $this->assertSame('refund_pending', $order->payment_status);
 
-        $this->actingAs($this->admin)->post("/joki/orders/{$order->id}/refund", ['refund_amount' => 999999, 'refund_reference' => 'TRF-1'])->assertSessionHas('error');
-        $this->actingAs($this->admin)->post("/joki/orders/{$order->id}/refund", ['refund_amount' => 75000, 'refund_reference' => 'TRF-1'])->assertSessionHas('success');
+        // Keputusan owner: refund 100% diproses lewat menu Refund (pengajuan otomatis 'approved')
+        $refund = \App\Models\RefundRequest::firstOrFail();
+        $this->assertSame('approved', $refund->status);
+        $this->assertSame('admin', $refund->initiated_by);
+        $this->assertSame(75000, $refund->amount);
+        $this->assertDatabaseCount('notifications', 1); // pembeli diberi tahu
+
+        Permission::findOrCreate('update finance/refunds', 'web');
+        $this->admin->givePermissionTo('update finance/refunds');
+        $proof = UploadedFile::fake()->image('trf.png');
+
+        // Rekening belum ada → belum bisa diselesaikan
+        $this->actingAs($this->admin)->post("/finance/refunds/{$refund->id}/complete", ['transfer_reference' => 'TRF-1', 'proof' => $proof])->assertSessionHas('error');
+        $this->actingAs($this->customer)->post("/refund/{$refund->id}/rekening", ['bank_name' => 'BCA', 'account_number' => '1234567890', 'account_holder' => 'Budi'])->assertSessionHas('success');
+        $this->actingAs($this->admin)->post("/finance/refunds/{$refund->id}/complete", ['transfer_reference' => 'TRF-1', 'proof' => $proof])->assertSessionHas('success');
+
         $this->assertSame('refunded', $order->fresh()->payment_status);
         $this->assertSame('TRF-1', $order->fresh()->refund_reference);
+        $this->assertSame(75000, $order->fresh()->refund_amount);
 
         // Order final tidak bisa diubah lagi
         $this->actingAs($this->admin)->post("/joki/orders/{$order->id}/cancel", ['reason' => 'lagi'])->assertSessionHas('error');
