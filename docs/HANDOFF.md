@@ -15,13 +15,20 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Xendit: hanya akun test milik owner (`xnd_development_…`). Jangan pakai key pemilik lama. Jangan live mode.
 - Key Ditusi lama (milik teman) tidak boleh dipakai; cukup diredaksi, tanpa rewrite histori git.
 
+## Keputusan owner Phase 3 (27-11-2026)
+- Penjoki memakai **role baru `Joki`** (hanya melihat order yang ditugaskan). Admin/owner juga bisa ditugaskan.
+- Data dari customer: **ID/username + catatan saja**. Tidak ada password/OTP akun game.
+- Setelah dibayar, **hanya admin yang bisa membatalkan** (lalu refund manual). Customer hanya bisa membatalkan tagihan yang belum dibayar.
+- Penutupan: customer konfirmasi/komplain; **auto-selesai 3 hari** setelah bukti dikirim (`JokiOrder::AUTO_COMPLETE_DAYS`).
+
 ## Status fase
 | Fase | Status |
 |---|---|
 | Phase 0 — Takeover & Security | Selesai (kode); menunggu tindakan owner: grant-superuser + ganti password admin dummy |
 | Phase 1 — Compatibility & Payment | Selesai, E2E lulus; di branch `phase-1` (belum merge) |
-| Phase 2 — Authentication | Selesai di kode (94 test lulus); menunggu kredensial Google & Brevo; branch `phase-2` |
-| Phase 3–6 | Belum disetujui |
+| Phase 2 — Authentication | Selesai; Google OAuth & Brevo terkonfigurasi, diuji owner; branch `phase-2` |
+| Phase 3 — Joki Order System | Selesai di kode (124 test lulus); menunggu uji E2E owner; branch `phase-3` |
+| Phase 4–6 | Belum disetujui |
 
 ## Format entri
 ```
@@ -237,3 +244,22 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
   - Bila akses ke Gmail juga hilang, link reset tidak bisa diterima. Pemulihan HANYA lewat admin (menu Users: ubah email ke alamat baru dan/atau set password) setelah identitas diverifikasi manual (mis. riwayat transaksi/no. HP). Belum ada alur pemulihan mandiri; ini kebijakan CS, keputusan owner.
 - Test: 2 test baru (`test_verify_and_confirm_pages_use_storefront_layout`, `test_google_only_user_can_set_password_via_forgot_password_then_login_manually`). Suite 102 lulus; `view:cache` OK.
 - Rollback: revert commit.
+
+## [2026-11-27] Phase 3 — Joki Order System (JOK-01..05) — selesai di kode; menunggu uji E2E owner
+- Branch `phase-3` (dari `phase-2`, belum merge). Backup sebelum migrate: `../backups/fickry_before_phase3_20261127_033618.sql`.
+- Masalah: joki hanya katalog; tombol "Pesan Via WhatsApp" ke nomor palsu; input ID game/catatan tidak tersimpan; tidak ada order, pembayaran, penugasan, tracking, komplain, refund.
+- Perubahan:
+  - Migration `2026_11_27_100001_create_joki_orders_tables`: `joki_orders` (snapshot layanan/harga, `game_user_id`, `notes`, `payment_status` terpisah dari `status` pengerjaan, field Xendit, refund, FK restrict ke user/katalog) + `joki_order_events` (timeline/audit: actor, from/to, catatan, lampiran private). `down()` menolak bila ada data.
+  - Migration `2026_11_27_100002_add_joki_role_permissions_and_menu` (aditif): permission `read joki/orders` (penjoki) & `update joki/orders` (kelola), role `Joki` (read joki + read joki/orders), Administrator diberi read/update joki/orders, menu admin "Order Joki" (`joki/orders`) di bawah Master Joki Game. Superuser otomatis via `Gate::before`. Seeder (Permission/Role/Navigation/UserRolePermission) ikut diperbarui untuk instalasi baru — TIDAK dijalankan di fickry.
+  - `App\Models\JokiOrder`: matriks transisi `ALLOWED`, `transition()` (lockForUpdate + event), `markPaid()` idempotent (pembayaran terlambat tetap diproses → queued), `markPaymentClosed()`, `expireStalePayments()`, `autoCompleteStale()`, `cancelByAdmin()` (→ refund_pending), `confirmRefund()` (nominal ≤ dibayar). `isManagedBy/isWorkableBy/isVisibleTo` untuk otorisasi. Activity log `joki`.
+  - Customer `JokiOrderController` (`/joki/service/{id}/order` butuh login+verified+throttle; `/pesanan-joki`, detail+timeline, kembali dari Xendit = cek API dulu, batal (hanya belum bayar), konfirmasi, komplain, unduh bukti private).
+  - Admin `Admin\JokiOrderAdminController` (`/joki/orders`): antrean + filter (termasuk "Belum ditugaskan"), tugaskan/ganti penjoki (tercatat), mulai, progres (+foto opsional), kirim bukti (foto wajib), kerjakan ulang, tutup selesai, batalkan, konfirmasi refund. Penjoki hanya melihat order miliknya.
+  - Webhook `PaymentController`: prefix `JOKI-` → `handleJokiWebhook` (token, invoice ID, nominal, IDR, idempotent). Test lama "JOKI- diabaikan" diperbarui (sekarang `not found` untuk order tak dikenal).
+  - `User::homeRoute()`: staf tanpa `read dashboard` tetapi punya `read joki/orders` → antrean order joki. `hasFinancialRecords()` ikut menghitung order joki.
+  - Command `joki:expire-payments` (tiap menit) & `joki:auto-complete` (tiap jam) di `routes/console.php`.
+  - View: form pesan di `pages/front-joki/joki-detail` (ganti tombol WhatsApp palsu; peringatan jangan kirim password/OTP), `joki-orders/index|show|partials/badges`, `admin/joki-orders/index|show`, link "Pesanan Joki" di menu user storefront. `npm run build` dijalankan.
+- DB: kedua migration dijalankan di `fickry` (users 5 & transactions 3 tidak berubah). Bukti tersimpan di `storage/app/joki-proofs/{order}` (disk local, tidak publik).
+- Test: `tests/Feature/Joki/JokiOrderFlowTest.php` (22 test: snapshot, order independen, invoice tidak dobel, guest/unverified ditolak, webhook paid idempotent, nominal/invoice/token salah ditolak, redirect bukan bukti, expire + pembayaran terlambat, batal hanya sebelum bayar, assign/reassign tercatat, isolasi penjoki, customer ditolak di admin, home penjoki, alur kerja + transisi tidak sah, bukti private, customer lain ditolak, konfirmasi, komplain → kerjakan ulang/tutup, batal admin + refund, auto-selesai 3 hari). **Suite: 124 lulus.** view/route/config cache OK; `schedule:list` memuat kedua command.
+- BELUM: uji E2E owner di Xendit test mode (katalog joki di fickry masih kosong → tambah layanan dulu di admin Master Joki). Belum ada notifikasi email/chat (Phase 4). Laporan Finance belum memuat pendapatan joki (Phase 5). Nomor WhatsApp palsu `628XXXXXXXXXX` masih ada di footer, halaman top-up dan detail akun (di luar scope; butuh nomor dari owner).
+- Server produksi nanti wajib menjalankan scheduler (`php artisan schedule:run` tiap menit) agar expire & auto-selesai berjalan.
+- Rollback: `php artisan migrate:rollback --step=2` (ditolak bila sudah ada order joki → pulihkan dari backup bila perlu) + revert commit.

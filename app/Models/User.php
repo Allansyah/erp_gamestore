@@ -70,17 +70,23 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->roles()->where('name', '!=', 'Customer')->exists();
     }
 
-    // AUTH-01: tujuan setelah login/verifikasi — staf ke dashboard, customer ke storefront
+    // AUTH-01: tujuan setelah login/verifikasi — staf ke dashboard, customer ke storefront.
+    // Penjoki (tanpa akses dashboard) ke antrean order joki (Phase 3).
     public function homeRoute(): string
     {
-        return $this->isStaff() ? 'dashboard' : 'beranda';
+        if (! $this->isStaff()) {
+            return 'beranda';
+        }
+
+        return ! $this->can('read dashboard') && $this->can('read joki/orders') ? 'admin.joki-orders.index' : 'dashboard';
     }
 
     // SEC-06: user dengan riwayat transaksi tidak boleh dihapus (FK restrict)
     public function hasFinancialRecords(): bool
     {
         return Transaction::where('user_id', $this->id)->exists()
-            || DitusiTransaction::where('user_id', $this->id)->exists();
+            || DitusiTransaction::where('user_id', $this->id)->exists()
+            || JokiOrder::where('user_id', $this->id)->exists();
     }
 
     /**

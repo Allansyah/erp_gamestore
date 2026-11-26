@@ -176,6 +176,10 @@ class PermissionSeeder extends Seeder
             'update joki/master-joki',
             'delete joki/master-joki',
 
+            // Order joki (Phase 3): read = penjoki (order yang ditugaskan), update = kelola semua order
+            'read joki/orders',
+            'update joki/orders',
+
 
 
             // Master / Product

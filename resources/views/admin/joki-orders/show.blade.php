@@ -1,0 +1,154 @@
+@extends('layouts.main')
+
+@section('content')
+    @php
+        $manage = $order->isManagedBy(auth()->user());
+    @endphp
+
+    <a href="{{ route('admin.joki-orders.index') }}" class="btn btn-sm btn-light mb-5">&larr; Semua order</a>
+
+    @if (session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+    @if (session('error') || $errors->any())
+        <div class="alert alert-danger">{{ session('error') ?? $errors->first() }}</div>
+    @endif
+
+    <div class="row g-5">
+        <div class="col-lg-5">
+            <div class="card mb-5">
+                <div class="card-body">
+                    <h3 class="mb-1">{{ $order->service_snapshot['judul'] ?? '-' }}</h3>
+                    <div class="text-muted mb-4">{{ $order->service_snapshot['game'] ?? '' }}</div>
+                    <table class="table table-sm mb-0">
+                        <tr><th>No. Order</th><td class="font-monospace">{{ $order->order_number }}</td></tr>
+                        <tr><th>Status</th><td><span class="badge badge-light-primary">{{ $order->statusLabel() }}</span></td></tr>
+                        <tr><th>Pembayaran</th><td>{{ $order->paymentLabel() }} {{ $order->payment_method ? '· ' . $order->payment_method : '' }}</td></tr>
+                        <tr><th>Total</th><td>Rp {{ number_format($order->amount, 0, ',', '.') }}</td></tr>
+                        <tr><th>Pembeli</th><td>{{ $order->user?->name }}</td></tr>
+                        <tr><th>ID Game/Username</th><td>{{ $order->game_user_id }}</td></tr>
+                        <tr><th>Catatan</th><td>{{ $order->notes ?: '-' }}</td></tr>
+                        <tr><th>Estimasi</th><td>{{ $order->service_snapshot['estimasi_waktu'] ?? '-' }}</td></tr>
+                        <tr><th>Penjoki</th><td>{{ $order->assignee?->name ?? 'Belum ditugaskan' }}</td></tr>
+                        @if ($order->dispute_reason)
+                            <tr><th>Komplain</th><td class="text-warning">{{ $order->dispute_reason }}</td></tr>
+                        @endif
+                        @if ($order->cancel_reason)
+                            <tr><th>Alasan batal</th><td>{{ $order->cancel_reason }}</td></tr>
+                        @endif
+                        @if ($order->refund_reference)
+                            <tr><th>Refund</th><td>Rp {{ number_format($order->refund_amount, 0, ',', '.') }} (ref: {{ $order->refund_reference }})</td></tr>
+                        @endif
+                    </table>
+                </div>
+            </div>
+
+            {{-- Aksi penjoki --}}
+            @if ($order->status === 'assigned')
+                <form method="POST" action="{{ route('admin.joki-orders.start', $order) }}" class="card card-body mb-5">
+                    @csrf
+                    <button class="btn btn-primary">Mulai Kerjakan</button>
+                </form>
+            @endif
+
+            @if ($order->status === 'in_progress')
+                <form method="POST" action="{{ route('admin.joki-orders.progress', $order) }}" enctype="multipart/form-data" class="card card-body mb-5">
+                    @csrf
+                    <h5>Catat Progres</h5>
+                    <textarea name="note" class="form-control mb-3" rows="2" required maxlength="1000" placeholder="Mis. rank sudah naik ke Epic III"></textarea>
+                    <input type="file" name="attachment" accept="image/jpeg,image/png,image/webp" class="form-control mb-3">
+                    <button class="btn btn-light-primary">Simpan Progres</button>
+                </form>
+
+                <form method="POST" action="{{ route('admin.joki-orders.submit', $order) }}" enctype="multipart/form-data" class="card card-body mb-5">
+                    @csrf
+                    <h5>Kirim Bukti Selesai</h5>
+                    <textarea name="note" class="form-control mb-3" rows="2" required maxlength="1000" placeholder="Ringkasan hasil pengerjaan"></textarea>
+                    <input type="file" name="attachment" accept="image/jpeg,image/png,image/webp" class="form-control mb-1" required>
+                    <div class="form-text mb-3">Wajib screenshot (JPG/PNG/WEBP, maks. 5 MB). Bukti hanya bisa dilihat pembeli, penjoki dan admin.</div>
+                    <button class="btn btn-success">Kirim ke Pembeli</button>
+                </form>
+            @endif
+
+            {{-- Aksi admin --}}
+            @if ($manage)
+                @if (in_array($order->status, ['queued', 'assigned', 'in_progress', 'disputed'], true))
+                    <form method="POST" action="{{ route('admin.joki-orders.assign', $order) }}" class="card card-body mb-5">
+                        @csrf
+                        <h5>{{ $order->assignee ? 'Ganti Penjoki' : 'Tugaskan Penjoki' }}</h5>
+                        <select name="assigned_user_id" class="form-select mb-3" required>
+                            <option value="">Pilih...</option>
+                            @foreach ($workers as $worker)
+                                <option value="{{ $worker->id }}" @selected($order->assigned_user_id === $worker->id)>{{ $worker->name }} ({{ $worker->email }})</option>
+                            @endforeach
+                        </select>
+                        <button class="btn btn-primary">Simpan</button>
+                    </form>
+                @endif
+
+                @if (in_array($order->status, ['awaiting_confirmation', 'disputed'], true))
+                    <form method="POST" action="{{ route('admin.joki-orders.rework', $order) }}" class="card card-body mb-5">
+                        @csrf
+                        <h5>Kerjakan Ulang</h5>
+                        <textarea name="note" class="form-control mb-3" rows="2" required maxlength="1000" placeholder="Apa yang perlu diperbaiki"></textarea>
+                        <button class="btn btn-light-warning">Kembalikan ke Pengerjaan</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.joki-orders.complete', $order) }}" class="card card-body mb-5">
+                        @csrf
+                        <h5>Tutup sebagai Selesai</h5>
+                        <textarea name="note" class="form-control mb-3" rows="2" required maxlength="1000" placeholder="Alasan (mis. komplain sudah ditinjau, hasil sesuai)"></textarea>
+                        <button class="btn btn-light-success">Tandai Selesai</button>
+                    </form>
+                @endif
+
+                @if (! in_array($order->status, ['waiting_payment', 'completed', 'cancelled'], true))
+                    <form method="POST" action="{{ route('admin.joki-orders.cancel', $order) }}" class="card card-body mb-5"
+                        onsubmit="return confirm('Batalkan order ini? Pembeli harus direfund manual.')">
+                        @csrf
+                        <h5 class="text-danger">Batalkan Order</h5>
+                        <textarea name="reason" class="form-control mb-3" rows="2" required maxlength="1000" placeholder="Alasan pembatalan (terlihat oleh pembeli)"></textarea>
+                        <button class="btn btn-light-danger">Batalkan &amp; Refund</button>
+                    </form>
+                @endif
+
+                @if ($order->payment_status === 'refund_pending')
+                    <form method="POST" action="{{ route('admin.joki-orders.refund', $order) }}" class="card card-body mb-5">
+                        @csrf
+                        <h5>Konfirmasi Refund</h5>
+                        <div class="form-text mb-3">Transfer dana ke pembeli secara manual (di luar sistem), lalu catat di sini.</div>
+                        <input type="number" name="refund_amount" class="form-control mb-3" min="1" max="{{ $order->paid_amount ?? $order->amount }}"
+                            value="{{ $order->paid_amount ?? $order->amount }}" required>
+                        <input type="text" name="refund_reference" class="form-control mb-3" required maxlength="255" placeholder="No. referensi transfer">
+                        <button class="btn btn-primary">Simpan Refund</button>
+                    </form>
+                @endif
+            @endif
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <h4 class="mb-5">Timeline</h4>
+                    @foreach ($order->events as $event)
+                        <div class="border-start border-3 border-primary ps-4 mb-5">
+                            <div class="d-flex justify-content-between flex-wrap">
+                                <strong>
+                                    {{ $event->to_status ? (\App\Models\JokiOrder::STATUS_LABELS[$event->to_status] ?? $event->to_status) : ucfirst($event->type) }}
+                                    @if ($event->type === 'assign') <span class="badge badge-light-info">penugasan</span> @endif
+                                    @if ($event->type === 'progress') <span class="badge badge-light">progres</span> @endif
+                                </strong>
+                                <span class="text-muted">{{ $event->created_at?->format('d M Y H:i') }} · {{ $event->user?->name ?? 'Sistem' }}</span>
+                            </div>
+                            @if ($event->note)
+                                <div class="mt-1">{{ $event->note }}</div>
+                            @endif
+                            @if ($event->attachment_path)
+                                <a href="{{ route('joki-orders.attachment', [$order, $event]) }}" target="_blank" rel="noopener">Lihat bukti</a>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection

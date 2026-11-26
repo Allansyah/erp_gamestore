@@ -195,6 +195,15 @@ class NavigationSeeder extends Seeder
                 'sort' => 1,
                 'permission' => 'read joki/master-joki'
             ],
+            [
+                'name' => 'Order Joki',
+                'url' => 'joki/orders',
+                'icon' => 'fas fa-tasks',
+                'menu_heading' => 'Order Joki',
+                'parent' => 'Master Joki Game',
+                'sort' => 2,
+                'permission' => 'read joki/orders'
+            ],
             // master game
             // [
             //     'name' => 'Master Game',

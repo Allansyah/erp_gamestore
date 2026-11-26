@@ -78,35 +78,61 @@
                         </div>
 
                         {{-- Form Pemesanan --}}
-                        <div class="mt-6 p-4 bg-slate-900/50 rounded-xl">
+                        {{-- Phase 3 / JOK-01/02: order tersimpan di sistem lalu dibayar via Xendit --}}
+                        <form method="POST" action="{{ route('joki-orders.store', $service->id) }}" class="mt-6 p-4 bg-slate-900/50 rounded-xl">
+                            @csrf
                             <h4 class="font-bold text-white mb-3">Informasi Pemesanan</h4>
+
+                            @if (session('error'))
+                                <div class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ session('error') }}</div>
+                            @endif
 
                             <div class="space-y-3 mb-4">
                                 <div>
-                                    <label class="text-sm text-slate-400">ID Game/Username</label>
-                                    <input type="text" id="gameId"
+                                    <label for="game_user_id" class="text-sm text-slate-400">ID Game/Username</label>
+                                    <input type="text" id="game_user_id" name="game_user_id" value="{{ old('game_user_id') }}" required maxlength="100"
                                         class="w-full mt-1 px-4 py-2 bg-slate-800 border border-white/10 rounded-lg text-white"
                                         placeholder="Masukkan ID Game atau Username">
+                                    @error('game_user_id')
+                                        <p class="mt-1 text-red-400 text-sm">{{ $message }}</p>
+                                    @enderror
                                 </div>
 
                                 <div>
-                                    <label class="text-sm text-slate-400">Catatan (Opsional)</label>
-                                    <textarea id="notes" rows="3"
+                                    <label for="notes" class="text-sm text-slate-400">Catatan (Opsional)</label>
+                                    <textarea id="notes" name="notes" rows="3" maxlength="1000"
                                         class="w-full mt-1 px-4 py-2 bg-slate-800 border border-white/10 rounded-lg text-white"
-                                        placeholder="Catatan tambahan untuk pemesanan..."></textarea>
+                                        placeholder="Target rank, jadwal, dll.">{{ old('notes') }}</textarea>
+                                    @error('notes')
+                                        <p class="mt-1 text-red-400 text-sm">{{ $message }}</p>
+                                    @enderror
                                 </div>
+
+                                <p class="text-xs text-amber-300/90">Jangan pernah menuliskan password, OTP, atau kode verifikasi akun game di sini.</p>
                             </div>
 
-                            <a href="https://wa.me/628XXXXXXXXXX?text={{ urlencode('Halo min, saya ingin pesan joki ' . $service->judul . ' untuk game ' . $service->game->name . ' dengan harga Rp ' . number_format($service->harga, 0, ',', '.')) }}"
-                                class="flex items-center justify-center gap-4 w-full py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-center font-black text-lg transition-all group">
-                                Pesan Via WhatsApp
-                                <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none"
-                                    stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
-                                        d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-                                </svg>
-                            </a>
-                        </div>
+                            @if ($service->status !== 'ready')
+                                <button type="button" disabled
+                                    class="w-full py-4 bg-slate-700 rounded-xl font-black text-lg text-slate-400 cursor-not-allowed">
+                                    Layanan Sedang Tidak Tersedia
+                                </button>
+                            @elseif (auth()->check())
+                                <button type="submit"
+                                    class="flex items-center justify-center gap-4 w-full py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-center font-black text-lg transition-all group text-white">
+                                    Pesan &amp; Bayar
+                                    <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none"
+                                        stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                            d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                                    </svg>
+                                </button>
+                            @else
+                                <a href="{{ route('login') }}"
+                                    class="flex items-center justify-center w-full py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-black text-lg transition-all text-white">
+                                    Login untuk Memesan
+                                </a>
+                            @endif
+                        </form>
                     </div>
                 </div>
             </div>

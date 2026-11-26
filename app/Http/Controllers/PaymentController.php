@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\AkunGame;
+use App\Models\JokiOrder;
 use App\Models\Transaction;
 use Carbon\Carbon;
 use Xendit\Configuration;
@@ -236,7 +237,10 @@ class PaymentController extends Controller
         $externalId = (string) ($payload['external_id'] ?? '');
 
         // Dispatcher per lini bisnis berdasarkan prefix external_id (1.11).
-        // INV- = jual akun. Prefix lain (mis. JOKI- di Phase 3) belum ditangani → diabaikan.
+        // INV- = jual akun, JOKI- = jasa joki (Phase 3). Prefix lain diabaikan.
+        if (str_starts_with($externalId, 'JOKI-')) {
+            return $this->handleJokiWebhook($payload, $status, $externalId);
+        }
         if (! str_starts_with($externalId, 'INV-')) {
             return response()->json(['status' => 'ignored']);
         }
@@ -343,6 +347,55 @@ class PaymentController extends Controller
             ->paginate(10);
 
         return view('payment.history', compact('transactions'));
+    }
+
+    // JOK-02: webhook order joki — aturan verifikasi sama dengan jual akun (invoice ID, nominal, IDR)
+    private function handleJokiWebhook(array $payload, string $status, string $externalId)
+    {
+        $order = JokiOrder::where('order_number', $externalId)->first();
+
+        if (! $order) {
+            \Log::warning('Webhook: order joki tidak ditemukan', ['external_id' => $externalId]);
+            return response()->json(['status' => 'not found']);
+        }
+
+        if ($order->xendit_invoice_id && ($payload['id'] ?? null) !== $order->xendit_invoice_id) {
+            \Log::warning('Webhook ditolak: invoice ID joki tidak cocok', ['external_id' => $externalId]);
+            return response()->json(['status' => 'invoice mismatch'], 422);
+        }
+
+        if (in_array($status, ['PAID', 'SETTLED'], true)) {
+            $amount = (int) round((float) ($payload['amount'] ?? -1));
+            $paidAmount = isset($payload['paid_amount']) ? (int) round((float) $payload['paid_amount']) : $amount;
+            $currency = strtoupper((string) ($payload['currency'] ?? 'IDR'));
+
+            if ($amount !== $order->amount || $paidAmount < $order->amount || $currency !== 'IDR') {
+                \Log::warning('Webhook ditolak: nominal/mata uang joki tidak cocok', [
+                    'external_id' => $externalId, 'expected' => $order->amount, 'amount' => $amount,
+                    'paid_amount' => $paidAmount, 'currency' => $currency,
+                ]);
+                return response()->json(['status' => 'amount mismatch'], 422);
+            }
+
+            $outcome = $order->markPaid([
+                'paid_amount' => $paidAmount,
+                'currency' => $currency,
+                'payment_method' => $payload['payment_channel'] ?? $payload['payment_method'] ?? null,
+                'paid_at' => isset($payload['paid_at']) ? Carbon::parse($payload['paid_at']) : null,
+                'payment_details' => array_intersect_key($payload, array_flip([
+                    'id', 'external_id', 'status', 'amount', 'paid_amount', 'currency',
+                    'payment_method', 'payment_channel', 'bank_code', 'paid_at',
+                ])),
+            ]);
+
+            return response()->json(['status' => $outcome]);
+        }
+
+        if ($status === 'EXPIRED') {
+            $order->markPaymentClosed('expired');
+        }
+
+        return response()->json(['status' => 'success']);
     }
 
     // Transaksi pending aktif milik user untuk suatu akun

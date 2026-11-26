@@ -21,6 +21,9 @@ class RoleSeeder extends Seeder
         $sales     = Role::firstOrCreate(['name' => 'Sales', 'guard_name' => 'web']);
         // Role default pelanggan (tanpa permission admin) — Phase 0
         Role::firstOrCreate(['name' => 'Customer', 'guard_name' => 'web']);
+        // Penjoki (Phase 3): hanya order joki yang ditugaskan kepadanya
+        Role::firstOrCreate(['name' => 'Joki', 'guard_name' => 'web'])
+            ->syncPermissions(Permission::whereIn('name', ['read joki', 'read joki/orders'])->pluck('name')->toArray());
 
 
         /**

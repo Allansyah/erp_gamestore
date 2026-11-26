@@ -1,0 +1,96 @@
+@extends('layouts.mainfront')
+@section('title', 'Pesanan ' . $order->order_number)
+
+@section('content')
+    <section class="min-h-screen pt-32 pb-20 px-4">
+        <div class="max-w-4xl mx-auto">
+            <a href="{{ route('joki-orders.index') }}" class="text-sm text-indigo-400 hover:underline">&larr; Semua pesanan joki</a>
+
+            <div class="mt-4 mb-6 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs text-slate-400 font-mono">{{ $order->order_number }}</p>
+                    <h1 class="text-3xl font-black text-white">{{ $order->service_snapshot['judul'] ?? '-' }}</h1>
+                    <p class="text-slate-400">{{ $order->service_snapshot['game'] ?? '' }}</p>
+                </div>
+                @include('joki-orders.partials.badges', ['order' => $order])
+            </div>
+
+            @if (session('success'))
+                <div class="mb-6 p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('success') }}</div>
+            @endif
+            @if (session('error') || $errors->any())
+                <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ session('error') ?? $errors->first() }}</div>
+            @endif
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div class="p-5 rounded-xl bg-slate-800/50 border border-white/10 space-y-2 text-sm">
+                    <p class="text-slate-400">Total: <span class="text-white font-bold">Rp {{ number_format($order->amount, 0, ',', '.') }}</span></p>
+                    <p class="text-slate-400">ID Game/Username: <span class="text-white font-bold">{{ $order->game_user_id }}</span></p>
+                    @if ($order->service_snapshot['estimasi_waktu'] ?? null)
+                        <p class="text-slate-400">Estimasi: <span class="text-white">{{ $order->service_snapshot['estimasi_waktu'] }}</span> <span class="text-xs">(perkiraan, bukan jaminan)</span></p>
+                    @endif
+                    <p class="text-slate-400">Penjoki: <span class="text-white">{{ $order->assignee?->name ?? 'Belum ditugaskan' }}</span></p>
+                    @if ($order->notes)
+                        <p class="text-slate-400">Catatan: <span class="text-white">{{ $order->notes }}</span></p>
+                    @endif
+                </div>
+
+                <div class="p-5 rounded-xl bg-slate-800/50 border border-white/10 space-y-3 text-sm">
+                    @if ($order->payment_status === 'pending')
+                        <p class="text-slate-300">Selesaikan pembayaran sebelum {{ $order->expired_at?->format('d M Y H:i') }}.</p>
+                        @if ($order->payment_link)
+                            <a href="{{ $order->payment_link }}" class="block text-center py-3 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-black text-white">Bayar Sekarang</a>
+                        @endif
+                        <form method="POST" action="{{ route('joki-orders.cancel', $order) }}" onsubmit="return confirm('Batalkan pesanan ini?')">
+                            @csrf
+                            <button type="submit" class="w-full py-2 text-red-300 hover:underline font-bold">Batalkan Pesanan</button>
+                        </form>
+                    @elseif ($order->status === 'awaiting_confirmation')
+                        <p class="text-slate-300">Penjoki sudah mengirim bukti selesai. Periksa hasilnya, lalu konfirmasi atau ajukan komplain.
+                            Tanpa respons, pesanan otomatis selesai {{ \App\Models\JokiOrder::AUTO_COMPLETE_DAYS }} hari setelah bukti dikirim
+                            ({{ $order->awaiting_confirmation_at?->addDays(\App\Models\JokiOrder::AUTO_COMPLETE_DAYS)->format('d M Y H:i') }}).</p>
+                        <form method="POST" action="{{ route('joki-orders.confirm', $order) }}">
+                            @csrf
+                            <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-black text-white">Konfirmasi Selesai</button>
+                        </form>
+                        <form method="POST" action="{{ route('joki-orders.complain', $order) }}" class="space-y-2">
+                            @csrf
+                            <textarea name="reason" rows="3" required minlength="10" maxlength="1000"
+                                class="w-full px-3 py-2 bg-slate-900 border border-white/10 rounded-lg text-white"
+                                placeholder="Jelaskan masalahnya (minimal 10 karakter)">{{ old('reason') }}</textarea>
+                            <button type="submit" class="w-full py-2 border border-amber-500/50 text-amber-300 rounded-lg font-bold hover:bg-amber-500/10">Ajukan Komplain</button>
+                        </form>
+                    @elseif ($order->status === 'disputed')
+                        <p class="text-amber-300">Komplain sedang ditinjau admin.</p>
+                    @elseif (in_array($order->payment_status, ['refund_pending', 'refunded'], true))
+                        <p class="text-slate-300">Pesanan dibatalkan admin. Status refund: <span class="font-bold text-white">{{ $order->paymentLabel() }}</span>.</p>
+                    @else
+                        <p class="text-slate-300">Status: <span class="font-bold text-white">{{ $order->statusLabel() }}</span>.
+                            Pembatalan setelah pembayaran hanya bisa dilakukan oleh admin.</p>
+                    @endif
+                </div>
+            </div>
+
+            <h2 class="text-xl font-black text-white mb-4">Riwayat Pesanan</h2>
+            <ol class="space-y-3">
+                @foreach ($order->events as $event)
+                    <li class="p-4 rounded-xl bg-slate-800/50 border border-white/10 text-sm">
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <span class="font-bold text-white">
+                                {{ $event->to_status ? (\App\Models\JokiOrder::STATUS_LABELS[$event->to_status] ?? $event->to_status) : ucfirst($event->type) }}
+                            </span>
+                            <span class="text-slate-400">{{ $event->created_at?->format('d M Y H:i') }}</span>
+                        </div>
+                        @if ($event->note)
+                            <p class="text-slate-300 mt-1">{{ $event->note }}</p>
+                        @endif
+                        @if ($event->attachment_path)
+                            <a href="{{ route('joki-orders.attachment', [$order, $event]) }}" target="_blank" rel="noopener"
+                                class="inline-block mt-2 text-indigo-400 font-bold hover:underline">Lihat bukti</a>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        </div>
+    </section>
+@endsection

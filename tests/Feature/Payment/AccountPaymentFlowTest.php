@@ -132,7 +132,8 @@ class AccountPaymentFlowTest extends TestCase
     public function test_unknown_prefix_is_ignored(): void
     {
         $this->webhook(['external_id' => 'TOPUP-123'])->assertOk()->assertJson(['status' => 'ignored']);
-        $this->webhook(['external_id' => 'JOKI-123'])->assertOk()->assertJson(['status' => 'ignored']);
+        // Phase 3: JOKI- ditangani dispatcher joki; order tak dikenal tidak mengubah apa pun
+        $this->webhook(['external_id' => 'JOKI-123'])->assertOk()->assertJson(['status' => 'not found']);
     }
 
     public function test_paying_voids_other_pending_invoices_for_same_account(): void

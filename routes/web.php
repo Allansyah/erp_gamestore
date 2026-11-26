@@ -10,6 +10,8 @@ use App\Http\Controllers\DriverController;
 use App\Http\Controllers\FrontAccountController;
 use App\Http\Controllers\FrontBerandaController;
 use App\Http\Controllers\JokiController;
+use App\Http\Controllers\JokiOrderController;
+use App\Http\Controllers\Admin\JokiOrderAdminController;
 use App\Http\Controllers\KategoriAkunController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\KategoriGameController;
@@ -111,6 +113,20 @@ Route::middleware(['auth', 'staff'])->group(
         Route::resource('/joki/master-joki', ListJokiController::class);
         Route::delete('joki/master-joki/{id}/image', [ListJokiController::class, 'deleteImage'])->name('joki.delete-image');
 
+        // ORDER JOKI (Phase 3) — admin: semua order; penjoki: hanya yang ditugaskan (dicek di controller)
+        Route::prefix('joki/orders')->name('admin.joki-orders.')->controller(JokiOrderAdminController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{order}', 'show')->name('show');
+            Route::post('/{order}/assign', 'assign')->name('assign');
+            Route::post('/{order}/start', 'start')->name('start');
+            Route::post('/{order}/progress', 'progress')->name('progress');
+            Route::post('/{order}/submit', 'submit')->name('submit');
+            Route::post('/{order}/rework', 'rework')->name('rework');
+            Route::post('/{order}/complete', 'complete')->name('complete');
+            Route::post('/{order}/cancel', 'cancel')->name('cancel');
+            Route::post('/{order}/refund', 'refund')->name('refund');
+        });
+
         Route::get('/produk/list', [ProdukController::class, 'listProduk'])->name('produk.list');
 
         // FINANCE ROUTES
@@ -162,6 +178,19 @@ Route::middleware(['auth'])->group(function () {
     Route::get('payment/failed/{transaction}', [PaymentController::class, 'failed'])->name('payment.failed');
     Route::get('payment/history', [PaymentController::class, 'history'])->name('payment.history');
     Route::post('payment/cancel/{transaction}', [PaymentController::class, 'cancel'])->name('payment.cancel');
+
+    // PESANAN JOKI customer (Phase 3). Kepemilikan dicek di controller.
+    Route::post('joki/service/{service}/order', [JokiOrderController::class, 'store'])
+        ->middleware(['verified', 'throttle:10,1'])->name('joki-orders.store');
+    Route::prefix('pesanan-joki')->name('joki-orders.')->controller(JokiOrderController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{order}', 'show')->name('show');
+        Route::get('/{order}/pembayaran', 'paymentReturn')->name('return');
+        Route::post('/{order}/batal', 'cancel')->name('cancel');
+        Route::post('/{order}/konfirmasi', 'confirm')->name('confirm');
+        Route::post('/{order}/komplain', 'complain')->name('complain');
+        Route::get('/{order}/bukti/{event}', 'attachment')->name('attachment');
+    });
 
     // USER TOPUP PAYMENT ROUTES — diblokir selama TOPUP_ENABLED=false (riwayat tetap bisa dilihat)
     Route::post('/topup/order', [TopUpController::class, 'createOrder'])->middleware('topup.enabled')->name('topup.order');
