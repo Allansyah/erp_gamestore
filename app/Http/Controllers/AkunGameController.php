@@ -168,6 +168,15 @@ class AkunGameController extends Controller
         Gate::authorize('delete jual/my-account');
 
         $akun = AkunGame::findOrFail($id);
+
+        // SEC-06: akun yang pernah ditransaksikan tidak boleh dihapus permanen
+        if ($akun->transactions()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun memiliki riwayat transaksi dan tidak bisa dihapus. Nonaktifkan saja.',
+            ], 422);
+        }
+
         $akun->characters()->sync([]);
 
         // Hapus gambar jika ada

@@ -135,3 +135,11 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - DB: siklus up→down→up diuji di `mandor_test` dengan baris plaintext lama (OK). `fickry`: backup `../backups/fickry_before_encrypt_20261126_215916.sql`, migrate → 27/27 akun terdekripsi OK, 0 plaintext tersisa.
 - Test: `tests/Feature/Account/CredentialProtectionTest.php` (terenkripsi di DB, tidak ada di JSON, akses admin tercatat tanpa rahasia); fixture `AccountPaymentFlowTest` memakai ciphertext. Suite 56 lulus / 6 gagal (baseline Phase 2).
 - Rollback: `php artisan migrate:rollback --step=1` (mendekripsi kembali) atau restore backup di atas.
+
+## [2026-11-26] Phase 1 — 1.8 SEC-06 Retensi data keuangan — selesai
+- Masalah: FK `transactions.user_id/akun_game_id` & `ditusi_transactions.user_id` = CASCADE → hapus user/akun/game ikut menghapus riwayat transaksi.
+- Perubahan: migration `2026_11_26_000003_restrict_delete_on_financial_records` (CASCADE → RESTRICT). Pesan jelas (bukan error 500): `UserController::destroy` & `ProfileController::destroy` (user dengan transaksi → ditolak; disarankan nonaktifkan), `AkunGameController::destroy` (akun pernah ditransaksikan → 422), `KategoriGameController::destroy` (game yang akunnya pernah ditransaksikan → 422). Helper `User::hasFinancialRecords()`.
+- DB: siklus down/up diuji di `mandor_test` (CASCADE ↔ RESTRICT OK). `fickry`: backup `../backups/fickry_before_fk_*`, migrate OK, 3 FK = RESTRICT.
+- Test: `tests/Feature/Security/FinancialRecordRetentionTest.php` (5 test). Suite 61 lulus / 6 gagal (baseline Phase 2).
+- Catatan: kebijakan arsip/pseudonimisasi akun pelanggan (PRD SEC-06) belum dibuat — keputusan owner, bukan Phase 1.
+- Rollback: `php artisan migrate:rollback --step=1` + revert commit.

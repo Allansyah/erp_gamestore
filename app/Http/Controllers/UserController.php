@@ -149,6 +149,13 @@ class UserController extends Controller
             ]);
         }
 
+        if ($user->hasFinancialRecords()) {
+            return response()->json([
+                'success' => false,
+                'msgServer' => 'User memiliki riwayat transaksi dan tidak bisa dihapus. Nonaktifkan statusnya.',
+            ], 422);
+        }
+
         $user->delete();
 
         return response()->json([

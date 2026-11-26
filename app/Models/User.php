@@ -34,6 +34,13 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    // SEC-06: user dengan riwayat transaksi tidak boleh dihapus (FK restrict)
+    public function hasFinancialRecords(): bool
+    {
+        return Transaction::where('user_id', $this->id)->exists()
+            || DitusiTransaction::where('user_id', $this->id)->exists();
+    }
+
     /**
      * Get the attributes that should be cast.
      *

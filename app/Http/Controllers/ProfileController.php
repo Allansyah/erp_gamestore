@@ -49,6 +49,13 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // SEC-06: riwayat transaksi harus tetap ada
+        if ($user->hasFinancialRecords()) {
+            return back()->withErrors([
+                'password' => 'Akun yang memiliki riwayat transaksi tidak bisa dihapus. Hubungi admin.',
+            ], 'userDeletion');
+        }
+
         Auth::logout();
 
         $user->delete();

@@ -77,6 +77,14 @@ class KategoriGameController extends Controller
 
         $kategori = KategoriGame::find($id);
 
+        // SEC-06: game yang akunnya pernah ditransaksikan tidak boleh dihapus (akun ikut terhapus via FK)
+        if ($kategori && \App\Models\Transaction::whereIn('akun_game_id', \App\Models\AkunGame::withTrashed()->where('game_id', $kategori->id)->select('id'))->exists()) {
+            return response()->json([
+                'success' => false,
+                'msgServer' => 'Game memiliki akun dengan riwayat transaksi dan tidak bisa dihapus. Nonaktifkan saja.',
+            ], 422);
+        }
+
         if ($kategori) {
             // Hapus file gambar dari storage saat data dihapus
             if ($kategori->image) {

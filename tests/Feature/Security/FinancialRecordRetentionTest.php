@@ -1,0 +1,77 @@
+<?php
+
+namespace Tests\Feature\Security;
+
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/**
+ * Phase 1 — SEC-06: riwayat transaksi tidak ikut hilang saat user/akun/game dihapus.
+ */
+class FinancialRecordRetentionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $buyer;
+    private User $owner;
+    private int $gameId;
+    private int $akunId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::create(['name' => 'Superuser', 'guard_name' => 'web']);
+        $this->owner = User::factory()->create();
+        $this->owner->assignRole('Superuser');
+        $this->buyer = User::factory()->create();
+
+        $this->gameId = DB::table('kategori_game')->insertGetId(['name' => 'Game', 'code' => 'G1', 'created_at' => now(), 'updated_at' => now()]);
+        $this->akunId = DB::table('akun_game')->insertGetId(['game_id' => $this->gameId, 'judul' => 'A', 'status' => 'sold', 'created_at' => now(), 'updated_at' => now()]);
+        Transaction::create([
+            'akun_game_id' => $this->akunId, 'user_id' => $this->buyer->id, 'transaction_id' => 'INV-1',
+            'amount' => 1000, 'status' => 'paid', 'paid_at' => now(),
+        ]);
+    }
+
+    public function test_database_restricts_deleting_user_with_transactions(): void
+    {
+        $this->expectException(QueryException::class);
+        DB::table('users')->where('id', $this->buyer->id)->delete();
+    }
+
+    public function test_admin_cannot_delete_user_with_transactions(): void
+    {
+        $this->actingAs($this->owner)->deleteJson("/konfigurasi/user/{$this->buyer->id}")->assertStatus(422);
+        $this->assertNotNull($this->buyer->fresh());
+    }
+
+    public function test_customer_cannot_self_delete_with_transactions(): void
+    {
+        $this->actingAs($this->buyer)->delete('/profile', ['password' => 'password'])
+            ->assertSessionHasErrorsIn('userDeletion', 'password');
+        $this->assertNotNull($this->buyer->fresh());
+        $this->assertAuthenticated();
+    }
+
+    public function test_sold_account_and_its_game_cannot_be_deleted(): void
+    {
+        $this->actingAs($this->owner)->deleteJson("/jual/my-account/{$this->akunId}")->assertStatus(422);
+        $this->actingAs($this->owner)->deleteJson("/game/kategori-game/{$this->gameId}")->assertStatus(422);
+
+        $this->assertSame(1, Transaction::count());
+        $this->assertTrue(DB::table('akun_game')->where('id', $this->akunId)->exists());
+    }
+
+    public function test_user_without_transactions_can_still_be_deleted(): void
+    {
+        $other = User::factory()->create();
+
+        $this->actingAs($this->owner)->deleteJson("/konfigurasi/user/{$other->id}")->assertOk();
+        $this->assertNull($other->fresh());
+    }
+}
