@@ -198,3 +198,12 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Perubahan: sisipan dihapus dari blok lama (blok aktif tetap). PERINGATAN untuk AI berikutnya: jangan menyisipkan komentar Blade `{{-- --}}` di dalam blok yang sudah dikomentari.
 - Test: `test_login_page_renders_single_form_without_broken_comment`; suite lulus semua.
 - Catatan tunnel: ngrok gratis menyajikan halaman peringatan HTML sebagai pengganti aset (CSS/JS) untuk browser tanpa cookie persetujuan → CSS kadang hilang di HP. Bukan bug aplikasi (tidak terjadi di hosting). Alternatif tanpa interstitial: `cloudflared tunnel --url http://localhost:8000`. Jangan jalankan `npm run dev` saat uji via tunnel (file `public/hot` membuat CSS diambil dari 127.0.0.1:5173).
+
+## [2026-11-27] Phase 2 — konfigurasi Google OAuth & Brevo (sebagian)
+- Owner memberikan Google OAuth client ID/secret dan SMTP key Brevo. Semua disimpan HANYA di `.env` (tidak di git, backup `../backups/.env.before_google_brevo`). Authorized redirect URI yang didaftarkan owner di Google: URL ngrok dan `http://127.0.0.1:8000` (`/auth/google/callback`).
+- Bug diperbaiki: `config/services.php` membaca `GOOGLE_REDIRECT_URI=` kosong sebagai string kosong, sehingga redirect_uri kosong. Sekarang `env('GOOGLE_REDIRECT_URI') ?: <APP_URL>/auth/google/callback`.
+- Redirect URI mengikuti `APP_URL`: login Google hanya bekerja bila situs dibuka di alamat yang sama dengan `APP_URL` (cookie state/sesi per domain). Uji lokal: set `APP_URL=http://127.0.0.1:8000` + `config:clear`.
+- Brevo: `MAIL_PASSWORD` sudah diisi, tetapi `MAIL_MAILER` masih `log`. Masih dibutuhkan dari owner: login SMTP Brevo (`MAIL_USERNAME`, format `xxxx@smtp-brevo.com`) dan sender terverifikasi (`MAIL_FROM_ADDRESS`). Setelah itu set `MAIL_MAILER=smtp`, `MAIL_HOST=smtp-relay.brevo.com`, `MAIL_PORT=587`, `MAIL_ENCRYPTION=tls`.
+- Test: suite 95 lulus; `config:cache` OK; GET `/auth/google/redirect` → 302 ke accounts.google.com dengan redirect_uri ngrok. Login Google sungguhan belum diuji (butuh owner di browser).
+- Risiko: secret Google dan SMTP key pernah ditempel di chat. Sebaiknya di-rotate sebelum produksi.
+- Rollback: kembalikan `.env` dari backup dan revert commit.
