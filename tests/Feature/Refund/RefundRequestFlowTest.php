@@ -198,6 +198,27 @@ class RefundRequestFlowTest extends TestCase
         $this->assertSame(0, RefundRequest::count());
     }
 
+    // Keputusan owner: komplain/refund pembelian akun maksimal 3 hari sejak dibayar
+    public function test_account_refund_window_is_three_days_except_exception_status(): void
+    {
+        $data = ['reason' => 'Akun tidak bisa login sama sekali', 'agree' => '1'] + self::BANK;
+
+        $this->tx->update(['paid_at' => now()->subDays(3)->subHour()]);
+        $this->actingAs($this->customer)->get("/refund/ajukan/akun/{$this->tx->id}")->assertOk()->assertSee('3 hari');
+        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $data)->assertSessionHas('error');
+        $this->assertSame(0, RefundRequest::count());
+
+        // Kesalahan toko (akun tidak tersedia setelah bayar) tetap boleh walau lewat 3 hari
+        $this->tx->update(['status' => 'exception']);
+        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $data)->assertRedirect(route('refunds.index'));
+
+        // Masih dalam 3 hari → boleh
+        $this->tx->update(['status' => 'paid', 'paid_at' => now()->subDays(2)]);
+        RefundRequest::query()->update(['status' => 'rejected']);
+        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $data)->assertRedirect(route('refunds.index'));
+        $this->assertSame(2, RefundRequest::count());
+    }
+
     public function test_only_refund_managers_can_access_admin_pages(): void
     {
         $refund = $this->requestJoki();

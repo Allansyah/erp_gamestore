@@ -11,7 +11,7 @@
     <div class="mjchat-head">
         <div>
             <div class="mjchat-title">{{ $conversation->title() }}</div>
-            <div class="mjchat-sub">{{ $conversation->type === 'support' ? 'Tim admin akan membalas secepatnya.' : 'Percakapan khusus pesanan ini.' }}</div>
+            <div class="mjchat-sub">{{ $conversation->type === 'support' ? 'Admin aktif 24 jam dan akan segera membalas.' : 'Percakapan khusus pesanan ini.' }}</div>
         </div>
         @if (! empty($backUrl))
             <a href="{{ $backUrl }}" class="mjchat-link">Detail pesanan &rarr;</a>

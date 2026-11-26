@@ -159,7 +159,7 @@
                         @endif
 
                         {{-- Tombol WhatsApp --}}
-                        <a href="https://wa.me/628XXXXXXXXXX?text=Halo%20min,%20saya%20tertarik%20dengan%20akun%20{{ urlencode($account->unique_code) }}%20harga%20Rp%20{{ number_format($account->harga_jual, 0, ',', '.') }}"
+                        <a href="https://wa.me/{{ config('store.whatsapp') }}?text=Halo%20min,%20saya%20tertarik%20dengan%20akun%20{{ urlencode($account->unique_code) }}%20harga%20Rp%20{{ number_format($account->harga_jual, 0, ',', '.') }}"
                             target="_blank"
                             class="flex items-center justify-center gap-2 w-full px-4 py-3.5 bg-white/20 rounded-xl font-['Syne',sans-serif] text-sm font-extrabold text-white tracking-wide transition-all duration-200 hover:bg-white/30 active:scale-95">
                             <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">

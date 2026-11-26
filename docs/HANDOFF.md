@@ -314,3 +314,9 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Catatan: satu error log `reviews doesn't exist` di `fickry` terjadi di detik antara backup & migrate (dev server diakses saat itu); setelah migrasi normal.
 - BELUM / keputusan owner: SLA balasan chat & jam layanan; batas komplain/garansi akun; edit ulasan tanpa batas waktu (usulan PRD); realtime (Reverb) bila hosting mendukung; queue worker untuk email (saat ini email dikirim langsung, gagal → hanya dicatat).
 - Rollback: `php artisan migrate:rollback --step=2` (ditolak bila chat/ulasan berisi data → pulihkan dari backup) + revert commit / kembali ke branch `phase-3`.
+
+## [2026-11-27] Phase 4 — keputusan owner: WhatsApp resmi, batas komplain akun 3 hari, chat 24 jam
+- Keputusan owner: nomor WA CS 082122323232; komplain/refund pembelian akun maks. **3 hari** sejak dibayar; chat admin aktif **24 jam**. SLA refund masih menunggu jawaban owner (diusulkan di chat).
+- Perubahan: `config/store.php` (`STORE_WHATSAPP` default `6282122323232`, `STORE_ACCOUNT_COMPLAINT_DAYS` default 3; ditambahkan ke `.env.example`). Link `wa.me/628XXXXXXXXXX` di footer, halaman top-up dan detail akun → `config('store.whatsapp')` (tidak ada placeholder tersisa). `RefundService::eligibilityError`: transaksi `paid` lewat 3 hari ditolak; `exception` (kesalahan toko) tetap boleh. Teks batas di form refund; subjudul chat "Admin aktif 24 jam".
+- Test: 1 test baru di `RefundRequestFlowTest` (lewat 3 hari ditolak, exception boleh, dalam 3 hari boleh). Suite 169 lulus; config/view cache OK.
+- Rollback: revert commit.

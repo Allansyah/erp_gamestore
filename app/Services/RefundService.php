@@ -62,8 +62,17 @@ class RefundService
             return null;
         }
 
-        return in_array($item->status, self::TRANSACTION_REFUNDABLE_STATUSES, true)
-            ? null : 'Refund hanya untuk transaksi yang sudah dibayar.';
+        if (! in_array($item->status, self::TRANSACTION_REFUNDABLE_STATUSES, true)) {
+            return 'Refund hanya untuk transaksi yang sudah dibayar.';
+        }
+
+        // Keputusan owner: komplain pembelian akun maks. N hari sejak dibayar ('exception' = kesalahan toko, selalu boleh)
+        $days = (int) config('store.account_complaint_days', 3);
+        if ($item->status === 'paid' && $item->paid_at && $item->paid_at->lt(now()->subDays($days))) {
+            return "Batas komplain/refund pembelian akun adalah {$days} hari sejak pembayaran. Hubungi admin lewat chat bila ada kendala.";
+        }
+
+        return null;
     }
 
     public static function paidAmount(Model $item): int

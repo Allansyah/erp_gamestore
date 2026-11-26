@@ -39,7 +39,7 @@
             <div>
                 <h4 class="text-white font-bold mb-6 text-sm uppercase tracking-widest">Hubungi Kami</h4>
                 <p class="text-slate-400 text-sm mb-6">Punya kendala? CS kami siap membantu 24/7 via WhatsApp.</p>
-                <a href="https://wa.me/628XXXXXXXXXX"
+                <a href="https://wa.me/{{ config('store.whatsapp') }}"
                     class="inline-flex items-center gap-3 px-5 py-3 bg-green-600/10 text-green-400 border border-green-600/20 rounded-xl font-bold hover:bg-green-600 hover:text-white transition">
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                         <path

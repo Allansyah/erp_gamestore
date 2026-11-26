@@ -31,6 +31,9 @@
                         <li>Admin mentransfer <strong class="text-white">100% dana (Rp {{ number_format($amount, 0, ',', '.') }})</strong> ke rekening Anda dan mengunggah bukti transfer.</li>
                         <li>Status setiap langkah dikirim lewat notifikasi dan email.</li>
                     </ol>
+                    @unless ($isJoki)
+                        <p class="text-amber-200">Komplain/refund pembelian akun dapat diajukan maksimal {{ config('store.account_complaint_days') }} hari sejak pembayaran.</p>
+                    @endunless
                     @if ($isJoki)
                         <p class="text-amber-200">Selama pengajuan ditinjau, pengerjaan bisa tetap berjalan. Bila ditolak, pesanan dilanjutkan.</p>
                     @endif
