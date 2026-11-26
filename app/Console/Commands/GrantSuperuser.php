@@ -30,6 +30,7 @@ class GrantSuperuser extends Command
         }
 
         $user->assignRole(Role::findOrCreate('Superuser', 'web'));
+        activity('akses')->performedOn($user)->withProperties(['role' => 'Superuser', 'via' => 'cli'])->log('role diberikan');
         $this->info('Role Superuser diberikan.');
 
         return self::SUCCESS;

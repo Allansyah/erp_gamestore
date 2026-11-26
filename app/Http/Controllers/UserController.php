@@ -70,6 +70,8 @@ class UserController extends Controller
             if ($request->userRole) {
                 $roleName = Role::find($request->userRole)->name;
                 $user->assignRole($roleName);
+                activity('akses')->performedOn($user)->causedBy($request->user())
+                    ->withProperties(['role' => $roleName])->log('role diberikan');
             }
 
             return response()->json([
@@ -102,7 +104,12 @@ class UserController extends Controller
             // Update role (hapus lama → isi baru)
             if ($request->userRole) {
                 $roleName = Role::find($request->userRole)->name;
+                $oldRoles = $user->getRoleNames()->all();
                 $user->syncRoles([$roleName]);
+                if ($oldRoles !== [$roleName]) {
+                    activity('akses')->performedOn($user)->causedBy($request->user())
+                        ->withProperties(['from' => $oldRoles, 'to' => $roleName])->log('role diubah');
+                }
             }
 
             return response()->json([

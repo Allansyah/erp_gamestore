@@ -9,10 +9,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class AkunGame extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, LogsActivity;
+
+    // Audit harga & status stok. Kredensial TIDAK pernah dicatat.
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->useLogName('stok')
+            ->logOnly(['judul', 'harga_beli', 'harga_jual', 'status', 'is_active'])
+            ->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
 
     protected $table = 'akun_game';
 

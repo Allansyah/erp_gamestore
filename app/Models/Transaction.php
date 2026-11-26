@@ -5,11 +5,23 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 use Xendit\Invoice\InvoiceApi;
 
 class Transaction extends Model
 {
+    use LogsActivity;
+
     protected $table = 'transactions';
+
+    // Audit perubahan status & refund (tanpa payload pembayaran)
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->useLogName('transaksi')
+            ->logOnly(['status', 'amount', 'paid_amount', 'refund_amount', 'refund_reference'])
+            ->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
 
     protected $fillable = [
         'akun_game_id',

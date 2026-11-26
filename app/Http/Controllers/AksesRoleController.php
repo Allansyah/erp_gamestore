@@ -53,12 +53,17 @@ class AksesRoleController extends Controller
         Gate::authorize('update konfigurasi/akses-role');
 
         $error = "";
-        $data['role_id'] = ($_POST["id_role"] != "") ? $_POST["id_role"] : "";
-        $data['permission_id'] = ($_POST["permit"] != "") ? $_POST["permit"] : "";
+        $data['role_id'] = (string) $request->input('id_role', '');
+        $data['permission_id'] = (string) $request->input('permit', '');
         $this->akses->CheckData($data['role_id'], $data['permission_id']);
         if ($this->akses->CheckData($data['role_id'], $data['permission_id']) == 0) {
 
             DB::table('role_has_permissions')->insert($data);
+            // Insert langsung ke tabel → cache permission Spatie wajib dibersihkan agar langsung berlaku
+            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+            activity('akses')->causedBy(auth()->user())
+                ->withProperties(['role_id' => $data['role_id'], 'permission_id' => $data['permission_id']])
+                ->log('permission diberikan ke role');
         } else {
             $error = "Maaf, Role Akses Sudah Diberikan. !!!";
         }
@@ -125,6 +130,10 @@ class AksesRoleController extends Controller
             ->where('role_id', '=', $role_id)
             ->where('permission_id', '=', $id)
             ->delete();
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        activity('akses')->causedBy(auth()->user())
+            ->withProperties(['role_id' => $role_id, 'permission_id' => $id])
+            ->log('permission dicabut dari role');
         if (response() === false) {
             $return["msgServer"] = "Hapus Role Akses Gagal.";
             $return["success"] = false;

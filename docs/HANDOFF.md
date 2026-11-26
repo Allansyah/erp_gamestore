@@ -154,3 +154,9 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - DB: siklus down/up diuji di `mandor_test`; `fickry` backup `../backups/fickry_before_refund_*` lalu migrate OK.
 - Test: `tests/Feature/Payment/RefundTest.php` (7 test termasuk XSS). Suite 68 lulus / 6 gagal (baseline Phase 2). view/route/config cache OK.
 - Rollback: `php artisan migrate:rollback --step=1` + revert commit.
+
+## [2026-11-26] Phase 1 — 1.10 Activity log aksi sensitif — selesai
+- Masalah: hanya Menu & Role yang tercatat; perubahan harga/status/role/permission tidak diaudit. Bug lama: `AksesRoleController` insert/delete langsung ke `role_has_permissions` tanpa membersihkan cache Spatie → pemberian/pencabutan akses baru berlaku setelah cache kedaluwarsa (default 24 jam).
+- Perubahan: `LogsActivity` pada `AkunGame` (log `stok`: judul, harga_beli, harga_jual, status, is_active — kredensial TIDAK dicatat), `Transaction` (log `transaksi`: status, amount, paid_amount, refund_amount, refund_reference), `User` (log `user`: name, email, status — tanpa password). Log `akses`: role diberikan/diubah (UserController, `app:grant-superuser`), permission diberi/dicabut (AksesRoleController) + `forgetCachedPermissions()`. `AksesRoleController::store` memakai `$request->input()` (sebelumnya `$_POST`; perilaku sama).
+- Test: `tests/Feature/Security/AuditLogTest.php` (4 test). Test cache permission diverifikasi GAGAL tanpa perbaikan dan LULUS dengan perbaikan. Suite 72 lulus / 6 gagal (baseline Phase 2).
+- Rollback: revert commit (tidak ada perubahan DB).
