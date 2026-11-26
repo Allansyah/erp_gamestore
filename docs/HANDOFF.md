@@ -207,3 +207,10 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: suite 95 lulus; `config:cache` OK; GET `/auth/google/redirect` → 302 ke accounts.google.com dengan redirect_uri ngrok. Login Google sungguhan belum diuji (butuh owner di browser).
 - Risiko: secret Google dan SMTP key pernah ditempel di chat. Sebaiknya di-rotate sebelum produksi.
 - Rollback: kembalikan `.env` dari backup dan revert commit.
+
+## [2026-11-27] Phase 2 — Brevo SMTP aktif
+- `.env` (backup `../backups/.env.before_brevo_smtp`): `MAIL_MAILER=smtp`, `MAIL_HOST=smtp-relay.brevo.com`, `MAIL_PORT=587`, `MAIL_ENCRYPTION=tls`, `MAIL_USERNAME` = login SMTP Brevo owner, `MAIL_FROM_ADDRESS=kerupuklan@gmail.com` (sender owner). `MAIL_PASSWORD` = SMTP key Brevo (sudah diisi sebelumnya).
+- Verifikasi: `Mail::raw` uji ke `kerupuklan@gmail.com` diterima Brevo tanpa error. Penerimaan di inbox dikonfirmasi owner: BELUM.
+- Test tetap memakai `MAIL_MAILER=array` (phpunit.xml) → tidak mengirim email sungguhan. Suite 95 lulus.
+- Catatan: `APP_NAME=Laravel` → nama pengirim email "Laravel". Pengirim @gmail.com lewat Brevo bisa masuk spam (DMARC Gmail); untuk produksi sebaiknya pakai domain sendiri yang diautentikasi di Brevo.
+- Rollback: kembalikan `.env` dari backup (`MAIL_MAILER=log`) lalu `php artisan config:clear`.
