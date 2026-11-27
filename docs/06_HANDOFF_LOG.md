@@ -3,7 +3,7 @@
 Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah kode, dan tambahkan entri setiap selesai (atau berhenti di tengah) satu task.** Entri terbaru di paling bawah.
 
 ## Konteks singkat
-- Project hasil clone milik teman; owner sekarang: pemilik repo `origin` (GitHub Allansyah). Acuan: `docs/PRD_Mandors_Jawa_Store_V2.md` + `CLAUDE.md`.
+- Project hasil clone milik teman; owner sekarang: pemilik repo `origin` (GitHub Allansyah). Acuan: `docs/03_PRD_V2_RENCANA_AWAL.md` + `CLAUDE.md`.
 - Stack: Laravel 11.47 (PHP 8.4, Herd), MySQL via DBngin (`/Users/Shared/DBngin/mysql/8.0.33/bin`), Blade/Tailwind/Alpine (storefront), Metronic (admin), Breeze, Spatie Permission.
 - DB utama lokal `fickry` = **data dummy**. DB test = `mandor_test` (dipakai phpunit; test meng-*wipe* DB ini).
 - Backup DB disimpan di luar repo: `../backups/` (relatif ke folder repo).
@@ -35,7 +35,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 | Phase 2 — Authentication | Selesai; Google OAuth & Brevo terkonfigurasi, diuji owner; branch `phase-2` |
 | Phase 3 — Joki Order System | Selesai di kode + pelanggaran/ban, refund, log aktivitas, notifikasi (149 test lulus); menunggu uji E2E owner; branch `phase-3` |
 | Phase 4 — Chat & CX | Selesai di kode (168 test lulus): chat polling, notifikasi status, ulasan, Pesanan Saya; menunggu uji owner; branch `phase-4` (dari `phase-3`) |
-| Phase 5 — Readiness & Release | Selesai di kode (179 test lulus); go/no-go owner tertunda (lihat `docs/DEPLOYMENT.md` §7); branch `phase-5` (dari `phase-4`) |
+| Phase 5 — Readiness & Release | Selesai di kode (179 test lulus); go/no-go owner tertunda (lihat `docs/04_DEPLOYMENT.md` §7); branch `phase-5` (dari `phase-4`) |
 | Phase 4–6 | Belum disetujui |
 
 ## Format entri
@@ -55,7 +55,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 ## [2026-11-26] Phase 0 — 0.0 Handoff log — selesai
 - Masalah: belum ada catatan perubahan untuk serah-terima antar AI.
 - Perubahan: membuat file ini; menambah aturan di `CLAUDE.md` §6.
-- File: `docs/HANDOFF.md` (baru), `CLAUDE.md`.
+- File: `docs/06_HANDOFF_LOG.md` (baru), `CLAUDE.md`.
 - DB/config: tidak ada. Backup awal: `../backups/fickry_before_phase0_20261126_212322.sql`.
 - Test: tidak relevan (dokumentasi).
 - Berikutnya: 0.1 test aman.
@@ -332,14 +332,14 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
   - Halaman publik: `/bantuan` (kontak + FAQ), `/syarat-ketentuan`, `/kebijakan-privasi`, `/kebijakan-refund` (isi dari keputusan owner; **draf, perlu review owner/legal**). Link footer (S&K, Privasi, Refund, FAQ, Kontak, Cek Status Pesanan) yang sebelumnya `#` kini aktif. Info kebijakan refund + S&K sebelum bayar (checkout akun & form joki).
   - SEO dasar: `public/robots.txt` memblok halaman privat; `/sitemap.xml` (halaman publik, game aktif, layanan joki aktif); `noindex` di layout admin.
   - Keamanan: semua input email (register, login, lupa/reset password, profil) menolak `\r\n` — mitigasi advisory Laravel "CRLF injection in default email rule" (tidak ada patch 11.x).
-  - Dokumen: `docs/DEPLOYMENT.md` (kebutuhan server, .env production, langkah deploy, cron & Supervisor queue, backup/RPO-RTO, checklist go/no-go, hasil audit), `docs/TOPUP_READINESS.md` (TOP-00..05, desain harga & status tanpa mengarang kontrak supplier).
+  - Dokumen: `docs/04_DEPLOYMENT.md` (kebutuhan server, .env production, langkah deploy, cron & Supervisor queue, backup/RPO-RTO, checklist go/no-go, hasil audit), `docs/05_TOPUP_READINESS.md` (TOP-00..05, desain harga & status tanpa mengarang kontrak supplier).
 - Audit: `composer audit` → laravel/framework 11.47 punya advisory tanpa patch 11.x (TokenGuard bypass: tidak berlaku, hanya guard session; CRLF email: dimitigasi; signed URL path confusion: relevan untuk link verifikasi; XSS debug page: tidak berlaku bila APP_DEBUG=false). Perbaikan resmi Laravel ≥12.60 → **rekomendasi upgrade sebelum go-live**. `npm audit --omit=dev`: 0 (vite/esbuild hanya dev).
 - Temuan (tidak diubah): `UserController@store` (admin tambah/ubah user) tidak memvalidasi input (email/nama) — hanya staf berizin; disarankan validasi saat upgrade.
 - Test baru: `Refund/RefundSlaAndMailQueueTest` (4), `Release/FinanceReportAndPolicyTest` (5), `Release/EmailHeaderInjectionTest` (1), + 1 di `RefundRequestFlowTest`. **Suite 179 lulus**; config/route/view cache OK; build OK; smoke lokal halaman kebijakan/sitemap/robots 200.
 - Rollback: revert commit; migration aditif (`bank_completed_at` bisa di-drop; permission/menu laporan via `migrate:rollback --step=1`).
 
 ## [2026-11-27] Phase 5 — uji coba upgrade Laravel 12 (branch terpisah, TIDAK di-merge)
-- Alasan: `composer audit` menemukan advisory laravel/framework 11.x tanpa patch di seri 11 (lihat entri sebelumnya & `docs/DEPLOYMENT.md` §8). Owner sebelumnya memutuskan "jangan upgrade dulu", jadi upgrade hanya diuji coba.
+- Alasan: `composer audit` menemukan advisory laravel/framework 11.x tanpa patch di seri 11 (lihat entri sebelumnya & `docs/04_DEPLOYMENT.md` §8). Owner sebelumnya memutuskan "jangan upgrade dulu", jadi upgrade hanya diuji coba.
 - Branch `phase-5-laravel12` (dari `phase-5`, commit b902055) dikerjakan di git worktree terpisah (sudah dihapus); hanya `composer.json`/`composer.lock` berubah: laravel/framework 12.74, yajra datatables(-buttons) ^12, tinker ^2.10, phpunit ^11.5.50 (Carbon 3).
 - Hasil: **179 test lulus**, `composer audit` tanpa advisory, config/route/view cache OK, scheduler 5 command terdaftar, smoke test port 8011 terhadap `fickry` (/, /accounts, /joki, /games/ML, /ulasan, /login, /register, /bantuan, /kebijakan-refund, /sitemap.xml = 200; /dashboard tamu = 302). Tidak ada migration. Satu pemakaian `diffInSeconds` (laporan chat) aman di Carbon 3.
 - Cara memakai (bila owner setuju): `git checkout phase-5-laravel12 && composer install` lalu `php artisan test`; rollback: kembali ke `phase-5` + `composer install`.
@@ -347,12 +347,18 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 
 ## [2026-11-27] Dokumen untuk brainstorming fitur
 - Permintaan owner: file untuk brainstorming fitur baru dengan AI lain + rangkuman kondisi project agar usulan bisa dicek bentrok.
-- Dibuat: `docs/RINGKASAN_PROJECT.md` (kondisi aktual s.d. Phase 5: fitur, role, aturan bisnis owner, data, batasan, yang belum ada, keputusan terbuka) dan `docs/BRAINSTORM_FITUR.md` (template ide + instruksi untuk AI lain). PRD V2 tidak diubah (tetap rencana awal; beberapa keputusan sudah berbeda, dirangkum di RINGKASAN §5).
+- Dibuat: `docs/01_RINGKASAN_PROJECT.md` (kondisi aktual s.d. Phase 5: fitur, role, aturan bisnis owner, data, batasan, yang belum ada, keputusan terbuka) dan `docs/10_BRAINSTORM_TEMPLATE.md` (template ide + instruksi untuk AI lain). PRD V2 tidak diubah (tetap rencana awal; beberapa keputusan sudah berbeda, dirangkum di RINGKASAN §5).
 - Tidak ada perubahan kode/DB; test tidak dijalankan (hanya dokumen).
 
 ## [2026-11-27] V3 perencanaan — Step 1–3 (dokumen saja)
 - Owner meminta alur bertahap: Step 1 rancangan arsitektur, Step 2 audit, Step 3 keputusan owner, Step 4 PRD V3. Tambahan kebutuhan: Hybrid Real-Time Chat (Reverb + Echo + Pusher JS + Broadcasting, fallback polling, diatur via Feature Management Center) — evaluasi dulu, tanpa implementasi.
-- Dibuat: `docs/RANCANGAN_ARSITEKTUR_V3.md` (Step 1), `docs/AUDIT_PROJECT_V3.md` (Step 2, termasuk §9 evaluasi chat realtime), `docs/KEPUTUSAN_OWNER_V3.md` (Step 3, daftar pertanyaan per modul + rekomendasi), `docs/DOKUMENTASI_SISTEM.md` (dokumentasi sistem untuk manusia). Brainstorming owner `docs/BRAINSTORM_FITUR_USULAN.md` & `docs/BRAINSTORM_ARCHITECTURE_PERFORMANCE.md` ikut di-commit atas izin owner.
+- Dibuat: `docs/13_RANCANGAN_ARSITEKTUR_V3.md` (Step 1), `docs/14_AUDIT_PROJECT_V3.md` (Step 2, termasuk §9 evaluasi chat realtime), `docs/15_KEPUTUSAN_OWNER_V3.md` (Step 3, daftar pertanyaan per modul + rekomendasi), `docs/02_PANDUAN_LENGKAP_PROJECT.md` (dokumentasi sistem untuk manusia). Brainstorming owner `docs/11_BRAINSTORM_FITUR_USULAN.md` & `docs/12_BRAINSTORM_ARSITEKTUR_PERFORMA.md` ikut di-commit atas izin owner.
 - Temuan utama audit: Laravel 11 advisory (upgrade disarankan), `UserController@store` tanpa validasi, Alpine dimuat dua kali, dashboard 60 query, N+1 inbox chat & statistik penjoki, scheduler tanpa withoutOverlapping, duplikasi verifikasi invoice Xendit, belum ada baseline performa/CI/staging. Reverb kompatibel dengan Laravel 11/12; penentu utama hosting (VPS).
-- Belum: `docs/BUSINESS_RULES_V3.md` (menunggu jawaban owner di KEPUTUSAN_OWNER_V3.md), lalu Step 4 PRD V3.
+- Belum: `docs/BUSINESS_RULES_V3.md` (menunggu jawaban owner di 15_KEPUTUSAN_OWNER_V3.md), lalu Step 4 PRD V3.
 - Tidak ada perubahan kode/DB/dependency; test tidak dijalankan (dokumen saja). Di-commit & push ke branch `phase-5` (bukan main) atas permintaan owner.
+
+## [2026-11-27] Dokumen: urutan baca & panduan lengkap
+- Permintaan owner: nama file `docs/` diurutkan agar alur baca jelas; satu dokumen lengkap untuk mempelajari seluruh project & kodenya.
+- `git mv` semua dokumen ke nama bernomor (00–06 project saat ini, 10–17 perencanaan V3) + `docs/00_BACA_DULU.md` (peta & jalur baca). Rujukan di semua dokumen dan `CLAUDE.md` diperbarui: **log handoff kini `docs/06_HANDOFF_LOG.md`**, PRD V2 kini `docs/03_PRD_V2_RENCANA_AWAL.md`.
+- `DOKUMENTASI_SISTEM.md` → `02_PANDUAN_LENGKAP_PROJECT.md`, ditambah Bagian B: peta kode (URL→DB), daftar route per area, tanggung jawab controller, model & relasi, service/middleware/command/config, potongan kode penting, resep menambah fitur, riwayat migrasi, peta view & test. Isi diverifikasi terhadap kode (`route:list`, model, bootstrap); dua klaim keliru diperbaiki (Google tidak menggabungkan email existing; webhook di `routes/api.php`).
+- Tidak ada perubahan kode/DB; test tidak dijalankan (dokumen saja).

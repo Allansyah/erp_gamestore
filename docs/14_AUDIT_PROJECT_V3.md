@@ -1,7 +1,7 @@
 # Audit Project V3 — Mandors Jawa Store
 
 **Untuk:** owner & bahan PRD V3. **Status:** Step 2 — audit read-only. Tidak ada perubahan kode, migrasi, maupun dependency.
-**Cakupan:** branch `phase-5` (commit `8a2486e`, sudah di-push 27-11-2026), Laravel 11.47 / PHP 8.4, 179 test. Dokumen dasar: `CLAUDE.md`, PRD V2, `RINGKASAN_PROJECT.md`, `BRAINSTORM_FITUR.md`, `BRAINSTORM_FITUR_USULAN.md`, `BRAINSTORM_ARCHITECTURE_PERFORMANCE.md`, `RANCANGAN_ARSITEKTUR_V3.md`, `HANDOFF.md`, `DEPLOYMENT.md`, plus kebutuhan baru owner: **Hybrid Real-Time Chat** (Reverb + Echo + Pusher JS + Broadcasting, polling sebagai fallback).
+**Cakupan:** branch `phase-5` (commit `8a2486e`, sudah di-push 27-11-2026), Laravel 11.47 / PHP 8.4, 179 test. Dokumen dasar: `CLAUDE.md`, PRD V2, `01_RINGKASAN_PROJECT.md`, `10_BRAINSTORM_TEMPLATE.md`, `11_BRAINSTORM_FITUR_USULAN.md`, `12_BRAINSTORM_ARSITEKTUR_PERFORMA.md`, `13_RANCANGAN_ARSITEKTUR_V3.md`, `06_HANDOFF_LOG.md`, `04_DEPLOYMENT.md`, plus kebutuhan baru owner: **Hybrid Real-Time Chat** (Reverb + Echo + Pusher JS + Broadcasting, polling sebagai fallback).
 
 Label: **[T]** terbukti dari kode/konfigurasi · **[D]** dugaan, perlu benchmark/EXPLAIN · **[K]** keputusan owner.
 
@@ -70,7 +70,7 @@ Kode klasifikasi fitur:
 | 21 | Wishlist & Restock alert | 3 | — | Semua | Frekuensi alert [K] |
 | 22 | PWA & Web Push | 3, 7 | — | Semua | HTTPS production; layanan push opsional [7] |
 | 23 | Developer Workflow | 2, 6, 7 | Branch per fase, test suite, dokumen | CI, staging, PR review, branch protection | Kuota CI/hosting [7] |
-| — | **Feature Management Center** | 3 | Flag env top-up | Semua (lihat `RANCANGAN_ARSITEKTUR_V3.md` §3) | Kewenangan & fitur critical [K] |
+| — | **Feature Management Center** | 3 | Flag env top-up | Semua (lihat `13_RANCANGAN_ARSITEKTUR_V3.md` §3) | Kewenangan & fitur critical [K] |
 | — | **Hybrid Real-Time Chat** | 3, 6, 7 | Chat polling lengkap | Broadcasting, channel privat, Echo client, fallback | Hosting WebSocket [7]; mode default [K] (§9) |
 
 ---

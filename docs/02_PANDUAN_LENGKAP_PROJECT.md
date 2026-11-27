@@ -1,13 +1,19 @@
-# Dokumentasi Sistem — Mandors Jawa Store
+# Panduan Lengkap Project — Mandors Jawa Store
 
-> **Untuk:** owner dan siapa pun yang perlu memahami website ini (tidak harus programmer).
-> **Isi:** apa saja fitur website, kegunaannya, alur bisnisnya, cara kerja kode & algoritmanya, data yang disimpan, proses otomatis, keamanan, cara menjalankan, dan pemecahan masalah.
-> **Kondisi:** sesuai kode di branch `phase-5` per 27 November 2026. Jika kode berubah, perbarui dokumen ini.
+> **Untuk:** owner, developer baru, dan siapa pun yang ingin mempelajari project ini dari satu dokumen.
+> **Isi:** Bagian A menjelaskan apa yang dilakukan website (fitur, alur bisnis, algoritma, data, keamanan). Bagian B adalah referensi kode (semua route, controller, model, service, command, migrasi, view, test, potongan kode penting, cara menambah fitur).
+> **Kondisi:** sesuai kode di branch `phase-5` per 27 November 2026 (Laravel 11.47, 179 test). Bila kode berubah, perbarui dokumen ini.
+> **Bukan PRD.** PRD berisi rencana/kebutuhan (`03_PRD_V2_RENCANA_AWAL.md`, PRD V3 menyusul). Dokumen ini menjelaskan yang **sudah dibangun**.
 > Istilah teknis dijelaskan di §14 (Kamus Istilah).
+
+**Jalur belajar yang disarankan:**
+- **Owner / non-programmer:** §1 → §4 → §6–§13 → §19.
+- **Developer baru:** §2 → §3 → §21 (peta kode) → §22–§25 → §26 (potongan kode) → §27 (resep) → §6–§12 untuk aturan bisnis.
 
 ---
 
 ## Daftar isi
+**Bagian A — Memahami sistem**
 1. Gambaran umum
 2. Cara menjalankan di komputer lokal
 3. Teknologi & struktur folder
@@ -28,6 +34,17 @@
 18. Testing
 19. Pemecahan masalah
 20. Dokumen & branch lain
+
+**Bagian B — Referensi kode**
+21. Peta kode: dari URL ke database
+22. Daftar route (alamat) per area
+23. Controller & tanggung jawabnya
+24. Model, relasi & method penting
+25. Service, helper, notifikasi, middleware, command, config
+26. Potongan kode penting (dengan penjelasan)
+27. Resep: cara menambah fitur dengan aman
+28. Riwayat migrasi database
+29. Peta view (tampilan) & test
 
 ---
 
@@ -383,7 +400,7 @@ File: `ChatController`, `Conversation`, `ChatMessage`, `ConversationRead`, view 
 Batas bayar 10 menit dan auto-selesai joki 3 hari ada di konstanta kode (`PaymentController::PAYMENT_TIMEOUT_MINUTES`, `JokiOrder::PAYMENT_TIMEOUT_MINUTES`, `JokiOrder::AUTO_COMPLETE_DAYS`).
 
 ### 13.5 Top-up (dimatikan)
-`TOPUP_ENABLED=false`. Halaman tampil, tetapi order, invoice, webhook, dan sinkronisasi supplier diblokir server. Rincian di `docs/TOPUP_READINESS.md`.
+`TOPUP_ENABLED=false`. Halaman tampil, tetapi order, invoice, webhook, dan sinkronisasi supplier diblokir server. Rincian di `docs/05_TOPUP_READINESS.md`.
 
 ### 13.6 SEO
 `/sitemap.xml` (halaman publik), `robots.txt` (halaman privat tidak diindeks), dan `noindex` di semua halaman admin.
@@ -444,7 +461,7 @@ File privat (tidak bisa diakses langsung dari internet) disimpan di `storage/app
 | `refunds:remind-overdue` | tiap jam | Pengingat refund lewat batas ke Superuser & Administrator |
 | `queue:work` | terus-menerus | Mengirim email dari antrean |
 
-Production membutuhkan cron `* * * * * php artisan schedule:run` dan worker antrean (Supervisor). Lihat `docs/DEPLOYMENT.md`.
+Production membutuhkan cron `* * * * * php artisan schedule:run` dan worker antrean (Supervisor). Lihat `docs/04_DEPLOYMENT.md`.
 
 ---
 
@@ -485,11 +502,361 @@ Production membutuhkan cron `* * * * * php artisan schedule:run` dan worker antr
 ## 20. Dokumen & branch lain
 | Dokumen | Isi |
 |---|---|
-| `docs/RINGKASAN_PROJECT.md` | Ringkasan kondisi & aturan bisnis (untuk brainstorming) |
-| `docs/HANDOFF.md` | Log teknis setiap pekerjaan (apa diubah, test, rollback) |
-| `docs/DEPLOYMENT.md` | Panduan rilis ke server & checklist go/no-go |
-| `docs/TOPUP_READINESS.md` | Persiapan top-up |
-| `docs/PRD_Mandors_Jawa_Store_V2.md` | Rencana awal |
-| `docs/BRAINSTORM_*.md`, `docs/RANCANGAN_ARSITEKTUR_V3.md` | Bahan pengembangan V3 (belum disetujui) |
+| `docs/01_RINGKASAN_PROJECT.md` | Ringkasan kondisi & aturan bisnis (untuk brainstorming) |
+| `docs/06_HANDOFF_LOG.md` | Log teknis setiap pekerjaan (apa diubah, test, rollback) |
+| `docs/04_DEPLOYMENT.md` | Panduan rilis ke server & checklist go/no-go |
+| `docs/05_TOPUP_READINESS.md` | Persiapan top-up |
+| `docs/03_PRD_V2_RENCANA_AWAL.md` | Rencana awal |
+| `docs/BRAINSTORM_*.md`, `docs/13_RANCANGAN_ARSITEKTUR_V3.md` | Bahan pengembangan V3 (belum disetujui) |
 
 Branch: `phase-1` → `phase-2` → `phase-3` → `phase-4` → `phase-5` (berurutan, belum di-merge ke `main`), `phase-5-laravel12` (uji coba upgrade).
+
+---
+---
+
+# BAGIAN B — REFERENSI KODE
+
+## 21. Peta kode: dari URL ke database
+Contoh nyata: pembeli menekan **Konfirmasi Selesai** pada order joki.
+```
+Browser  POST /pesanan-joki/15/konfirmasi
+  │
+  ├─ routes/web.php        → Route::post('/{order}/konfirmasi', 'confirm') di grup 'pesanan-joki' (middleware auth)
+  ├─ Route model binding   → {order} otomatis dimuat jadi objek JokiOrder id 15 (404 bila tidak ada)
+  ├─ Middleware            → auth (harus login); CSRF token (form POST)
+  ├─ Controller            → JokiOrderController::confirm()
+  │                            authorizeOwner(): order->user_id === user->id ? lanjut : 403
+  │                            customerTransition(): status harus 'awaiting_confirmation'
+  ├─ Model                 → JokiOrder::transition('completed', $user, 'Dikonfirmasi…')
+  │                            DB::transaction + lockForUpdate + cek ALLOWED + buat JokiOrderEvent
+  ├─ Service (setelah commit) → JokiViolationMonitor::check(event)   (tidak relevan untuk completed)
+  │                            OrderNotifier::jokiEvent()  → Notify::user(pembeli/penjoki, SystemNotification)
+  │                                                        → lonceng langsung (tabel notifications)
+  ├─ Activity log          → trait LogsActivity di JokiOrder mencatat perubahan status ke activity_log
+  └─ Response              → redirect ke /pesanan-joki/15 dengan pesan sukses (session flash) → view joki-orders/show
+```
+Pola ini (route → middleware → controller [izin] → model/service [aturan + transaksi DB] → efek samping setelah commit → view) dipakai di hampir semua fitur.
+
+**Lapisan & aturannya:**
+| Lapisan | Boleh berisi | Tidak boleh |
+|---|---|---|
+| Route | URL, nama route, middleware | logika bisnis |
+| Controller | validasi input, cek izin, memanggil model/service, memilih view | aturan uang yang dipakai di banyak tempat |
+| Model | relasi, cast (enkripsi, tanggal), aturan status (state machine), query scope | memanggil HTTP luar di dalam transaksi |
+| Service | aturan bisnis lintas model (refund, notifikasi, pelanggaran) | akses `request()` langsung |
+| View | tampilan, `@can`, perulangan data | query database baru (hindari N+1) |
+
+---
+
+## 22. Daftar route per area
+Legenda middleware: **A** = harus login, **S** = staf (bukan hanya Customer), **V** = email terverifikasi, **T** = throttle (batas per menit), **TU** = top-up harus aktif (saat ini selalu ditolak). Izin Spatie dicek **di dalam controller**.
+
+### 22.1 Publik (tanpa login)
+| Method & URL | Controller@method | Fungsi |
+|---|---|---|
+| GET `/` | FrontBerandaController@index | Beranda |
+| GET `/accounts` | FrontAccountController@index | Katalog game & akun |
+| GET `/games/{code}`, `/games/{code}/filter` | FrontAccountController@gameDetail / filterGame | Akun per game + ringkasan ulasan |
+| GET `/account/{id}` | FrontAccountController@accountDetail | Detail akun |
+| GET `/joki`, `/joki/game/{code}`, `/joki/filter` | JokiController | Katalog joki |
+| GET `/joki/service/{id}` | JokiController@serviceDetail | Detail layanan + form pesan + ulasan |
+| GET `/ulasan` | ReviewController@index | Semua ulasan publik |
+| GET `/bantuan`, `/syarat-ketentuan`, `/kebijakan-privasi`, `/kebijakan-refund` | Route::view | Halaman kebijakan |
+| GET `/sitemap.xml` | SitemapController@index | Sitemap SEO |
+| GET `/topup`, `/topup/game/{code}`, `/topup/checkout/{code}` | TopUpController | Tampilan top-up (pembelian diblokir) |
+| GET `/up` | bawaan Laravel | Health check sederhana |
+| POST `/api/xendit-webhook` | PaymentController@handleWebhook | Webhook Xendit (di `routes/api.php`, tanpa CSRF; token wajib) |
+| POST `/api/ditusi/…`, `/api/ditusi-topup-webhook` | DitusiWebhookController, TopUpController | Webhook top-up (TU, selalu 503) |
+
+### 22.2 Login & akun (Breeze)
+`/login`, `/register` (T 6/menit), `/forgot-password`, `/reset-password/{token}`, `/verify-email…`, `/confirm-password`, `/logout`, `/auth/google/redirect|callback` (T 10/menit), `/profile` (A), `PUT /password` (A).
+
+### 22.3 Area pembeli (A)
+| Method & URL | Controller@method | Catatan |
+|---|---|---|
+| GET `/payment/checkout/{akun}` · POST `/payment/create-invoice/{akun}` | PaymentController | V; algoritma kunci akun §6.2 |
+| GET `/payment/success/{tx}` · `/payment/failed/{tx}` · `/payment/history` · POST `/payment/cancel/{tx}` | PaymentController | success mengecek ulang API Xendit |
+| POST `/joki/service/{service}/order` | JokiOrderController@store | V, T 10 |
+| GET `/pesanan-joki`, `/pesanan-joki/{order}` | JokiOrderController@index/show | milik sendiri |
+| GET `/pesanan-joki/{order}/pembayaran` | @paymentReturn | verifikasi API, bukan bukti bayar |
+| POST `…/batal`, `…/konfirmasi`, `…/komplain` | @cancel/confirm/complain | batal hanya sebelum bayar |
+| GET `…/bukti/{event}` | @attachment | file privat |
+| GET `/pesanan-saya` | CustomerOrderController@index | Customer Center |
+| GET `/refund`, `/refund/ajukan/{joki|akun}/{id}` · POST (T 10) · POST `/refund/{r}/rekening` · GET `/refund/{r}/bukti` | RefundController | §9 |
+| GET `/chat`, `/chat/pesanan/{kind}/{id}`, `/chat/{c}`, `/chat/{c}/pesan` · POST `/chat/{c}/pesan` (V, T 20) · GET `/chat/{c}/lampiran/{m}` | ChatController | §10 (juga dipakai staf) |
+| GET `/ulasan-saya`, `/ulasan/tulis/{kind}/{id}` · POST (V, T 10) | ReviewController | §12 |
+| GET `/notifikasi`, `/notifikasi/jumlah`, `/notifikasi/{id}` · POST `/notifikasi/baca-semua` | NotificationController | §11 |
+
+### 22.4 Area admin (A + S)
+| Prefix URL | Controller | Izin utama |
+|---|---|---|
+| `/dashboard` (+V) | DashboardController | `read dashboard` |
+| `/finance`, `/finance/detail/{tx}`, `/finance/export`, `/finance/refund/{tx}/request|confirm|cancel` | FinanceController | `read/update finance` |
+| `/finance/refunds…` (index, show, approve, reject, bank, complete) | Admin\RefundAdminController | `read/update finance/refunds` |
+| `/finance/report`, `/finance/report/export` | FinanceReportController | `read finance/report` |
+| `/joki/orders…` (index, show, assign, start, release, progress, submit, rework, complete, cancel) | Admin\JokiOrderAdminController | `read joki/orders` (penjoki) / `update joki/orders` (pengelola) |
+| `/joki/violations…` (index, rules CRUD, record, ban, unban) | Admin\JokiViolationController | `read/update joki/violations` |
+| `/joki/master-joki` (CRUD + image) | ListJokiController | `… joki/master-joki` |
+| `/jual/my-account` (CRUD + sold + get-details) | AkunGameController | `… jual/my-account` |
+| `/game/kategori-game`, `/game/master-game-akun`, `/game/master-server`, `/game/master-character`, `/game/master-profile-chrome` | KategoriGame/KategoriAkun/Server/MasterCharacter/MasterSimpan Controller | `… game/…` |
+| `/konfigurasi/role`, `/permissions`, `/menu`, `/akses-role`, `/user` | Role/Permission/Menu/AksesRole/User Controller | `… konfigurasi/…` |
+| `/konfigurasi/activity-log` | ActivityLogController | `read konfigurasi/activity-log` |
+| `/cx/chat` | ChatController@inbox | `read cx/chat` |
+| `/cx/reviews`, `/cx/reviews/{r}/moderate|reply` | Admin\ReviewAdminController | `read/update cx/reviews` |
+| `/admin/ditusi/games|products|transactions…` | Admin\Ditusi*Controller | aksi live diblokir (TU) |
+| `/master/produk`, `/master/kategori-produk`, `/produk/list` | ProdukController, KategoriController | sisa template |
+
+CRUD bawaan Laravel (`Route::resource`) menghasilkan 7 route: index (daftar), create (form), store (simpan), show, edit, update, destroy.
+
+---
+
+## 23. Controller & tanggung jawabnya
+| Controller | Tanggung jawab | Hal penting di kode |
+|---|---|---|
+| `PaymentController` | Checkout akun, invoice Xendit, webhook (dispatcher INV-/JOKI-), halaman sukses/gagal, riwayat | `createInvoice` (kunci), `handleWebhook` (token/invoice/nominal), `fetchPaidInvoice`, `PAYMENT_TIMEOUT_MINUTES=10` |
+| `JokiOrderController` | Sisi pembeli joki | `store` (snapshot + invoice; tagihan aktif dipakai ulang), `paymentReturn`, `cancel`, `confirm`, `complain`, `attachment` |
+| `Admin\JokiOrderAdminController` | Sisi admin & penjoki | `authorizeManage` vs `authorizeWork`; `assignableUsers()` (Joki/Administrator/Superuser aktif & tidak di-ban); `workerStats` |
+| `Admin\JokiViolationController` | Aturan, catatan manual, ban/unban | ban mengembalikan order aktif ke antrean (`unassign`) |
+| `RefundController` | Sisi pembeli refund | `BANK_RULES` (validasi rekening) dipakai ulang admin |
+| `Admin\RefundAdminController` | Tinjau/setujui/tolak/transfer | semua aksi lewat `RefundService`; filter `overdue` |
+| `FinanceController` | Finance lama (DataTables, ekspor, refund modal) | `refundTransition` + hook ke `RefundService` |
+| `FinanceReportController` | Laporan & KPI + CSV | rumus di §13.2; `chatResponseMinutes` |
+| `DashboardController` | Dashboard | `getRevenueLast30Days` (catatan performa: 60 query) |
+| `ChatController` | Chat pembeli/penjoki/admin + inbox | `messages` (after/before), `send` (blok password/OTP, lampiran), `present()` |
+| `ReviewController` / `Admin\ReviewAdminController` | Ulasan publik/pembeli/admin | `Review::eligibilityError`, moderasi `forceFill` |
+| `CustomerOrderController` | Pesanan Saya | filter `aktif/selesai/bermasalah` |
+| `NotificationController` | Lonceng | `open` hanya memakai path URL (anti open-redirect) |
+| `ActivityLogController` | Log + filter | `redact()` kunci sensitif |
+| `SitemapController` | sitemap.xml | XML dibangun langsung (bukan Blade) |
+| `Auth\*`, `Auth\GoogleController` | Breeze + Google | `LoginRedirect::to()`; Google cocokkan `google_id` |
+| `AkunGameController` | Stok akun | kredensial terenkripsi, akses dicatat (`activity('kredensial')`) |
+| `UserController`, `RoleController`, `PermissionController`, `MenuController`, `AksesRoleController` | Konfigurasi | hanya Superuser yang boleh memberi role Superuser |
+| `TopUpController`, `DitusiWebhookController`, `Admin\Ditusi*` | Top-up | diblokir `topup.enabled` |
+
+---
+
+## 24. Model, relasi & method penting
+| Model (tabel) | Relasi | Method/aturan penting |
+|---|---|---|
+| `User` | roles (Spatie), notifications | `isStaff()`, `homeRoute()`, `hasFinancialRecords()`, `isJokiBanned()`, `isBannableWorker()`; cast `password` hashed |
+| `AkunGame` (akun_game) | game, kategoriAkun, server, simpan, characters (many-to-many) | cast `encrypted` untuk email/password/email_password; `$hidden` agar tidak ikut JSON |
+| `Transaction` (transactions) | akunGame, user, refundRequests (morph) | `markPaid()` (idempotent, exception), `markExpired()`, `expireStalePending()`, `releaseAkunLock()` |
+| `ListJoki` (list_jokis) | game | soft delete; katalog |
+| `JokiOrder` | user, service, assignee, events, refundRequests | `ALLOWED` (state machine), `transition()`, `markPaid()`, `markPaymentClosed()`, `cancelByAdmin()`, `confirmRefund()`, `autoCompleteStale()`, `isManagedBy/isWorkableBy/isVisibleTo()` |
+| `JokiOrderEvent` | order, user | timeline; `worker_id`; `UPDATED_AT = null` (hanya created_at) |
+| `JokiViolationRule`, `JokiViolation` | rule, user, order, creator | `EVENT_TYPES` |
+| `RefundRequest` | refundable (morph: JokiOrder/Transaction), user, reviewer, completer | `OPEN`, `deadline()`, `isOverdue()`, `hasBankDetails()`, `maskedAccount()`; `account_number` encrypted |
+| `Conversation` | customer, subject (morph), messages, reads | `forSupport()`, `forSubject()`, `isParticipant()`, `unreadCountFor()`, `markReadBy()`, `notificationRecipients()` |
+| `ChatMessage`, `ConversationRead` | conversation, user | `SENSITIVE_PATTERNS`, `looksSensitive()` |
+| `Review` | user, reviewable (morph), service, game, replier | `eligibilityError()`, `summary()`, `publicName()`; scope `published` |
+| `KategoriGame`, `KategoriAkun`, `ServerGame`, `MasterCharacter`, `MasterSimpan` | master data | — |
+| `Navigation`/`Menu` (navigations), `Role`/`AksesRole`, `Permission` | menu & akses | `getMenus()` di `app/Helpers/MenuHelper.php` |
+| `Ditusi*` | top-up | tidak aktif |
+| `Produk`, `KategoriProduk` | sisa template | tidak dipakai bisnis |
+
+**Polymorphic (morph):** satu kolom pasangan `*_type` + `*_id` bisa menunjuk ke dua jenis tabel. Contoh: `refund_requests.refundable_type = App\Models\JokiOrder` dan `refundable_id = 15`. Dengan begitu refund, ulasan, dan chat bisa dipakai untuk akun maupun joki tanpa tabel ganda.
+
+**Activity log otomatis:** model dengan trait `LogsActivity` (User, AkunGame, Transaction, JokiOrder, RefundRequest, Review, JokiViolationRule, Role, Menu) mencatat perubahan kolom tertentu saja (`logOnly`), tidak termasuk rahasia.
+
+---
+
+## 25. Service, helper, notifikasi, middleware, command, config
+| File | Fungsi |
+|---|---|
+| `app/Services/RefundService.php` | Semua langkah refund + kelayakan + SLA text; aturan 3 hari akun |
+| `app/Services/JokiViolationMonitor.php` | Deteksi pelanggaran + statistik penjoki |
+| `app/Services/OrderNotifier.php` | Peta kejadian order → notifikasi/email |
+| `app/Services/DitusiService.php` | Klien API top-up (tidak aktif; aman saat config kosong) |
+| `app/Support/Notify.php` | Kirim notifikasi aman (lonceng langsung, email antrean, dedupe `ref`, `managers()`) |
+| `app/Support/LoginRedirect.php` | Tujuan setelah login (buang URL staf untuk customer) |
+| `app/Notifications/SystemNotification.php` | Satu format notifikasi (database + mail, `ShouldQueue`, tries 3) |
+| `app/Helpers/MenuHelper.php` | `getMenus()` & helper role-akses lama (dimuat `MenuHelperServiceProvider`) |
+| `app/Http/Middleware/EnsureStaff.php` | Tolak user yang hanya Customer dari area admin |
+| `app/Http/Middleware/EnsureTopupEnabled.php` | Kill switch top-up |
+| `app/Providers/AppServiceProvider.php` | `Gate::before` → Superuser lolos semua izin |
+| `bootstrap/app.php` | Registrasi route (web, api, console, `/up`), alias middleware (`staff`, `topup.enabled`), arah redirect user yang sudah login, urutan cek staf sebelum route model binding |
+| `routes/api.php` | Webhook Xendit & Ditusi (grup API: tanpa sesi & CSRF, diamankan token) |
+| `routes/console.php` | Jadwal command (§16) |
+| Command `app:grant-superuser {email}` | Memberi role Superuser lewat terminal (tercatat di log) |
+| Command `transactions:expire`, `joki:expire-payments`, `joki:auto-complete`, `refunds:remind-overdue` | Tugas berkala |
+| Command `ditusi:sync-games`, `ditusi:sync-products` | Sinkron top-up (menolak jalan selama top-up off) |
+| `config/store.php` | Pengaturan toko (§13.4) |
+| `config/xendit.php` | Secret & token webhook dari `.env` |
+| `config/topup.php` | `TOPUP_ENABLED` |
+| `config/services.php` | Google OAuth (redirect otomatis dari `APP_URL` bila kosong) |
+
+---
+
+## 26. Potongan kode penting (dengan penjelasan)
+
+### 26.1 Perubahan status joki yang aman — `app/Models/JokiOrder.php`
+```php
+public function transition(string $to, ?User $actor, ?string $note = null, array $changes = [], string $type = 'status', ?string $attachment = null): self
+{
+    $event = null;
+
+    DB::transaction(function () use ($to, $actor, $note, $changes, $type, $attachment, &$event) {
+        $fresh = self::whereKey($this->id)->lockForUpdate()->firstOrFail();   // (1) kunci baris
+
+        if (! $fresh->canTransitionTo($to)) {                                  // (2) cek tabel ALLOWED
+            throw new DomainException("Status order tidak bisa diubah dari {$fresh->statusLabel()} ke …");
+        }
+
+        $from = $fresh->status;
+        $timestamps = match ($to) {                                            // (3) cap waktu otomatis
+            'awaiting_confirmation' => ['awaiting_confirmation_at' => now()],
+            'completed' => ['completed_at' => now()],
+            'cancelled' => ['cancelled_at' => now()],
+            default => [],
+        };
+
+        $worker = $fresh->assigned_user_id;                                    // (4) penjoki sebelum perubahan
+        $fresh->update(['status' => $to] + $timestamps + $changes);
+        $event = $fresh->events()->create([...]);                              // (5) timeline/audit
+    });
+
+    try { \App\Services\JokiViolationMonitor::check($event); }               // (6) setelah commit
+    catch (\Throwable $e) { \Log::error(...); }                              //     gagal ≠ batal
+
+    $this->refresh();
+    \App\Services\OrderNotifier::jokiEvent($this, $event);                     // (7) notifikasi
+
+    return $this;
+}
+```
+Mengapa begini: (1) mencegah dua orang mengubah order bersamaan; (2) status hanya bisa berpindah sesuai aturan; (5) setiap perubahan bisa ditelusuri; (6)–(7) efek samping dijalankan setelah data pasti tersimpan, sehingga gagal kirim notifikasi tidak membatalkan perubahan status.
+
+### 26.2 Verifikasi webhook — `PaymentController::handleWebhook`
+```php
+$expectedToken = (string) config('xendit.webhook_verification_token');
+if ($expectedToken === '') {                       // belum dikonfigurasi → tolak semua (fail closed)
+    return response()->json(['status' => 'webhook not configured'], 503);
+}
+$receivedToken = (string) $request->header('x-callback-token');
+if ($receivedToken === '' || ! hash_equals($expectedToken, $receivedToken)) {   // perbandingan waktu-konstan
+    return response()->json(['status' => 'invalid token'], 401);
+}
+// lalu: prefix INV-/JOKI- → cocokkan invoice ID → cocokkan nominal & IDR → markPaid() (idempotent)
+```
+
+### 26.3 Notifikasi yang tidak bisa menggagalkan proses — `app/Support/Notify.php`
+```php
+public static function user(?User $user, SystemNotification $notification): void
+{
+    if (! $user || ($notification->ref && self::hasUnread($user, $notification->ref))) {
+        return;                                              // dedupe: masih ada notifikasi belum dibaca dengan ref sama
+    }
+    try { $user->notifyNow($notification, ['database']); }  // lonceng langsung
+    catch (\Throwable $e) { Log::error(...); }
+
+    if ($notification->mail) {
+        try {
+            $mail = clone $notification;
+            $mail->onlyChannels = ['mail'];
+            $user->notify($mail);                            // ShouldQueue → masuk tabel jobs, dikirim queue:work
+        } catch (\Throwable $e) { Log::error(...); }
+    }
+}
+```
+
+### 26.4 Batas waktu refund — `app/Models/RefundRequest.php`
+```php
+public function deadline(): ?Carbon
+{
+    if ($this->status === 'requested') {
+        return $this->created_at->copy()->addHours((int) config('store.refund_review_hours', 24));
+    }
+    if ($this->status === 'approved' && $this->hasBankDetails()) {
+        $start = collect([$this->reviewed_at, $this->bank_completed_at])->filter()->max() ?? $this->updated_at;
+        return $start->copy()->addHours((int) config('store.refund_transfer_hours', 48));
+    }
+    return null;   // selesai, ditolak, atau menunggu rekening pembeli
+}
+```
+
+### 26.5 Polling chat yang hemat — `chat/partials/thread.blade.php` (JavaScript)
+```js
+async function poll() {
+    const data = await get(lastId ? { after: lastId } : {});  // hanya pesan baru
+    append(data.messages);          // dedupe via Set "seen" → pesan tidak tampil dua kali
+    markRead(data.others_read);     // tampilkan "Dibaca"
+    schedule();                     // 4 dtk (aktif) / 15 dtk (tab tersembunyi)
+}
+```
+
+### 26.6 Pola izin di controller
+```php
+Gate::authorize('update finance/refunds');                  // izin peran (403 bila tidak punya)
+abort_unless($order->user_id === $request->user()->id, 403); // kepemilikan data
+abort_unless($conversation->isParticipant($user), 403);      // aturan khusus di model
+```
+
+---
+
+## 27. Resep: cara menambah fitur dengan aman
+1. **Baca dulu:** `CLAUDE.md`, `06_HANDOFF_LOG.md`, dokumen ini. Buat branch baru dari branch kerja terakhir (jangan langsung ke `main`).
+2. **Database:** buat migration **baru** yang hanya menambah tabel/kolom (`php artisan make:migration`). `down()` harus menolak bila data sudah ada. Backup `fickry` sebelum `php artisan migrate`.
+3. **Izin & menu:** tambahkan permission (`read x/y`, `update x/y`) dan baris `navigations` lewat migration (contoh: `2026_11_30_000002_add_finance_report_permission_and_menu.php`). Perbarui juga seeder untuk instalasi baru, tetapi **jangan** jalankan seeder di `fickry`.
+4. **Model:** relasi, `$fillable` minimal (kolom sensitif/moderasi diisi lewat `forceFill`), cast `encrypted` untuk data rahasia, `LogsActivity` untuk audit.
+5. **Logika bisnis:** di Service atau method model. Aksi yang mengubah status/uang memakai `DB::transaction` + `lockForUpdate` + cek status sebelumnya (idempotent).
+6. **Controller:** `Gate::authorize(...)` + cek kepemilikan + `validate(...)`. Tetap tipis.
+7. **Route:** di grup yang benar (publik / `auth` / `auth,staff`), tambahkan `verified`/`throttle` bila ada transaksi atau spam.
+8. **View:** admin `@extends('layouts.main')` (kirim `$title`), toko `@extends('layouts.mainfront')`. Jangan campur `@php(...)` satu baris dengan blok `@php … @endphp` di file yang sama (Blade error). Selalu sediakan keadaan kosong/error.
+9. **Notifikasi:** `Notify::user(...)` / `Notify::managers(...)` dengan `SystemNotification` (email hanya untuk kejadian penting).
+10. **Test:** buat `tests/Feature/{Modul}/…Test.php` dengan `RefreshDatabase`. Uji jalur sukses, ditolak (role lain/pemilik lain), validasi, dan kasus ganda/bersamaan. Mock Xendit dengan `$this->app->instance(InvoiceApi::class, $mock)`, gunakan `Storage::fake`, `Notification::fake`, `Queue::fake`.
+11. **Verifikasi:** `php artisan test`, `php artisan route:cache && php artisan view:cache` lalu `optimize:clear`, `npm run build` bila ada kelas Tailwind baru.
+12. **Catat** di `06_HANDOFF_LOG.md` (masalah, perubahan, file, DB, test yang benar-benar dijalankan, rollback).
+
+---
+
+## 28. Riwayat migrasi database (berurutan)
+| Migration | Isi |
+|---|---|
+| `0001_01_01_*` | Tabel cache & jobs (bawaan Laravel) |
+| `2024_02_10_…_create_navigation_table` | Menu admin |
+| `2024_05_30_…permission_tables`, `…activity_log…` | Spatie Permission & Activitylog |
+| `2025_12_01_…users`, `…kategori`, `…produk` | Users, sisa template produk |
+| `2026_02–03_…` | Master game: kategori_game, kategori_akun, server, master_character, master_simpan, akun_game (+ karakter) |
+| `2026_04_02_…list_jokis` | Katalog joki |
+| `2026_05_28_…transactions` (+expired_at) | Transaksi akun |
+| `2026_07_16_…finance_menu` | Menu Finance |
+| `2026_09_28_…ditusi…` | Tabel top-up |
+| `2026_11_26_000001…000004` | **Phase 1:** kolom pembayaran Xendit, enkripsi kredensial akun, FK restrict data finansial, kolom refund transaksi |
+| `2026_11_27_000001` | **Phase 2:** kolom auth (google_id, verifikasi) |
+| `2026_11_27_100001/100002` | **Phase 3:** joki_orders, joki_order_events, role Joki, menu Order Joki |
+| `2026_11_28_000001/000002` | **Phase 3 lanjutan:** ban penjoki, worker_id, aturan & catatan pelanggaran, refund_requests, notifications, izin & menu |
+| `2026_11_29_000001/000002` | **Phase 4:** conversations, chat_messages, conversation_reads, reviews; menu Layanan Pelanggan |
+| `2026_11_30_000001/000002` | **Phase 5:** bank_completed_at (SLA refund), izin & menu Laporan & KPI |
+
+---
+
+## 29. Peta view (tampilan) & test
+### 29.1 View
+| Folder `resources/views/` | Isi |
+|---|---|
+| `layouts/` | `main` (admin: header, sidebar), `mainfront` (toko) |
+| `components/` | `navfront` (navbar toko + lonceng + gelembung chat), `frontfooter` |
+| `pages/` | halaman toko: beranda, akun (`front-accounts/`), joki (`front-joki/`), top-up, kebijakan (`policy/`) |
+| `auth/`, `login_new` | login, daftar, lupa/reset password, verifikasi |
+| `payment/` | checkout, sukses, gagal, riwayat |
+| `joki-orders/` | pesanan joki pembeli |
+| `customer/orders` | Pesanan Saya |
+| `refunds/`, `reviews/`, `chat/`, `notifications/` | modul pembeli (+ partial chat & ringkasan ulasan) |
+| `admin/joki-orders`, `admin/joki-violations`, `admin/refunds`, `admin/reviews`, `admin/ditusi` | modul admin baru |
+| `dashboard`, `finance/` (index, report), `konfigurasi/` (role, menu, user, activity-log…), `master/`, `pembelian/` | admin lama + laporan |
+
+### 29.2 Test (179)
+| File | Yang diuji |
+|---|---|
+| `Auth/*` (42) | login, daftar, verifikasi, reset, Google, redirect setelah login, tampilan |
+| `Payment/AccountPaymentFlowTest`, `WebhookSecurityTest`, `RefundTest` | checkout, kunci akun, webhook (token/nominal/replay), pembayaran terlambat, refund Finance |
+| `Account/CredentialProtectionTest` | kredensial hanya untuk pembeli sah, terenkripsi |
+| `Joki/JokiOrderFlowTest` (26+), `JokiViolationTest` | alur joki lengkap, isolasi penjoki, pelepasan, pelanggaran, ban |
+| `Refund/*` | alur refund akun & joki, SLA, antrean email |
+| `Chat/ChatTest` | isolasi percakapan, unread/read, paginasi, lampiran, blok password/OTP |
+| `Review/ReviewTest` | kelayakan, unik, moderasi, agregat, filter |
+| `Notification/OrderNotificationTest` | penerima & email yang benar, tanpa duplikat |
+| `Customer/CustomerCenterTest` | Pesanan Saya, menu |
+| `Admin/ActivityLogAndNotificationTest` | log aktivitas & notifikasi |
+| `Security/*` | akses admin, audit log, retensi data finansial, top-up terkunci |
+| `Release/*` | laporan & KPI, kebijakan, sitemap, CRLF email |

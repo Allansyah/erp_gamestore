@@ -1,7 +1,7 @@
 # Keputusan Owner V3 — Daftar Pertanyaan
 
-**Untuk:** owner. **Status:** Step 3, menunggu jawaban. Setelah lengkap, jawaban dirangkum ke `docs/BUSINESS_RULES_V3.md`, lalu menjadi dasar PRD V3 (Step 4).
-**Dasar:** `AUDIT_PROJECT_V3.md`, `RANCANGAN_ARSITEKTUR_V3.md`, `BRAINSTORM_FITUR_USULAN.md`, `RINGKASAN_PROJECT.md`.
+**Untuk:** owner. **Status:** Step 3, menunggu jawaban. Setelah lengkap, jawaban dirangkum ke `docs/16_BUSINESS_RULES_V3.md`, lalu menjadi dasar `docs/17_PRD_V3.md` (Step 4).
+**Dasar:** `14_AUDIT_PROJECT_V3.md`, `13_RANCANGAN_ARSITEKTUR_V3.md`, `11_BRAINSTORM_FITUR_USULAN.md`, `01_RINGKASAN_PROJECT.md`.
 
 **Cara menjawab:** tulis pilihan di baris **Jawaban owner**, misalnya `B` atau `A, tapi …`. Boleh menjawab "ikut rekomendasi" untuk satu modul sekaligus. Aturan existing (refund 100%, komplain akun 3 hari, SLA 24 jam/2×24 jam, chat 24 jam, auto-selesai joki 3 hari, batas bayar 10 menit, tanpa denda penjoki, ban manual, top-up off) **tetap berlaku** kecuali Anda menulis perubahan.
 
@@ -29,7 +29,7 @@ Format tiap keputusan: **Masalah → Pilihan (+/−) → Rekomendasi → Risiko 
 
 ### A3. Performance budget
 - **Masalah:** butuh target terukur sebelum menyebut website "cepat".
-- **Pilihan:** A) Pakai usulan `RANCANGAN_ARSITEKTUR_V3.md` §6.3 (LCP ≤ 2,5 s, katalog p95 ≤ 500 ms, admin p95 ≤ 2 s, polling chat ≤ 150 ms, regresi ≤ 10%/fase). B) Lebih longgar dulu, lalu diperketat setelah baseline. C) Tetapkan setelah baseline diukur.
+- **Pilihan:** A) Pakai usulan `13_RANCANGAN_ARSITEKTUR_V3.md` §6.3 (LCP ≤ 2,5 s, katalog p95 ≤ 500 ms, admin p95 ≤ 2 s, polling chat ≤ 150 ms, regresi ≤ 10%/fase). B) Lebih longgar dulu, lalu diperketat setelah baseline. C) Tetapkan setelah baseline diukur.
 - **Rekomendasi:** **A sebagai target, C untuk angka final** (ukur dulu, lalu kunci).
 - **Risiko:** target tanpa baseline bisa tidak realistis untuk hosting murah.
 - **Jawaban owner:** (sebutkan juga perkiraan volume 12 bulan: jumlah akun stok, order/bulan, pengguna aktif bersamaan)

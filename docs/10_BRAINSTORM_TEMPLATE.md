@@ -1,11 +1,11 @@
 # Brainstorming Fitur Baru — Mandors Jawa Store
 
-> File kerja owner: bebas diubah. Bawa file ini **bersama `docs/RINGKASAN_PROJECT.md`** saat berdiskusi dengan AI lain.
+> File kerja owner: bebas diubah. Bawa file ini **bersama `docs/01_RINGKASAN_PROJECT.md`** saat berdiskusi dengan AI lain.
 > Fitur yang sudah matang dipindahkan ke PRD (versi berikutnya) dan dikerjakan sebagai fase baru dengan persetujuan owner.
 
 ## Pesan untuk AI yang diajak diskusi
 Kamu membantu owner Mandors Jawa Store (toko akun game + jasa joki; top-up belum aktif) merancang fitur baru.
-Baca `RINGKASAN_PROJECT.md` dulu — itu kondisi project yang sudah dibangun. Untuk setiap ide di bawah:
+Baca `01_RINGKASAN_PROJECT.md` dulu — itu kondisi project yang sudah dibangun. Untuk setiap ide di bawah:
 1. Jelaskan manfaatnya untuk pembeli/owner secara singkat.
 2. **Cek bentrok** dengan §5 (aturan bisnis yang sudah diputuskan) dan §8 (batasan wajib) di ringkasan. Sebutkan nomor aturannya bila bentrok.
 3. Sebutkan bagian yang terdampak (pembayaran, refund, role/akses, chat, laporan, database, hosting, email).

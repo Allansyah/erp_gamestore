@@ -1,10 +1,10 @@
 # Brainstorming Fitur Baru — Mandors Jawa Store
 
-> Usulan backlog owner berdasarkan `docs/RINGKASAN_PROJECT.md` (27 November 2026) dan diskusi pengembangan admin/customer. Bawa kedua dokumen bersama PRD V2. Ini bukan persetujuan implementasi, bukan hasil audit repo, dan tidak mengubah aturan bisnis existing.
+> Usulan backlog owner berdasarkan `docs/01_RINGKASAN_PROJECT.md` (27 November 2026) dan diskusi pengembangan admin/customer. Bawa kedua dokumen bersama PRD V2. Ini bukan persetujuan implementasi, bukan hasil audit repo, dan tidak mengubah aturan bisnis existing.
 
 ## Pesan untuk AI/Claude Code
 
-Baca `docs/RINGKASAN_PROJECT.md`, `docs/PRD_Mandors_Jawa_Store_V2.md`, `HANDOFF.md` dan `CLAUDE.md` (gunakan lokasi aktual di repo). Cek branch dan kode aktual secara read-only. Cocokkan setiap ide terhadap §5 (aturan bisnis ditulis sebagai topik, bukan nomor) dan §8 (batasan bernomor). Jangan menganggap fitur §9 sudah tersedia. Jangan membuat atau menjalankan migrasi, install dependency, melakukan push/merge, mengaktifkan pembayaran live/top-up, atau mengubah kode sampai owner menyetujui rencana. Ukuran pekerjaan di sini relatif, bukan estimasi waktu. Semua keputusan akhir di bawah masih berupa rekomendasi.
+Baca `docs/01_RINGKASAN_PROJECT.md`, `docs/03_PRD_V2_RENCANA_AWAL.md`, `06_HANDOFF_LOG.md` dan `CLAUDE.md` (gunakan lokasi aktual di repo). Cek branch dan kode aktual secara read-only. Cocokkan setiap ide terhadap §5 (aturan bisnis ditulis sebagai topik, bukan nomor) dan §8 (batasan bernomor). Jangan menganggap fitur §9 sudah tersedia. Jangan membuat atau menjalankan migrasi, install dependency, melakukan push/merge, mengaktifkan pembayaran live/top-up, atau mengubah kode sampai owner menyetujui rencana. Ukuran pekerjaan di sini relatif, bukan estimasi waktu. Semua keputusan akhir di bawah masih berupa rekomendasi.
 
 ## Gate sebelum pengembangan dan rilis
 

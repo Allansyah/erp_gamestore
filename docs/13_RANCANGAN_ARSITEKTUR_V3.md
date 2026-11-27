@@ -1,8 +1,8 @@
 # Rancangan Arsitektur V3 — Feature Management, Modular Architecture & Performance
 
 **Untuk:** owner (diskusi) dan bahan PRD V3. **Status:** Step 1 — usulan, **belum disetujui**. Tidak ada kode, migrasi, dependency, atau commit yang dibuat untuk dokumen ini.
-**Dasar:** `CLAUDE.md`, PRD V2, `RINGKASAN_PROJECT.md`, `BRAINSTORM_FITUR_USULAN.md` (23 ide), `BRAINSTORM_ARCHITECTURE_PERFORMANCE.md`, `HANDOFF.md`, `DEPLOYMENT.md`, dan audit read-only repo (branch `phase-5`, 27-11-2026).
-**Langkah berikutnya:** Step 2 (audit menyeluruh → `AUDIT_PROJECT_V3.md`), Step 3 (keputusan owner → `BUSINESS_RULES_V3.md`), Step 4 (PRD V3).
+**Dasar:** `CLAUDE.md`, PRD V2, `01_RINGKASAN_PROJECT.md`, `11_BRAINSTORM_FITUR_USULAN.md` (23 ide), `12_BRAINSTORM_ARSITEKTUR_PERFORMA.md`, `06_HANDOFF_LOG.md`, `04_DEPLOYMENT.md`, dan audit read-only repo (branch `phase-5`, 27-11-2026).
+**Langkah berikutnya:** Step 2 (audit menyeluruh → `14_AUDIT_PROJECT_V3.md`), Step 3 (keputusan owner → `16_BUSINESS_RULES_V3.md`), Step 4 (`17_PRD_V3.md`).
 
 Label bukti di dokumen ini:
 - **[Terbukti]** = terlihat langsung di kode/konfigurasi.
@@ -234,7 +234,7 @@ B7 Alpine ganda · B8 dashboard 60 query → 1 · B9 N+1 unread chat · B10 stat
 8. Pengecekan flag tidak menambah query setelah request pertama (diuji dengan hitung query).
 9. Cache gagal → fitur opsional fail-closed, kewajiban tetap jalan.
 
-**Setiap modul baru:** mengikuti Definition of Done di `BRAINSTORM_ARCHITECTURE_PERFORMANCE.md` §7, ditambah memenuhi budget §6.3 atau melaporkan blocker.
+**Setiap modul baru:** mengikuti Definition of Done di `12_BRAINSTORM_ARSITEKTUR_PERFORMA.md` §7, ditambah memenuhi budget §6.3 atau melaporkan blocker.
 
 ---
 

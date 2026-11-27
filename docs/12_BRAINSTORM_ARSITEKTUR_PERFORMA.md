@@ -2,13 +2,13 @@
 
 **Project:** Mandors Jawa Store  
 **Status:** Usulan kebutuhan V3 — bahan audit dan diskusi, bukan izin implementasi.  
-**Baseline:** `docs/RINGKASAN_PROJECT.md` (27 November 2026), PRD V2, dan repository aktual.
+**Baseline:** `docs/01_RINGKASAN_PROJECT.md` (27 November 2026), PRD V2, dan repository aktual.
 
-Baca bersama `docs/BRAINSTORM_FITUR_USULAN.md`, `docs/BRAINSTORM_FITUR.md`, `CLAUDE.md`, `HANDOFF.md`, dan `DEPLOYMENT.md` (sesuaikan lokasi dengan repository). Ringkasan project menjelaskan kondisi yang dilaporkan sampai Phase 5; fitur yang direncanakan bukan bukti implementasi. Jangan menimpa PRD V2 atau mengubah keputusan bisnis tanpa persetujuan owner.
+Baca bersama `docs/11_BRAINSTORM_FITUR_USULAN.md`, `docs/10_BRAINSTORM_TEMPLATE.md`, `CLAUDE.md`, `06_HANDOFF_LOG.md`, dan `04_DEPLOYMENT.md` (sesuaikan lokasi dengan repository). Ringkasan project menjelaskan kondisi yang dilaporkan sampai Phase 5; fitur yang direncanakan bukan bukti implementasi. Jangan menimpa PRD V2 atau mengubah keputusan bisnis tanpa persetujuan owner.
 
 ## 1. Product Direction
 
-Seluruh fitur baru dalam `BRAINSTORM_FITUR_USULAN.md` menjadi target pengembangan jangka panjang Mandors Jawa Store. Owner tidak mempermasalahkan banyaknya fitur selama masing-masing memiliki manfaat nyata, berfungsi baik, aman, profesional, terintegrasi, optimal, dan mudah dipelihara.
+Seluruh fitur baru dalam `11_BRAINSTORM_FITUR_USULAN.md` menjadi target pengembangan jangka panjang Mandors Jawa Store. Owner tidak mempermasalahkan banyaknya fitur selama masing-masing memiliki manfaat nyata, berfungsi baik, aman, profesional, terintegrasi, optimal, dan mudah dipelihara.
 
 Targetnya adalah aplikasi komersial profesional, bukan sekadar kumpulan halaman CRUD. Pengembangan dilakukan bertahap setelah audit dan persetujuan owner. Fitur baru yang belum siap tidak boleh aktif untuk customer.
 
@@ -123,7 +123,7 @@ Baseline dari ringkasan: HTTP polling sekitar empat detik, bukan WebSocket.
 
 Definisikan dependency setiap fitur dan kebijakan ketika dependency dinonaktifkan. Contoh: redeem poin memerlukan modul reward dan checkout yang siap; affiliate memerlukan order selesai, aturan komisi dan finance; promo membutuhkan perhitungan harga di backend.
 
-Pertahankan `RINGKASAN_PROJECT.md` §5 dan §8, kecuali perubahan aturan telah disetujui owner:
+Pertahankan `01_RINGKASAN_PROJECT.md` §5 dan §8, kecuali perubahan aturan telah disetujui owner:
 
 1. Status pembayaran hanya dari webhook/verifikasi Xendit; bukan redirect atau bukti upload pembeli.
 2. Tidak meminta atau menyimpan password, PIN, OTP akun game pembeli pada joki/chat.
@@ -194,7 +194,7 @@ Setiap modul baru dianggap selesai apabila:
 
 ## 8. Instruksi pengerjaan saat ini untuk Claude Code
 
-Baca `CLAUDE.md`, PRD V2, `RINGKASAN_PROJECT.md`, `BRAINSTORM_FITUR.md`, `BRAINSTORM_FITUR_USULAN.md`, file ini, `HANDOFF.md`, dan dokumentasi deployment terkait.
+Baca `CLAUDE.md`, PRD V2, `01_RINGKASAN_PROJECT.md`, `10_BRAINSTORM_TEMPLATE.md`, `11_BRAINSTORM_FITUR_USULAN.md`, file ini, `06_HANDOFF_LOG.md`, dan dokumentasi deployment terkait.
 
 Audit repository aktual secara read-only. Identifikasi fitur existing, sebagian tersedia, belum tersedia, bentrok dengan aturan, dependency, dan kekurangan teknis. Verifikasi status Phase 0–5, UAT, branch upgrade Laravel, role lama, dan baseline pengujian. Jangan menganggap seluruh fitur usulan sudah disetujui atau sudah tersedia.
 

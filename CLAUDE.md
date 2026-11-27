@@ -66,7 +66,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 5. Mandors Jawa Store — project-specific instructions
 
-- Read `PRD_Mandors_Jawa_Store_V2.md`, inspect the actual repository, `git status`, `composer.json`, lock files, routes, migrations, models and tests before proposing a patch. The PRD is a plan, not evidence of implemented code.
+- Read `03_PRD_V2_RENCANA_AWAL.md`, inspect the actual repository, `git status`, `composer.json`, lock files, routes, migrations, models and tests before proposing a patch. The PRD is a plan, not evidence of implemented code.
 - Preserve the Blade/Tailwind/Alpine storefront, Blade/Metronic admin, Breeze authentication and Spatie authorization unless an approved requirement demands otherwise. Do not reinstall scaffolding over customized files.
 - Work on one approved phase and requirement ID at a time. Prioritize takeover and access control; use a supported Laravel version before production. Check dependency compatibility before any upgrade.
 - Treat all legacy integration keys, customer data, account credentials and the original owner's infrastructure as out of scope without explicit authorization. Never print or commit secrets. Use owner-controlled test services and sanitized fixtures only.
@@ -78,6 +78,6 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 6. Handoff log (wajib)
 
-- Sebelum mulai bekerja, baca `docs/HANDOFF.md` untuk status fase, keputusan owner dan pekerjaan terakhir.
-- Setiap selesai (atau berhenti di tengah) satu task, tambahkan entri di `docs/HANDOFF.md` sesuai format di file tersebut: masalah, perubahan, file, DB/config, test yang benar-benar dijalankan, langkah berikutnya, rollback.
+- Sebelum mulai bekerja, baca `docs/06_HANDOFF_LOG.md` untuk status fase, keputusan owner dan pekerjaan terakhir.
+- Setiap selesai (atau berhenti di tengah) satu task, tambahkan entri di `docs/06_HANDOFF_LOG.md` sesuai format di file tersebut: masalah, perubahan, file, DB/config, test yang benar-benar dijalankan, langkah berikutnya, rollback.
 - Test hanya boleh berjalan di database `mandor_test` (lihat `phpunit.xml` dan guard di `tests/TestCase.php`); jangan pernah mengarahkan test ke database utama.

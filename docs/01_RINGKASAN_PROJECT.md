@@ -2,7 +2,7 @@
 
 > **Untuk siapa:** owner dan AI/konsultan lain yang diajak brainstorming fitur baru.
 > **Kegunaan:** gambaran kondisi project yang SEBENARNYA sudah dibangun, aturan bisnis yang sudah diputuskan, dan batasannya — supaya usulan fitur baru bisa dicek apakah bentrok.
-> **Dokumen lain:** `PRD_Mandors_Jawa_Store_V2.md` = rencana awal (sebelum pengerjaan; sebagian keputusan sudah berubah, lihat §5). `HANDOFF.md` = log teknis rinci per pekerjaan. `DEPLOYMENT.md` = panduan rilis. `history.md` (root) = catatan lama pemilik sebelumnya tentang integrasi top-up Ditusi, **bukan** kondisi sekarang.
+> **Dokumen lain:** `03_PRD_V2_RENCANA_AWAL.md` = rencana awal (sebelum pengerjaan; sebagian keputusan sudah berubah, lihat §5). `06_HANDOFF_LOG.md` = log teknis rinci per pekerjaan. `04_DEPLOYMENT.md` = panduan rilis. `history.md` (root) = catatan lama pemilik sebelumnya tentang integrasi top-up Ditusi, **bukan** kondisi sekarang.
 
 ---
 
