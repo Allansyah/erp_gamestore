@@ -13,7 +13,8 @@ Nomor di depan nama file = urutan baca. Seri **0x** menjelaskan project yang **s
 | 05 | `05_TOPUP_READINESS.md` | Kondisi & rancangan top-up (masih terkunci) | Saat membahas Phase 6 |
 | 06 | `06_HANDOFF_LOG.md` | Log teknis setiap pekerjaan (perubahan, test, rollback). Wajib dibaca AI/developer sebelum bekerja | Developer/AI |
 | 07 | `07_AKUN_UJI.md` | Daftar akun uji semua role (tanpa password) + skenario uji. Password di `07_AKUN_UJI_PASSWORD.local.md` (lokal saja, tidak ke GitHub) | Owner & penguji |
-| 08 | `08_LAPORAN_BUG_UAT.md` | Tempat owner mencatat bug & alur yang membingungkan saat uji coba | Owner → developer |
+| 08 | `08_LAPORAN_BUG_UAT.md` | Tempat owner mencatat bug & alur yang membingungkan saat uji coba. Berisi juga **17 temuan audit AI (AI-01…AI-17)** | Owner → developer |
+| 09 | `09_BRIEF_ALUR_BISNIS_UNTUK_GPT.md` | Brief lengkap alur bisnis, alur per role, peta halaman, status, kode Mermaid, daftar diagram & screenshot. **Salin ke ChatGPT** untuk dibuatkan diagram, ilustrasi, dan panduan pengguna | Owner → AI lain |
 
 ## Seri 1 — Perencanaan V3 (urut sesuai alur kerja)
 | No | File | Tahap | Status |
@@ -32,6 +33,7 @@ Nomor di depan nama file = urutan baca. Seri **0x** menjelaskan project yang **s
 - **Developer baru yang akan mengubah kode:** 01 → 02 (Bagian B) → 06 (entri terakhir) → `CLAUDE.md` di root.
 - **Merencanakan fitur baru:** 01 → 11 → 13 → 14 → 15.
 - **Menguji website:** 07 (akun uji) → catat temuan di 08.
+- **Membuat diagram/panduan bergambar dengan ChatGPT:** salin isi 09 + prompt di 09 §0.
 - **Mau online:** 04 → 14 §8.
 
 Catatan: `history.md` di folder root adalah catatan lama pemilik sebelumnya tentang integrasi top-up Ditusi, bukan kondisi project saat ini.

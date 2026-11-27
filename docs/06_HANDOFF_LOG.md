@@ -369,3 +369,9 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Dokumen: `docs/07_AKUN_UJI.md` (tanpa password) + `docs/07_AKUN_UJI_PASSWORD.local.md` (password, **lokal saja**; `.gitignore` ditambah `docs/*.local.*`), `docs/08_LAPORAN_BUG_UAT.md` (template laporan bug owner), indeks `00_BACA_DULU.md` diperbarui.
 - Temuan: role Manager & Sales punya `read dashboard` → bisa melihat omzet; izin lain menunjuk menu template yang tidak ada. Menunggu peninjauan role.
 - Test tidak dijalankan (tidak ada perubahan kode). Rollback akun: hapus 8 user `kerupuklan+*` atau pulihkan backup.
+
+## [2026-11-28] Audit penggunaan (UX/bisnis/keamanan/QA) + brief alur bisnis untuk GPT
+- Permintaan owner: audit website dari berbagai sudut pandang (apakah alur sudah maksimal) dan dokumen untuk diserahkan ke ChatGPT agar dibuatkan diagram alur bisnis, alur per role, alur website, ilustrasi, dan panduan pengguna bergambar.
+- Audit dicek langsung di kode & DB lokal (`route:list`, `navigations`, izin role, view navbar/pembayaran/top-up). Hasil: 17 temuan **AI-01…AI-17** ditambahkan ke `docs/08_LAPORAN_BUG_UAT.md`. Yang utama: detail pesanan akun berstatus refund/expired berjudul "Pembayaran Belum Diterima" (`payment/success.blade.php`); pesanan pembeli terpecah di 3 menu; link mati "Saldo & Point" & "Pengaturan" mobile (`href="#"`); judul "GameStore" di 13 view; 2 jalur refund admin; label menu admin campur bahasa; Manager/Sales melihat omzet; `UserController@store` tanpa validasi.
+- Dibuat `docs/09_BRIEF_ALUR_BISNIS_UNTUK_GPT.md` (prompt siap pakai, aktor, aturan bisnis, kamus status, sitemap, proses P1–P14, alur per role, kerangka Mermaid, daftar diagram D1–D16, skenario uji U1–U14, daftar screenshot S01–S19). Indeks `00_BACA_DULU.md` diperbarui.
+- **Belum ada perbaikan kode**; menunggu persetujuan owner atas temuan AI-xx. Test tidak dijalankan (dokumen saja).
