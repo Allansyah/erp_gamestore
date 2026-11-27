@@ -26,6 +26,11 @@
                             @if ($service->image && file_exists(storage_path('app/public/' . $service->image)))
                                 <img src="{{ asset('storage/' . $service->image) }}" alt="{{ $service->judul }}"
                                     class="w-full h-auto">
+                            @elseif ($gameIcon = $service->game?->image_url)
+                                <div class="relative aspect-square flex items-center justify-center overflow-hidden">
+                                    <img src="{{ $gameIcon }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-3xl opacity-40 scale-125">
+                                    <img src="{{ $gameIcon }}" alt="{{ $service->game->name }}" class="relative w-40 h-40 rounded-3xl shadow-2xl ring-1 ring-white/20">
+                                </div>
                             @else
                                 <div
                                     class="aspect-square bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">

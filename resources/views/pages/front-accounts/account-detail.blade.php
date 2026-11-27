@@ -29,6 +29,11 @@
                     @if ($account->image_url)
                         <img src="{{ $account->image_url }}" alt="{{ $account->unique_code }}"
                             class="w-full h-full object-cover">
+                    @elseif ($gameIcon = $account->game?->image_url)
+                        <div class="relative w-full h-full flex items-center justify-center overflow-hidden">
+                            <img src="{{ $gameIcon }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-3xl opacity-40 scale-125">
+                            <img src="{{ $gameIcon }}" alt="{{ $account->game->name }}" class="relative w-40 h-40 rounded-3xl shadow-2xl ring-1 ring-white/20">
+                        </div>
                     @else
                         <div class="w-full h-full flex items-center justify-center text-5xl">🎮</div>
                     @endif

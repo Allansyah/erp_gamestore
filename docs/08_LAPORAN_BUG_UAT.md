@@ -47,3 +47,5 @@ Audit dari sisi pengguna (UX), alur bisnis, keamanan, dan QA terhadap branch `ph
 | AI-15 | Legal | Rendah | Halaman Syarat, Privasi, Refund masih **draf** | `pages/policy/*` | Owner/ahli hukum meninjau isi |
 | AI-16 | Teknis / Performa | Rendah | Alpine dimuat dua kali; grafik dashboard 60 query; query N+1 di inbox chat | 14_AUDIT P-temuan | Perbaikan teknis (opsi C) |
 | AI-17 | QA | Rendah | Test otomatis menguji server (179), tetapi **belum ada test tampilan di browser** dan belum ada server staging | `tests/` | Setelah stabil: checklist UAT per role (09 §8) dan staging di server tim owner |
+
+**Pembaruan 28-11-2026 (branch `phase-5-ui-front`, desain ulang tampilan toko):** AI-03 selesai (Saldo & Point / Pengaturan mati disembunyikan); AI-07 selesai untuk halaman toko (judul tab memakai nama toko); AI-02 sebagian (menu pembeli dirapikan: "history" & "Pesanan Joki" dihapus dari menu, Pesanan Saya jadi pusat; halamannya masih ada); AI-08 sebagian (label "Segera" di menu Top Up + kartu "Segera hadir" di beranda); AI-16 sebagian (Alpine ganda di toko dihapus). Menunggu uji ulang owner.

@@ -19,16 +19,24 @@
     {{-- Image --}}
     <div class="relative aspect-[16/10] overflow-hidden bg-[#0d1420]">
         @if ($displayImage)
-            <img src="{{ $displayImage }}" alt="{{ $displayTitle }}"
+            <img src="{{ $displayImage }}" alt="{{ $displayTitle }}" loading="lazy"
                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+        @elseif ($gameIcon = $account->game?->image_url)
+            {{-- Belum ada foto akun: ikon game sebagai ilustrasi --}}
+            <img src="{{ $gameIcon }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-125">
+            <div class="relative w-full h-full flex items-center justify-center">
+                <img src="{{ $gameIcon }}" alt="{{ $displayGame }}" loading="lazy"
+                    class="w-20 h-20 rounded-2xl shadow-2xl ring-1 ring-white/20 transition-transform duration-500 group-hover:scale-110">
+            </div>
         @else
-            <img src="https://picsum.photos/seed/{{ $account->id }}/400/250" alt="{{ $displayTitle }}"
-                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+            <div class="w-full h-full bg-gradient-to-br from-indigo-600/40 to-violet-700/40 flex items-center justify-center text-3xl font-black text-white/60">
+                {{ mb_strtoupper(mb_substr($displayGame, 0, 2)) }}
+            </div>
         @endif
 
         {{-- Badge Tipe --}}
         <span
-            class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-[#5b6ef5] text-white font-['Syne',sans-serif] text-[10px] font-bold tracking-wide uppercase">
+            class="absolute top-2.5 left-2.5 max-w-[48%] truncate px-2 py-0.5 rounded-md bg-[#5b6ef5] text-white font-['Syne',sans-serif] text-[10px] font-bold tracking-wide uppercase">
             {{ $displayTipe }}
         </span>
 
@@ -36,7 +44,7 @@
         @if ($isReady)
             <span
                 class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#22c55e] text-white font-['Syne',sans-serif] text-[10px] font-bold tracking-wide uppercase">
-                Ready
+                Tersedia
             </span>
         @elseif ($isSold)
             <span
@@ -135,7 +143,7 @@
                     <path
                         d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
                 </svg>
-                SOLD
+                {{ $isSold ? 'Terjual' : 'Sedang dibeli' }}
             </button>
         @endif
     </div>

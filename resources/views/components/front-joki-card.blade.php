@@ -8,6 +8,12 @@
         @if ($service->image && file_exists(storage_path('app/public/' . $service->image)))
             <img src="{{ asset('storage/' . $service->image) }}" alt="{{ $service->judul }}"
                 class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
+        @elseif ($gameIcon = $service->game?->image_url)
+            {{-- Belum ada gambar layanan: ikon game sebagai ilustrasi --}}
+            <img src="{{ $gameIcon }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-125">
+            <div class="relative w-full h-full flex items-center justify-center">
+                <img src="{{ $gameIcon }}" alt="{{ $service->game->name }}" loading="lazy" class="w-20 h-20 rounded-2xl shadow-2xl ring-1 ring-white/20 group-hover:scale-110 transition duration-500">
+            </div>
         @else
             <div class="w-full h-full bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
                 <svg class="w-20 h-20 text-white/30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -22,14 +28,14 @@
         @if ($featured)
             <div class="absolute top-3 left-3">
                 <span class="px-2 py-1 bg-yellow-500 text-black rounded-lg text-xs font-bold">
-                    ⭐ Featured
+                    ⭐ Unggulan
                 </span>
             </div>
         @endif
 
         <div class="absolute top-3 right-3">
             <span class="px-2 py-1 rounded-full text-xs font-bold bg-green-500">
-                Ready
+                Tersedia
             </span>
         </div>
     </div>

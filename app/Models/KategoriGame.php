@@ -32,8 +32,8 @@ class KategoriGame extends Model
         if ($this->image) {
             return asset('storage/master-game/' . $this->image);
         }
-        // Return gambar placeholder jika tidak ada
-        return 'https://via.placeholder.com/100x100?text=No+Image';
+        // Belum ada upload: ikon ilustrasi dari internet (via.placeholder.com sudah mati)
+        return \App\Support\GameImage::url($this->code, $this->name);
     }
 
     public function kategoriAkun()
@@ -51,6 +51,17 @@ class KategoriGame extends Model
     public function characters()
     {
         return $this->hasMany(MasterCharacter::class, 'game_id');
+    }
+
+    // Dipakai beranda untuk menghitung stok akun & layanan joki per game
+    public function akunGame(): HasMany
+    {
+        return $this->hasMany(AkunGame::class, 'game_id');
+    }
+
+    public function jokiServices(): HasMany
+    {
+        return $this->hasMany(ListJoki::class, 'game_id');
     }
 
     public function getSlugAttribute()

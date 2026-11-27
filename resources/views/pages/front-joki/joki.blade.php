@@ -10,11 +10,11 @@
             <div class="text-center mb-16">
                 <div
                     class="inline-block px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-md text-indigo-400 text-xs font-black uppercase mb-6">
-                    PROFESSIONAL PLAYER ONLY
+                    Jasa Joki
                 </div>
-                <h1 class="text-5xl md:text-6xl font-black mb-4">Layanan Joki Pro</h1>
-                <p class="text-slate-400 text-lg max-w-xl mx-auto">Tinggal santai, biar tim Pro kami yang gendong akun kamu
-                    sampai rank tertinggi.</p>
+                <h1 class="text-4xl md:text-6xl font-black mb-4">Layanan Joki Game</h1>
+                <p class="text-slate-400 text-lg max-w-xl mx-auto">Cukup ID/username game, tanpa password atau OTP.
+                    Pantau progres & bukti selesai di Pesanan Saya, refund 100% selama pesanan belum selesai.</p>
             </div>
 
             {{-- Grid Game Categories --}}
@@ -27,8 +27,8 @@
 
                             {{-- Gambar Game --}}
                             <div class="aspect-square overflow-hidden">
-                                @if ($game->image && file_exists(storage_path('app/public/master-game/' . $game->image)))
-                                    <img src="{{ asset('storage/master-game/' . $game->image) }}" alt="{{ $game->name }}"
+                                @if ($game->image_url)
+                                    <img src="{{ $game->image_url }}" alt="{{ $game->name }}" loading="lazy"
                                         class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
                                 @else
                                     <div
@@ -69,15 +69,15 @@
             <div class="mt-12 flex flex-wrap justify-center gap-8 opacity-60">
                 <div class="flex items-center gap-2">
                     <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
-                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Garansi Keamanan</span>
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Tanpa password / OTP</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
-                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Pro Player Berpengalaman</span>
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Progres & bukti selesai</span>
                 </div>
                 <div class="flex items-center gap-2">
                     <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
-                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">CS 24/7 Support</span>
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Admin {{ config('store.chat_hours') }}</span>
                 </div>
             </div>
         </div>

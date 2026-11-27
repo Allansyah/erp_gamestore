@@ -20,8 +20,8 @@
             <div class="flex flex-col md:flex-row gap-8 mb-12">
                 <div
                     class="w-32 h-32 md:w-40 md:h-40 rounded-2xl overflow-hidden bg-slate-800 border border-white/10 flex-shrink-0 mx-auto md:mx-0">
-                    @if ($game->image && file_exists(storage_path('app/public/master-game/' . $game->image)))
-                        <img src="{{ asset('storage/master-game/' . $game->image) }}" alt="{{ $game->name }}"
+                    @if ($game->image_url)
+                        <img src="{{ $game->image_url }}" alt="{{ $game->name }}"
                             class="w-full h-full object-cover">
                     @else
                         <div
