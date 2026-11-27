@@ -27,3 +27,6 @@ yarn-error.log
 .env
 # IDE config (jangan dipublikasikan)
 /public/.idea
+
+# Data uji lokal (password akun uji) — jangan di-commit
+docs/*.local.*

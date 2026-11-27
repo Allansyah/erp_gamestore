@@ -1,6 +1,6 @@
 # Keputusan Owner V3 — Daftar Pertanyaan
 
-**Untuk:** owner. **Status:** Step 3, menunggu jawaban. Setelah lengkap, jawaban dirangkum ke `docs/16_BUSINESS_RULES_V3.md`, lalu menjadi dasar `docs/17_PRD_V3.md` (Step 4).
+**Untuk:** owner. **Status:** Step 3. Dijawab sebagian 28-11-2026 (A1, A2, B1, B6 + UAT Phase 3–5 sudah dilakukan owner, masih ada bug). Bagian lain (aturan bisnis modul V3, Prioritas 2–3) **ditunda atas keputusan owner**. Setelah lengkap, jawaban dirangkum ke `docs/16_BUSINESS_RULES_V3.md`, lalu menjadi dasar `docs/17_PRD_V3.md` (Step 4).
 **Dasar:** `14_AUDIT_PROJECT_V3.md`, `13_RANCANGAN_ARSITEKTUR_V3.md`, `11_BRAINSTORM_FITUR_USULAN.md`, `01_RINGKASAN_PROJECT.md`.
 
 **Cara menjawab:** tulis pilihan di baris **Jawaban owner**, misalnya `B` atau `A, tapi …`. Boleh menjawab "ikut rekomendasi" untuk satu modul sekaligus. Aturan existing (refund 100%, komplain akun 3 hari, SLA 24 jam/2×24 jam, chat 24 jam, auto-selesai joki 3 hari, batas bayar 10 menit, tanpa denda penjoki, ban manual, top-up off) **tetap berlaku** kecuali Anda menulis perubahan.
@@ -17,7 +17,7 @@ Format tiap keputusan: **Masalah → Pilihan (+/−) → Rekomendasi → Risiko 
 - **Rekomendasi:** **A**.
 - **Risiko:** tampilan DataTables admin bisa berubah kecil; rollback mudah (kembali ke branch lama).
 - **Konflik:** keputusan lama "jangan upgrade dulu" → perlu dicabut.
-- **Jawaban owner:**
+- **Jawaban owner (28-11-2026):** **C — tidak upgrade** (tetap Laravel 11). Risiko advisory diterima owner; mitigasi CRLF email sudah ada; ditinjau ulang sebelum online.
 
 ### A2. Hosting production
 - **Masalah:** cron, worker antrean, dan chat realtime butuh proses yang berjalan terus.
@@ -25,7 +25,7 @@ Format tiap keputusan: **Masalah → Pilihan (+/−) → Rekomendasi → Risiko 
 - **Rekomendasi:** **A** (atau B bila ingin lebih praktis).
 - **Risiko:** C membuat email/expire/auto-selesai tidak berjalan dan chat hanya polling.
 - **Konflik:** batasan existing "hosting wajib cron + worker" → C bertentangan.
-- **Jawaban owner:**
+- **Jawaban owner (28-11-2026):** **Server sendiri** yang dibangun tim owner (setara VPS). Perlu konfirmasi tim: Supervisor/systemd untuk queue & Reverb, Nginx proxy WebSocket, cron.
 
 ### A3. Performance budget
 - **Masalah:** butuh target terukur sebelum menyebut website "cepat".
@@ -54,7 +54,7 @@ Format tiap keputusan: **Masalah → Pilihan (+/−) → Rekomendasi → Risiko 
 - **Pilihan:** A) Superuser & Administrator untuk fitur biasa; **fitur sensitif hanya Superuser** (finance, payout, 2FA, pengaturan toko, gateway, mode chat realtime). B) Keduanya untuk semua fitur. C) Hanya Superuser.
 - **Rekomendasi:** **A**.
 - **Risiko:** B → Administrator bisa mematikan fitur keuangan tanpa sepengetahuan owner.
-- **Jawaban owner:**
+- **Jawaban owner (28-11-2026):** **Superuser & Administrator disamakan dulu** (keduanya boleh semua), ditinjau ulang nanti.
 
 ### B2. Status default fitur
 - **Pilihan:** A) Fitur existing tetap **Enabled**, fitur baru **Disabled** sampai Anda aktifkan. B) Fitur baru langsung **Internal Testing** (hanya staf).
@@ -83,7 +83,7 @@ Format tiap keputusan: **Masalah → Pilihan (+/−) → Rekomendasi → Risiko 
 - **Masalah:** saat ini Administrator punya hampir semua akses.
 - **Pilihan:** A) Tetap luas, kecuali: menyetujui payout/komisi, mengubah fitur sensitif, mengubah setting toko, dan mengelola 2FA staf lain → hanya Superuser. B) Tetap seperti sekarang. C) Buat role baru yang lebih sempit (CS, Finance, Marketing) dan batasi Administrator.
 - **Rekomendasi:** **A sekarang, C saat sudah ada pegawai** (role CS/Finance/Marketing disiapkan tetapi belum dipakai).
-- **Jawaban owner:**
+- **Jawaban owner (28-11-2026):** **Sama dulu** (seperti B1), ditinjau ulang nanti.
 
 ### B7. Role lama Manager & Sales
 - **Pilihan:** A) Dipertahankan tanpa pengguna, izin dibekukan (tidak dipakai). B) Dipetakan ulang menjadi Finance/Marketing. C) Dihapus (butuh izin karena aturan "jangan hapus role lama").

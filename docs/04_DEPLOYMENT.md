@@ -71,12 +71,12 @@ Email yang gagal 3x masuk `failed_jobs` (terlihat di Finance › Laporan & KPI).
 | # | Gate | Status |
 |---|---|---|
 | 1 | Semua test lulus (`php artisan test`) | ✅ 179 lulus (27-11-2026, lokal) |
-| 2 | Versi framework masih didukung keamanan | ❌ Laravel 11.47 — ada advisory tanpa patch 11.x (lihat §8). Perlu upgrade ke 12.60+ |
+| 2 | Versi framework masih didukung keamanan | ⚠️ Laravel 11.47 — advisory tanpa patch 11.x (lihat §8). **Owner memutuskan tidak upgrade (28-11-2026)**; risiko diterima, ditinjau ulang sebelum online. Branch uji `phase-5-laravel12` tetap tersedia |
 | 3 | Uji E2E owner: beli akun, joki, refund, chat, ulasan di Xendit **test mode** | ⏳ menunggu owner |
 | 4 | Merchant/channel Xendit live & biaya disetujui owner | ⏳ |
 | 5 | Kebijakan refund/S&K/privasi direview owner (dan legal bila perlu) | ⏳ draf tersedia di `/kebijakan-refund`, `/syarat-ketentuan`, `/kebijakan-privasi` |
 | 6 | Domain, HTTPS, email domain (SPF/DKIM) | ⏳ |
-| 7 | Hosting mendukung cron + queue worker | ⏳ |
+| 7 | Hosting mendukung cron + queue worker | ⏳ server sendiri oleh tim owner — perlu verifikasi cron, Supervisor, Nginx (WebSocket bila chat realtime) |
 | 8 | Backup & restore diuji | ⏳ |
 | 9 | Password admin dummy diganti, secret dirotasi | ⏳ |
 | 10 | Top-up tetap OFF (`TOPUP_ENABLED=false`) | ✅ diuji `TopupDisabledTest` |
