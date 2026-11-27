@@ -349,3 +349,10 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Permintaan owner: file untuk brainstorming fitur baru dengan AI lain + rangkuman kondisi project agar usulan bisa dicek bentrok.
 - Dibuat: `docs/RINGKASAN_PROJECT.md` (kondisi aktual s.d. Phase 5: fitur, role, aturan bisnis owner, data, batasan, yang belum ada, keputusan terbuka) dan `docs/BRAINSTORM_FITUR.md` (template ide + instruksi untuk AI lain). PRD V2 tidak diubah (tetap rencana awal; beberapa keputusan sudah berbeda, dirangkum di RINGKASAN §5).
 - Tidak ada perubahan kode/DB; test tidak dijalankan (hanya dokumen).
+
+## [2026-11-27] V3 perencanaan — Step 1–3 (dokumen saja)
+- Owner meminta alur bertahap: Step 1 rancangan arsitektur, Step 2 audit, Step 3 keputusan owner, Step 4 PRD V3. Tambahan kebutuhan: Hybrid Real-Time Chat (Reverb + Echo + Pusher JS + Broadcasting, fallback polling, diatur via Feature Management Center) — evaluasi dulu, tanpa implementasi.
+- Dibuat: `docs/RANCANGAN_ARSITEKTUR_V3.md` (Step 1), `docs/AUDIT_PROJECT_V3.md` (Step 2, termasuk §9 evaluasi chat realtime), `docs/KEPUTUSAN_OWNER_V3.md` (Step 3, daftar pertanyaan per modul + rekomendasi), `docs/DOKUMENTASI_SISTEM.md` (dokumentasi sistem untuk manusia). Brainstorming owner `docs/BRAINSTORM_FITUR_USULAN.md` & `docs/BRAINSTORM_ARCHITECTURE_PERFORMANCE.md` ikut di-commit atas izin owner.
+- Temuan utama audit: Laravel 11 advisory (upgrade disarankan), `UserController@store` tanpa validasi, Alpine dimuat dua kali, dashboard 60 query, N+1 inbox chat & statistik penjoki, scheduler tanpa withoutOverlapping, duplikasi verifikasi invoice Xendit, belum ada baseline performa/CI/staging. Reverb kompatibel dengan Laravel 11/12; penentu utama hosting (VPS).
+- Belum: `docs/BUSINESS_RULES_V3.md` (menunggu jawaban owner di KEPUTUSAN_OWNER_V3.md), lalu Step 4 PRD V3.
+- Tidak ada perubahan kode/DB/dependency; test tidak dijalankan (dokumen saja). Di-commit & push ke branch `phase-5` (bukan main) atas permintaan owner.
