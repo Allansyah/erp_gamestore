@@ -344,3 +344,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Hasil: **179 test lulus**, `composer audit` tanpa advisory, config/route/view cache OK, scheduler 5 command terdaftar, smoke test port 8011 terhadap `fickry` (/, /accounts, /joki, /games/ML, /ulasan, /login, /register, /bantuan, /kebijakan-refund, /sitemap.xml = 200; /dashboard tamu = 302). Tidak ada migration. Satu pemakaian `diffInSeconds` (laporan chat) aman di Carbon 3.
 - Cara memakai (bila owner setuju): `git checkout phase-5-laravel12 && composer install` lalu `php artisan test`; rollback: kembali ke `phase-5` + `composer install`.
 - Belum diuji manual: halaman admin Metronic/DataTables (Finance, Users, Stock) di browser — perlu dicek owner setelah upgrade.
+
+## [2026-11-27] Dokumen untuk brainstorming fitur
+- Permintaan owner: file untuk brainstorming fitur baru dengan AI lain + rangkuman kondisi project agar usulan bisa dicek bentrok.
+- Dibuat: `docs/RINGKASAN_PROJECT.md` (kondisi aktual s.d. Phase 5: fitur, role, aturan bisnis owner, data, batasan, yang belum ada, keputusan terbuka) dan `docs/BRAINSTORM_FITUR.md` (template ide + instruksi untuk AI lain). PRD V2 tidak diubah (tetap rencana awal; beberapa keputusan sudah berbeda, dirangkum di RINGKASAN §5).
+- Tidak ada perubahan kode/DB; test tidak dijalankan (hanya dokumen).
