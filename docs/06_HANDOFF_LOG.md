@@ -384,3 +384,9 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Tidak ada migrasi/DB/config. `npm run build` OK. Test: **179 lulus**. Smoke test di `fickry` (/, /accounts, /games/ML, /joki, /joki/game/ML, /topup, /ulasan, /bantuan, /login, /register, detail akun & joki = 200; semua link beranda valid). Screenshot headless desktop 1440px & HP 390px dicek visual.
 - Catatan uji lokal: `APP_URL` mengarah ke ngrok (https) sehingga aset dimuat via https; untuk melihat lokal pakai Herd/URL yang sesuai atau ngrok.
 - Rollback: `git checkout phase-5` (branch ini belum di-merge).
+
+## [2026-11-28] Dokumen "Mulai dari sini" (status & rencana deploy)
+- Owner bingung posisi project & langkah berikutnya; tujuan: selesaikan web kecuali top-up lalu deploy ke server teman.
+- Dibuat `docs/00_MULAI_DARI_SINI.md`: status per fitur (kode/test/uji owner), riwayat perubahan per branch, daftar kurang (A wajib sebelum deploy, B sebaiknya, C setelah online), urutan 8 langkah, 4 keputusan owner, checklist uji U1–U14. Rujukan ditambahkan di `00_BACA_DULU.md`.
+- Fakta yang diverifikasi: `phase-5-ui-front` berisi semua branch phase-1..5 + main; `main` tertinggal 31 commit. **Temuan baru (A5):** `DatabaseSeeder` memanggil seeder data palsu (AkunGameSeeder, ProdukSeeder, dll.) + admin `administrator@gmail.com` → belum ada prosedur database production yang aman; perlu dibuat & diuji.
+- Tidak ada perubahan kode; test tidak dijalankan (dokumen saja).

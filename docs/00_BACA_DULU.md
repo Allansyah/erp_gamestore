@@ -1,5 +1,7 @@
 # Baca Dulu — Peta Dokumen Mandors Jawa Store
 
+> **Bingung sampai mana atau harus apa? Buka `00_MULAI_DARI_SINI.md`.** Isinya posisi project, perubahan, apa yang kurang, dan urutan langkah sampai deploy.
+
 Nomor di depan nama file = urutan baca. Seri **0x** menjelaskan project yang **sudah ada**, seri **1x** adalah **rencana pengembangan V3** (belum dikerjakan).
 
 ## Seri 0 — Project saat ini
