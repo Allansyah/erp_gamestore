@@ -7,10 +7,12 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <meta name="description" content="@yield('description', config('store.name') . ' — jual akun game siap pakai dan jasa joki game. Pembayaran otomatis, data akun terenkripsi, refund 100%.')">
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font brand Geist (self-host) + ikon brand -->
+    <link rel="preload" href="/fonts/geist/Geist-VariableFont_wght.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/brand/logomark.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+    <meta property="og:image" content="{{ url('/brand/og-image.png') }}">
 
     {{-- Alpine sudah dimuat dari bundle Vite (resources/js/app.js); CDN kedua dihapus agar tidak dimuat dua kali --}}
     @vite('resources/css/app.css')
@@ -18,7 +20,7 @@
 
     <style>
         [x-cloak] { display: none !important; }
-        body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+        body { font-family: 'Geist', ui-sans-serif, system-ui, sans-serif; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>

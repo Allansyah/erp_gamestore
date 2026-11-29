@@ -1,3 +1,19 @@
+/* Font brand: Geist (OFL, self-host, subset Latin, variable 100–900) — lihat public/fonts/geist/OFL.txt */
+@font-face {
+    font-family: 'Geist';
+    src: url('/fonts/geist/Geist-VariableFont_wght.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Geist';
+    src: url('/fonts/geist/Geist-Italic-VariableFont_wght.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: italic;
+    font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
