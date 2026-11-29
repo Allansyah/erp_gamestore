@@ -189,7 +189,7 @@ class DirectPaymentFlowTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_only_owner_can_show_poll_or_simulate_and_paid_page_redirects_to_detail(): void
+    public function test_only_the_owner_sees_confirmation_when_reopening_a_paid_account_bill(): void
     {
         Http::fake(['api.xendit.co/*' => Http::response()]);
         $tx = $this->pending();
@@ -200,8 +200,42 @@ class DirectPaymentFlowTest extends TestCase
         $this->post($url.'/simulasi')->assertForbidden();
 
         $tx->update(['status' => 'paid']);
-        $this->actingAs($this->buyer)->get($url)->assertRedirect(route('payment.success', $tx->id));
+        DB::table('akun_game')->where('id', $this->accountId)->update(['status' => 'sold']);
+        $checkout = route('payment.checkout', $this->accountId);
+        $this->get($url)->assertForbidden();
+        $this->get($checkout)->assertRedirect(route('account.detail', $this->accountId));
+        $this->checkout(['channel' => 'QRIS'])->assertRedirect(route('account.detail', $this->accountId));
+
+        $this->actingAs($this->buyer)->get($checkout)->assertRedirect($url);
+        $this->checkout(['channel' => 'QRIS'])->assertRedirect($url);
+        $this->get(route('payment.failed', $tx->id))->assertRedirect($url);
+        $this->post($url.'/simulasi')->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSeeText('Pesanan ini sudah dibayar')
+            ->assertSeeText($tx->transaction_id)->assertSeeText('Akun Test')->assertSeeText('Rp 50.000')
+            ->assertSee(route('payment.success', $tx->id))->assertDontSee('data-qr-string')
+            ->assertDontSeeText('Ganti metode pembayaran')->assertDontSeeText('Simulasikan pembayaran berhasil');
+        $this->assertDatabaseCount('transactions', 1);
         Http::assertNothingSent();
+    }
+
+    public function test_paid_joki_bill_uses_payment_status_and_refunded_bill_opens_order_detail(): void
+    {
+        $service = DB::table('list_jokis')->insertGetId(['game_id' => $this->gameId, 'judul' => 'Joki Test', 'harga' => 75000]);
+        Http::fake([self::API => Http::response(['payment_request_id' => 'pr-va', 'actions' => []], 201)]);
+        $this->post(route('joki-orders.store', $service), ['channel' => 'BCA_VIRTUAL_ACCOUNT', 'game_user_id' => 'player']);
+        $order = JokiOrder::firstOrFail();
+        $order->update(['payment_status' => 'paid', 'status' => 'queued']);
+        $url = route('payment.pay', ['joki', $order->id]);
+        $detail = route('joki-orders.show', $order);
+
+        $this->post($url.'/simulasi')->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSeeText('Pesanan ini sudah dibayar')
+            ->assertSeeText($order->order_number)->assertSeeText('Joki Test')->assertSeeText('Rp 75.000')
+            ->assertSee($detail)->assertDontSeeText('Cara membayar');
+        $order->update(['payment_status' => 'refund_pending']);
+        $this->get($url)->assertRedirect($detail);
+        $this->assertDatabaseCount('joki_orders', 1);
+        Http::assertSentCount(1);
     }
 
     public function test_pending_owner_receives_the_payment_view_contract(): void

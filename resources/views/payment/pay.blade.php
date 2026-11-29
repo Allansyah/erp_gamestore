@@ -137,6 +137,10 @@
                 }
             }
 
+            // Kembali lewat riwayat browser bisa memulihkan QR dan tombol dari sebelum lunas.
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) window.location.reload();
+            });
             checkStatus();
             setInterval(function () {
                 tick++;

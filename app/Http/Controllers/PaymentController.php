@@ -50,6 +50,10 @@ class PaymentController extends Controller
                 ->with('error', 'Akun ini sedang dibeli orang lain. Silakan coba lagi nanti.');
         }
 
+        if ($akun->status === 'sold' && $url = $this->paidAccountUrl($user->id, $akunId)) {
+            return redirect($url);
+        }
+
         return redirect()->route('account.detail', $akunId)
             ->with('error', 'Maaf, akun ini sudah terjual!');
     }
@@ -61,6 +65,12 @@ class PaymentController extends Controller
         // Kunci baris akun selama proses agar tidak ada pembeli lain yang masuk
         $result = DB::transaction(function () use ($akunId, $user, $request) {
             $akun = AkunGame::whereKey($akunId)->lockForUpdate()->firstOrFail();
+
+            if ($akun->status === 'sold') {
+                $url = $this->paidAccountUrl($user->id, $akunId);
+
+                return $url ? ['redirect' => $url] : ['error' => 'Maaf, akun ini sudah terjual!'];
+            }
 
             $request->validateMinimum((int) $akun->harga_jual);
 
@@ -92,10 +102,6 @@ class PaymentController extends Controller
                 ->get();
             foreach ($staleTransactions as $stale) {
                 $stale->markExpired();
-            }
-
-            if ($akun->status === 'sold') {
-                return ['error' => 'Maaf, akun ini sudah terjual!'];
             }
 
             if ($akun->status === 'pending') {
@@ -347,6 +353,10 @@ class PaymentController extends Controller
             abort(403);
         }
 
+        if ($transaction->isPaid()) {
+            return redirect()->route('payment.pay', ['akun', $transaction->id]);
+        }
+
         return view('payment.failed', compact('transaction'));
     }
 
@@ -418,6 +428,14 @@ class PaymentController extends Controller
         }
 
         return response()->json(['status' => 'success']);
+    }
+
+    private function paidAccountUrl(int $userId, int $akunId): ?string
+    {
+        $id = Transaction::paid()->where('user_id', $userId)->where('akun_game_id', $akunId)
+            ->latest('id')->value('id');
+
+        return $id ? route('payment.pay', ['akun', $id]) : null;
     }
 
     // Transaksi pending aktif milik user untuk suatu akun

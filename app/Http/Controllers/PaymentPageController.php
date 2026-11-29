@@ -25,21 +25,30 @@ class PaymentPageController extends Controller
         return route($kind === 'akun' ? 'payment.success' : 'joki-orders.show', $id);
     }
 
-    private function canSimulate(Transaction|JokiOrder $record): bool
+    private function sandboxSimulationEnabled(): bool
     {
-        return ! app()->environment('production') && $this->payments->isTestMode()
-            && ($record->payment_status ?? $record->status) === 'pending' && $record->xendit_payment_request_id;
+        return ! app()->environment('production') && $this->payments->isTestMode();
     }
 
     public function show(string $kind, int $id)
     {
         $record = $this->ownedRecord($kind, $id);
         $detailUrl = $this->detailUrl($kind, $id);
-        if (($record->payment_status ?? $record->status) !== 'pending') {
+        $status = $record->payment_status ?? $record->status;
+        $account = $record instanceof Transaction;
+        if (! in_array($status, ['pending', 'paid'], true)) {
             return redirect($detailUrl);
         }
 
-        $account = $record instanceof Transaction;
+        $number = $account ? $record->transaction_id : $record->order_number;
+        $itemTitle = $account ? ($record->price_snapshot['judul'] ?? $record->akunGame?->judul ?? 'Akun game')
+            : ($record->service_snapshot['judul'] ?? 'Jasa joki');
+        if ($status === 'paid') {
+            $amount = $record->paid_amount ?? $record->amount;
+
+            return view('payment.already-paid', compact('number', 'itemTitle', 'amount', 'detailUrl'));
+        }
+
         if (! $record->xendit_payment_request_id && $record->payment_link
             && ($account ? $record->getXenditInvoiceId() : $record->xendit_invoice_id)) {
             return redirect($record->payment_link);
@@ -47,13 +56,12 @@ class PaymentPageController extends Controller
 
         $code = $record->payment_channel ?? 'INVOICE';
         $actions = $record->payment_action ?? [];
-        $canSimulate = $this->canSimulate($record);
+        $canSimulate = $this->sandboxSimulationEnabled() && $record->xendit_payment_request_id;
 
         return view('payment.pay', [
             'kind' => $kind,
-            'number' => $account ? $record->transaction_id : $record->order_number,
-            'itemTitle' => $account ? ($record->price_snapshot['judul'] ?? $record->akunGame?->judul ?? 'Akun game')
-                : ($record->service_snapshot['judul'] ?? 'Jasa joki'),
+            'number' => $number,
+            'itemTitle' => $itemTitle,
             'amount' => (int) $record->amount,
             'expiresAt' => $record->expired_at ?? now(),
             'channel' => config("xendit.channels.$code", []) + ['code' => $code],
@@ -112,7 +120,12 @@ class PaymentPageController extends Controller
     public function simulate(string $kind, int $id)
     {
         $record = $this->ownedRecord($kind, $id);
-        abort_unless($this->canSimulate($record), 404);
+        abort_unless($this->sandboxSimulationEnabled() && $record->xendit_payment_request_id, 404);
+        $status = $record->payment_status ?? $record->status;
+        if ($status === 'paid') {
+            return redirect()->route('payment.pay', [$kind, $id]);
+        }
+        abort_unless($status === 'pending', 404);
 
         try {
             $this->payments->simulate($record->xendit_payment_request_id, $record->amount);
