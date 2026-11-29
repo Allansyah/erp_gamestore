@@ -86,6 +86,11 @@
                     ★ Beri / ubah ulasan
                 </a>
             @endif
+            @if (in_array($order->payment_status, ['paid', 'refund_pending', 'refunded'], true))
+                <a href="{{ route('receipts.show', ['joki', $order->id]) }}" class="inline-flex items-center gap-2 mb-6 mr-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-white text-sm">
+                    Bukti Pembelian
+                </a>
+            @endif
             @if ($order->payment_status !== 'pending')
                 <a href="{{ route('chat.subject', ['joki', $order->id]) }}" class="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-white text-sm">
                     💬 Chat tentang pesanan ini

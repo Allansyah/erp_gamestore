@@ -40,6 +40,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\TopUpController;
@@ -150,6 +151,9 @@ Route::middleware(['auth', 'staff'])->group(
             Route::post('/{order}/complete', 'complete')->name('complete');
             Route::post('/{order}/cancel', 'cancel')->name('cancel');
         });
+
+        // PENCARIAN PESANAN (akun/joki/refund) — hak per bagian dicek di controller
+        Route::get('/cari-pesanan', [\App\Http\Controllers\Admin\OrderSearchController::class, 'index'])->middleware('throttle:60,1')->name('admin.order-search');
 
         // PELANGGARAN & BAN PENJOKI — hanya Superuser/Administrator (permission dicek di controller)
         Route::prefix('joki/violations')->name('admin.joki-violations.')->controller(JokiViolationController::class)->group(function () {
@@ -270,6 +274,9 @@ Route::middleware(['auth'])->group(function () {
 
     // CUSTOMER CENTER (CX-01): gabungan pesanan akun & joki
     Route::get('pesanan-saya', [\App\Http\Controllers\CustomerOrderController::class, 'index'])->name('customer.orders');
+
+    // NOTA/BUKTI PEMBELIAN: milik pembeli atau staf berizin, hanya order yang sudah dibayar
+    Route::get('pesanan/{kind}/{id}/nota', [ReceiptController::class, 'show'])->whereIn('kind', ['akun', 'joki'])->whereNumber('id')->name('receipts.show');
 
     // ULASAN (Phase 4): pembeli sah saja; kelayakan dihitung server
     Route::get('ulasan-saya', [ReviewController::class, 'mine'])->name('reviews.mine');

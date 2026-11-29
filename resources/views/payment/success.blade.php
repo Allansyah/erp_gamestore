@@ -124,6 +124,9 @@
         @if (in_array($status, ['expired', 'cancelled', 'failed'], true) && $akun)
             <a href="{{ route('account.detail', $akun->id) }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Cek Akun Ini Lagi</a>
         @endif
+        @if (in_array($status, ['paid', 'refund_pending', 'refunded', 'exception'], true))
+            <a href="{{ route('receipts.show', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl border border-white/15 px-5 py-3 font-bold text-slate-200 hover:bg-white/5">Bukti Pembelian</a>
+        @endif
         @if (in_array($status, ['paid', 'exception', 'refund_pending', 'refunded'], true))
             <a href="{{ route('chat.subject', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl border border-white/15 px-5 py-3 font-bold text-slate-200 hover:bg-white/5">Chat Admin soal Pesanan Ini</a>
         @endif

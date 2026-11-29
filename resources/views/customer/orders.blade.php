@@ -24,6 +24,19 @@
                 @endforeach
             </div>
 
+            <form method="GET" action="{{ route('customer.orders') }}" class="flex flex-wrap items-center gap-2 mb-6">
+                <input type="hidden" name="jenis" value="{{ $tab }}">
+                @if ($filter)
+                    <input type="hidden" name="status" value="{{ $filter }}">
+                @endif
+                <input type="search" name="q" value="{{ $q }}" placeholder="Cari nomor pesanan atau nama akun/layanan…"
+                    class="w-full sm:w-80 rounded-xl bg-slate-950 border border-white/10 px-4 py-2.5 text-sm text-white">
+                <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white">Cari</button>
+                @if ($q)
+                    <a href="{{ route('customer.orders', array_filter(['jenis' => $tab, 'status' => $filter])) }}" class="text-sm font-bold text-slate-300 hover:underline">Hapus</a>
+                @endif
+            </form>
+
             <div class="space-y-3">
                 @forelse ($orders as $order)
                     @if ($tab === 'akun')
@@ -71,7 +84,11 @@
                         </div>
                     @endif
                 @empty
-                    <p class="p-10 text-center text-slate-400 rounded-xl bg-slate-800/30 border border-white/5">Belum ada pesanan.</p>
+                    @if ($q)
+                        <p class="p-10 text-center text-slate-400 rounded-xl bg-slate-800/30 border border-white/5">Tidak ada pesanan yang cocok dengan “{{ $q }}”.</p>
+                    @else
+                        <p class="p-10 text-center text-slate-400 rounded-xl bg-slate-800/30 border border-white/5">Belum ada pesanan.</p>
+                    @endif
                 @endforelse
             </div>
 

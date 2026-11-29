@@ -54,6 +54,14 @@
             <!--end::Menu wrapper-->
             <!--begin::Navbar-->
             <div class="app-navbar flex-shrink-0">
+                @if (auth()->user()->can('read finance') || auth()->user()->can('update joki/orders') || auth()->user()->can('read finance/refunds'))
+                    <div class="app-navbar-item ms-1 ms-lg-3 d-none d-md-flex">
+                        <form method="GET" action="{{ route('admin.order-search') }}" class="d-flex align-items-center">
+                            <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari pesanan…"
+                                class="form-control form-control-sm form-control-solid w-200px" aria-label="Cari pesanan">
+                        </form>
+                    </div>
+                @endif
 
                 <!--begin::Theme mode-->
                 <div class="app-navbar-item ms-1 ms-lg-3">
