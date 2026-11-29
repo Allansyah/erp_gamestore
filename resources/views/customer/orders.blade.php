@@ -1,5 +1,10 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 @section('title', 'Pesanan Saya')
+@section('akun-title', 'Pesanan Saya')
+@section('akun-subtitle')
+    Semua pembelian akun dan jasa joki Anda.
+        Butuh bantuan? <a href="{{ route('chat.index') }}" class="text-indigo-400 font-bold hover:underline">Chat admin</a>.
+@endsection
 
 @php
     $pill = fn ($active) => 'px-4 py-2 rounded-full text-sm font-bold border ' . ($active ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-white/15 text-slate-300 hover:bg-white/5');
@@ -7,13 +12,7 @@
         'exception' => 'Perlu Ditinjau', 'refund_pending' => 'Proses Refund', 'refunded' => 'Sudah Direfund'];
 @endphp
 
-@section('content')
-    <section class="min-h-screen pt-32 pb-20 px-4">
-        <div class="max-w-5xl mx-auto">
-            <h1 class="text-3xl font-black text-white mb-2">Pesanan Saya</h1>
-            <p class="text-slate-400 mb-6">Semua pembelian akun dan jasa joki Anda.
-                Butuh bantuan? <a href="{{ route('chat.index') }}" class="text-indigo-400 font-bold hover:underline">Chat admin</a>.</p>
-
+@section('akun-content')
             <div class="flex flex-wrap gap-2 mb-3">
                 <a href="{{ route('customer.orders', ['jenis' => 'akun']) }}" class="{{ $pill($tab === 'akun') }}">Pembelian Akun</a>
                 <a href="{{ route('customer.orders', ['jenis' => 'joki']) }}" class="{{ $pill($tab === 'joki') }}">Jasa Joki</a>
@@ -74,6 +73,4 @@
             </div>
 
             <div class="mt-6">{{ $orders->links() }}</div>
-        </div>
-    </section>
 @endsection

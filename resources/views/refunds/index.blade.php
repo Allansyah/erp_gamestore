@@ -1,16 +1,15 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 @section('title', 'Refund Saya')
+@section('akun-title', 'Refund Saya')
+@section('akun-subtitle')
+    Status pengajuan pembatalan &amp; pengembalian dana.
+@endsection
 
 @php
     $input = 'w-full px-3 py-2 bg-slate-900 border border-white/10 rounded-lg text-white text-sm';
 @endphp
 
-@section('content')
-    <section class="min-h-screen pt-32 pb-20 px-4">
-        <div class="max-w-4xl mx-auto">
-            <h1 class="text-3xl font-black text-white mb-2">Refund Saya</h1>
-            <p class="text-slate-400 mb-6">Status pengajuan pembatalan &amp; pengembalian dana.</p>
-
+@section('akun-content')
             @if (session('success'))
                 <div class="mb-6 p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('success') }}</div>
             @endif
@@ -76,6 +75,4 @@
             </div>
 
             <div class="mt-6">{{ $refunds->links() }}</div>
-        </div>
-    </section>
 @endsection

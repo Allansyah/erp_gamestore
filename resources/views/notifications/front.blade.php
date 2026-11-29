@@ -1,11 +1,11 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 @section('title', 'Notifikasi')
+@section('akun-title', 'Notifikasi')
+@section('akun-subtitle')
+@endsection
 
-@section('content')
-    <section class="min-h-screen pt-32 pb-20 px-4">
-        <div class="max-w-3xl mx-auto">
+@section('akun-content')
             <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-                <h1 class="text-3xl font-black text-white">Notifikasi</h1>
                 @if ($notifications->total())
                     <form method="POST" action="{{ route('notifications.read-all') }}">
                         @csrf
@@ -36,6 +36,4 @@
             </ul>
 
             <div class="mt-6">{{ $notifications->links() }}</div>
-        </div>
-    </section>
 @endsection

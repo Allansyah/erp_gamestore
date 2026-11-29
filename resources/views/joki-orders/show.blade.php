@@ -1,16 +1,16 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 @section('title', 'Pesanan ' . $order->order_number)
+@section('akun-title', $order->service_snapshot['judul'] ?? '-')
+@section('akun-subtitle')
+    {{ $order->service_snapshot['game'] ?? '' }}
+@endsection
 
-@section('content')
-    <section class="min-h-screen pt-32 pb-20 px-4">
-        <div class="max-w-4xl mx-auto">
+@section('akun-content')
             <a href="{{ route('joki-orders.index') }}" class="text-sm text-indigo-400 hover:underline">&larr; Semua pesanan joki</a>
 
             <div class="mt-4 mb-6 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <p class="text-xs text-slate-400 font-mono">{{ $order->order_number }}</p>
-                    <h1 class="text-3xl font-black text-white">{{ $order->service_snapshot['judul'] ?? '-' }}</h1>
-                    <p class="text-slate-400">{{ $order->service_snapshot['game'] ?? '' }}</p>
                 </div>
                 @include('joki-orders.partials.badges', ['order' => $order])
             </div>
@@ -118,6 +118,4 @@
                     </li>
                 @endforeach
             </ol>
-        </div>
-    </section>
 @endsection

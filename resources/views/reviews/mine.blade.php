@@ -1,11 +1,10 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 @section('title', 'Ulasan Saya')
+@section('akun-title', 'Ulasan Saya')
+@section('akun-subtitle')
+@endsection
 
-@section('content')
-    <section class="min-h-screen pt-32 pb-20 px-4">
-        <div class="max-w-4xl mx-auto">
-            <h1 class="text-3xl font-black text-white mb-6">Ulasan Saya</h1>
-
+@section('akun-content')
             @if (session('success'))
                 <div class="mb-6 p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('success') }}</div>
             @endif
@@ -55,6 +54,4 @@
                     <p class="p-8 text-center text-slate-400 rounded-xl bg-slate-800/30 border border-white/5">Belum ada ulasan.</p>
                 @endforelse
             </div>
-        </div>
-    </section>
 @endsection

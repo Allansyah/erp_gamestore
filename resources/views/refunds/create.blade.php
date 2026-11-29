@@ -1,4 +1,4 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 @section('title', 'Ajukan Refund')
 
 @php
@@ -9,12 +9,13 @@
     $input = 'w-full px-3 py-2 bg-slate-900 border border-white/10 rounded-lg text-white';
 @endphp
 
-@section('content')
-    <section class="min-h-screen pt-32 pb-20 px-4">
-        <div class="max-w-2xl mx-auto">
+@section('akun-title', 'Ajukan Pembatalan & Refund')
+@section('akun-subtitle')
+    <span class="font-mono">{{ $number }}</span> · {{ $label }}
+@endsection
+
+@section('akun-content')
             <a href="{{ $back }}" class="text-sm text-indigo-400 hover:underline">&larr; Kembali</a>
-            <h1 class="text-3xl font-black text-white mt-4 mb-2">Ajukan Pembatalan &amp; Refund</h1>
-            <p class="text-slate-400 mb-6"><span class="font-mono">{{ $number }}</span> · {{ $label }}</p>
 
             @if (session('error') || $errors->any())
                 <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ session('error') ?? $errors->first() }}</div>
@@ -69,6 +70,4 @@
                     <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-black text-white">Kirim Pengajuan</button>
                 </form>
             @endif
-        </div>
-    </section>
 @endsection

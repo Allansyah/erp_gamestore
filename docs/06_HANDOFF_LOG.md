@@ -399,3 +399,11 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Test: 10 test baru `tests/Feature/Auth/ProfileSecurityTest.php`; test lama disesuaikan (password uji kini harus mengandung angka; ganti email kini mengirim `current_password`). **189 lulus.** `npm run build` OK. Screenshot pembeli (desktop + HP 390px) & admin dicek.
 - Catatan: perubahan owner di `resources/views/layouts/sidebar.blade.php` (`@can('read dashboard')`) **tidak disentuh/di-commit**; efeknya sidebar hilang untuk role Joki (tidak punya `read dashboard`) — perlu konfirmasi owner. Sisa template lain di panel admin: logo "MandorShop Management System", tombol "Docs & Components", meta description Metronic.
 - Rollback: revert commit ini (tanpa migrasi/DB).
+
+## [2026-11-29] Area "Akun Saya" diterapkan ke semua halaman pembeli + ikon profil di HP
+- Permintaan owner: di HP ada ikon profil yang langsung membuka Profil & Keamanan; menu samping akun tetap tampil saat pindah halaman; semua responsif & ramah pengguna awam.
+- Claude: `components/navfront.blade.php` (ikon inisial di navbar HP → `profile.edit`); `layouts/akun.blade.php` (penanda aktif mendukung beberapa route: Pesanan Saya juga untuk `joki-orders.*`, Ulasan Saya untuk `reviews.create`; subtitle kosong tidak dicetak; tab aktif di HP otomatis digeser ke tengah).
+- OpenCode (`big-pickle`, worktree `oc/akun`, izin edit-saja): 9 view dipindah ke `layouts.akun` — `customer/orders`, `refunds/index|create`, `chat/index` (grid → `xl:`), `notifications/front`, `reviews/mine|create`, `joki-orders/index|show`. Pembungkus lama (`pt-32` dll.) dibuang, judul ke `akun-title`.
+- Audit Claude: semua diff dibaca; teks/form/logika utuh. Diperbaiki: judul refund ter-escape ganda (`&amp;amp;`), label "Akun Saya" dobel di Pesanan Joki, penanda menu aktif.
+- Verifikasi: 189 test lulus; `npm run build`; render sebagai `uji_pembeli1` — 7 halaman tampil dengan menu akun & judul benar; screenshot desktop & HP 390px dicek.
+- Belum: halaman detail pembelian akun (`payment/success`, juga AI-01) & `Bantuan` (halaman publik) masih tanpa menu akun.

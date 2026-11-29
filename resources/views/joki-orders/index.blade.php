@@ -1,11 +1,10 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 @section('title', 'Pesanan Joki')
+@section('akun-title', 'Pesanan Joki')
+@section('akun-subtitle')
+@endsection
 
-@section('content')
-    <section class="min-h-screen pt-32 pb-20 px-4">
-        <div class="max-w-5xl mx-auto">
-            <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-1">Akun Saya</p>
-            <h1 class="text-3xl font-black text-white mb-8">Pesanan Joki</h1>
+@section('akun-content')
 
             @if (session('success'))
                 <div class="mb-6 p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('success') }}</div>
@@ -34,6 +33,4 @@
             @endforelse
 
             <div class="mt-6">{{ $orders->links() }}</div>
-        </div>
-    </section>
 @endsection

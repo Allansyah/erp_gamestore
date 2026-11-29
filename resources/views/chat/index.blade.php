@@ -1,12 +1,11 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 @section('title', 'Chat')
+@section('akun-title', 'Chat')
+@section('akun-subtitle')
+@endsection
 
-@section('content')
-    <section class="min-h-screen pt-32 pb-20 px-4">
-        <div class="max-w-6xl mx-auto">
-            <h1 class="text-3xl font-black text-white mb-6">Chat</h1>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+@section('akun-content')
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 <nav class="space-y-2" aria-label="Daftar percakapan">
                     @php
                         $items = $conversations->reject(fn ($c) => $c->id === $support->id)->prepend($support);
@@ -29,10 +28,8 @@
                     <p class="text-xs text-slate-500 pt-2">Chat untuk pesanan tertentu bisa dibuka dari halaman detail pesanan.</p>
                 </nav>
 
-                <div class="md:col-span-2">
+                <div class="xl:col-span-2">
                     @include('chat.partials.thread', ['conversation' => $conversation, 'dark' => true, 'backUrl' => $backUrl])
                 </div>
             </div>
-        </div>
-    </section>
 @endsection
