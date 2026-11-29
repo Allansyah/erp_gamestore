@@ -223,6 +223,26 @@ class AccountPaymentFlowTest extends TestCase
         $this->assertSame('refunded', $tx->fresh()->status);
     }
 
+    // AI-01: judul detail pesanan mengikuti status sebenarnya
+    public function test_order_detail_heading_matches_status(): void
+    {
+        $buyer = User::factory()->create();
+
+        $refunded = $this->pendingTx($buyer, 'INV-RF', 'inv_RF', 'refunded');
+        $this->actingAs($buyer)->get("/payment/success/{$refunded->id}")->assertOk()
+            ->assertSee('Dana sudah dikembalikan')->assertDontSee('Pembayaran Belum Diterima')->assertDontSee(self::SECRET);
+
+        $expired = $this->pendingTx($buyer, 'INV-EX', 'inv_EX', 'expired');
+        $this->actingAs($buyer)->get("/payment/success/{$expired->id}")->assertOk()
+            ->assertSee('Waktu pembayaran habis')->assertDontSee(self::SECRET);
+
+        $pending = $this->pendingTx($buyer, 'INV-PD', 'inv_PD');
+        $this->xendit->shouldReceive('getInvoiceById')->andReturn($this->invoice('PENDING', 50000));
+        $this->actingAs($buyer)->get("/payment/success/{$pending->id}")->assertOk()
+            ->assertSee('Menunggu pembayaran')->assertSee('Batalkan Tagihan')
+            ->assertDontSee('dikirimkan ke Email', false);
+    }
+
     private function invoice(string $status, int $amount)
     {
         $invoice = Mockery::mock();

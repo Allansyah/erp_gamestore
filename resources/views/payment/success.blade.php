@@ -1,108 +1,131 @@
-@extends('layouts.mainfront')
+@extends('layouts.akun')
 
-@section('title', 'Pembayaran Berhasil - GameStore')
+{{--
+    Detail pembelian akun (dipakai juga sebagai halaman kembali dari Xendit).
+    AI-01: judul & warna mengikuti status sebenarnya (bukan "Pembayaran Belum Diterima" untuk semua status).
+    Kredensial hanya tampil bila status paid (dicek juga di controller & test). Kredensial TIDAK dikirim lewat email.
+--}}
 
-@section('content')
-    <div class="min-h-screen bg-[#070b13] pt-24 pb-16 flex items-center justify-center">
-        <div class="max-w-[600px] w-full mx-auto px-6">
-            
-            <div class="bg-[#0d1420] border border-[#1f2d45] rounded-3xl overflow-hidden shadow-2xl">
-                {{-- Header Status --}}
-                @if($transaction->status == 'paid')
-                <div class="bg-gradient-to-r from-[#22c55e] to-[#16a34a] p-8 text-center">
-                    <div class="inline-flex items-center justify-center w-20 h-20 bg-white/20 rounded-full mb-4">
-                        <svg width="40" height="40" fill="none" stroke="white" stroke-width="3" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                    </div>
-                    <h1 class="font-['Syne',sans-serif] text-2xl font-extrabold text-white">Pembayaran Berhasil!</h1>
-                    <p class="text-white/80 font-['DM_Sans',sans-serif] text-sm mt-1">Transaksi Anda telah kami verifikasi secara instan.</p>
-                </div>
-                @else
-                <div class="bg-gradient-to-r from-[#f59e0b] to-[#d97706] p-8 text-center">
-                    <div class="inline-flex items-center justify-center w-20 h-20 bg-white/20 rounded-full mb-4">
-                        <svg width="40" height="40" fill="none" stroke="white" stroke-width="3" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                    </div>
-                    <h1 class="font-['Syne',sans-serif] text-2xl font-extrabold text-white">Pembayaran Belum Diterima</h1>
-                    <p class="text-white/80 font-['DM_Sans',sans-serif] text-sm mt-1">Status transaksi: <strong>{{ strtoupper($transaction->status) }}</strong>. Kredensial akun akan tampil setelah pembayaran terkonfirmasi.</p>
-                </div>
+@php
+    $status = $transaction->status;
+    $complaintDays = (int) config('store.account_complaint_days', 3);
+    $complaintUntil = $transaction->paid_at?->copy()->addDays($complaintDays);
+    $canComplain = ($status === 'paid' && $complaintUntil && now()->lte($complaintUntil)) || $status === 'exception';
+    $states = [
+        'paid' => ['Pembayaran berhasil', 'Data login akun sudah bisa dipakai. Segera ganti password akun game & email setelah login.', 'emerald'],
+        'pending' => ['Menunggu pembayaran', 'Selesaikan pembayaran sebelum waktu habis. Selama itu akun dikunci khusus untuk Anda.', 'amber'],
+        'expired' => ['Waktu pembayaran habis', 'Tagihan tidak dibayar tepat waktu, jadi akun dilepas kembali ke katalog. Tidak ada dana yang ditarik.', 'slate'],
+        'cancelled' => ['Pesanan dibatalkan', 'Tagihan ini sudah dibatalkan. Tidak ada dana yang ditarik.', 'slate'],
+        'failed' => ['Pembayaran gagal', 'Pembayaran tidak berhasil diproses. Tidak ada dana yang ditarik.', 'red'],
+        'exception' => ['Perlu ditinjau admin', 'Pembayaran Anda masuk setelah batas waktu dan akun sudah terjual ke pembeli lain. Dana Anda dikembalikan 100% lewat refund.', 'amber'],
+        'refund_pending' => ['Refund sedang diproses', 'Pengajuan refund Anda sedang diproses admin. Pantau statusnya di Refund Saya.', 'sky'],
+        'refunded' => ['Dana sudah dikembalikan', 'Refund pesanan ini sudah selesai. Bukti transfer bisa dilihat di Refund Saya.', 'sky'],
+    ];
+    [$heading, $explain, $tone] = $states[$status] ?? ['Status: ' . $status, 'Hubungi admin bila ada pertanyaan.', 'slate'];
+    $toneClass = [
+        'emerald' => 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+        'amber' => 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+        'red' => 'border-red-500/30 bg-red-500/10 text-red-300',
+        'sky' => 'border-sky-500/30 bg-sky-500/10 text-sky-300',
+        'slate' => 'border-white/10 bg-white/5 text-slate-300',
+    ][$tone];
+    $rupiah = fn ($v) => 'Rp ' . number_format((int) $v, 0, ',', '.');
+@endphp
+
+@section('title', 'Detail Pembelian ' . $transaction->transaction_id)
+@section('akun-title', 'Detail Pembelian Akun')
+@section('akun-subtitle')
+    <span class="font-mono">{{ $transaction->transaction_id }}</span>
+@endsection
+
+@section('akun-content')
+    <a href="{{ route('customer.orders', ['jenis' => 'akun']) }}" class="inline-block mb-5 text-sm font-semibold text-indigo-400 hover:underline">&larr; Semua pesanan</a>
+
+    {{-- Status --}}
+    <div class="rounded-2xl border p-5 sm:p-6 {{ $toneClass }}" role="status">
+        <p class="text-xs font-bold uppercase tracking-wider opacity-80">Status</p>
+        <h2 class="mt-1 text-xl sm:text-2xl font-black text-white">{{ $heading }}</h2>
+        <p class="mt-2 text-sm leading-relaxed">{{ $explain }}</p>
+
+        @if ($status === 'pending')
+            @if ($transaction->expired_at)
+                <p class="mt-3 text-sm" x-data="{ left: {{ max(0, (int) now()->diffInSeconds($transaction->expired_at, false)) }} }"
+                    x-init="setInterval(() => { if (left > 0) left-- }, 1000)">
+                    Sisa waktu: <strong class="text-white font-mono" x-text="left > 0 ? Math.floor(left / 60) + ' mnt ' + String(left % 60).padStart(2, '0') + ' dtk' : 'habis — muat ulang halaman'">{{ $transaction->expired_at->format('H:i') }}</strong>
+                </p>
+            @endif
+            <div class="mt-4 flex flex-col sm:flex-row gap-3">
+                @if ($transaction->payment_link)
+                    <a href="{{ $transaction->payment_link }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Lanjutkan Pembayaran</a>
                 @endif
-
-                <div class="p-8">
-                    {{-- Trophy Icon & Thanks --}}
-                    @if($transaction->status == 'paid')
-                    <div class="text-center mb-8">
-                        <div class="text-4xl mb-3">🏆</div>
-                        <h2 class="font-['Syne',sans-serif] text-xl font-bold text-[#e8edf5]">Terima Kasih Atas Kepercayaan Anda!</h2>
-                        <p class="text-[#6b7a99] text-sm font-['DM_Sans',sans-serif] mt-2">Detail akses akun Anda dapat dilihat di bawah ini:</p>
-                    </div>
-
-                    {{-- Account Data Card --}}
-                    <div class="bg-[#161f2c] border border-[#1f2d45] rounded-2xl p-6 mb-8">
-                        <h3 class="text-[#5b6ef5] text-xs font-bold uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z"/></svg>
-                            Informasi Kredensial
-                        </h3>
-                        
-                        <div class="space-y-4 font-['DM_Sans',sans-serif]">
-                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 pb-3 border-b border-white/5">
-                                <span class="text-[#6b7a99] text-sm">Judul Akun</span>
-                                <span class="text-[#e8edf5] font-medium">{{ $akun->judul ?? '-' }}</span>
-                            </div>
-
-                            @if($akun->email)
-                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 pb-3 border-b border-white/5">
-                                <span class="text-[#6b7a99] text-sm">Email / Username</span>
-                                <span class="text-[#a5b4fc] font-bold select-all cursor-pointer">{{ $akun->email }}</span>
-                            </div>
-                            @endif
-
-                            @if($akun->password)
-                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 pb-3 border-b border-white/5">
-                                <span class="text-[#6b7a99] text-sm">Password</span>
-                                <span class="text-[#f59e0b] font-bold select-all cursor-pointer">{{ $akun->password }}</span>
-                            </div>
-                            @endif
-
-                            @if($akun->email_password)
-                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 pb-3 border-b border-white/5">
-                                <span class="text-[#6b7a99] text-sm">Password Email</span>
-                                <span class="text-[#e8edf5] font-medium select-all cursor-pointer">{{ $akun->email_password }}</span>
-                            </div>
-                            @endif
-                        </div>
-                        
-                        <p class="text-[10px] text-[#6b7a99] mt-4 italic text-center">
-                            *Klik pada teks untuk menyalin (copy) kredensial.
-                        </p>
-                    </div>
-                    @endif
-
-                    {{-- Action Buttons --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <a href="{{ route('accounts.index') }}" 
-                            class="flex items-center justify-center gap-2 px-6 py-3.5 bg-white/5 hover:bg-white/10 border border-white/10 text-[#e8edf5] rounded-xl font-['Syne',sans-serif] text-sm font-extrabold transition-all">
-                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
-                            Beranda
-                        </a>
-                        <a href="{{ route('payment.history') }}" 
-                            class="flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-[#5b6ef5] to-[#8b5cf6] text-white rounded-xl font-['Syne',sans-serif] text-sm font-extrabold shadow-lg shadow-indigo-500/20 transition-all active:scale-95">
-                            Riwayat Pembelian
-                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        </a>
-                    </div>
-
-                    {{-- Email Note --}}
-                    @if($transaction->status == 'paid')
-                    <p class="text-center text-[#6b7a99] text-xs font-['DM_Sans',sans-serif] mt-8 flex items-center justify-center gap-2">
-                        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-                        Salinan data akun telah kami kirimkan ke Email Anda.
-                    </p>
-                    @endif
-                </div>
+                <form method="POST" action="{{ route('payment.cancel', $transaction->id) }}" onsubmit="return confirm('Batalkan tagihan ini? Akun akan dilepas ke katalog.')">
+                    @csrf
+                    <button type="submit" class="w-full sm:w-auto rounded-xl border border-white/15 px-5 py-3 font-bold text-slate-200 hover:bg-white/5">Batalkan Tagihan</button>
+                </form>
             </div>
+            <p class="mt-3 text-xs text-slate-400">Sudah membayar? Muat ulang halaman ini. Status lunas dicek langsung ke Xendit — jangan membayar dua kali.</p>
+        @endif
+    </div>
+
+    {{-- Ringkasan pesanan --}}
+    <div class="mt-6 rounded-2xl border border-white/10 bg-slate-900 p-5 sm:p-6">
+        <h3 class="font-bold text-white">Ringkasan</h3>
+        <dl class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <div><dt class="text-slate-400">Akun</dt><dd class="font-semibold text-white">{{ $akun->judul ?? '-' }}</dd></div>
+            <div><dt class="text-slate-400">Game</dt><dd class="font-semibold text-white">{{ $akun?->game?->name ?? '-' }}</dd></div>
+            <div><dt class="text-slate-400">Total</dt><dd class="font-semibold text-white">{{ $rupiah($transaction->paid_amount ?: $transaction->amount) }}</dd></div>
+            <div><dt class="text-slate-400">Dibuat</dt><dd class="font-semibold text-white">{{ $transaction->created_at?->format('d M Y, H:i') }}</dd></div>
+            @if ($transaction->paid_at)
+                <div><dt class="text-slate-400">Dibayar</dt><dd class="font-semibold text-white">{{ $transaction->paid_at->format('d M Y, H:i') }}{{ $transaction->payment_method ? ' · ' . $transaction->payment_method : '' }}</dd></div>
+            @endif
+            @if ($transaction->refunded_at)
+                <div><dt class="text-slate-400">Direfund</dt><dd class="font-semibold text-white">{{ $transaction->refunded_at->format('d M Y, H:i') }} · {{ $rupiah($transaction->refund_amount) }}</dd></div>
+            @endif
+        </dl>
+    </div>
+
+    {{-- Data login akun: hanya bila lunas --}}
+    @if ($status === 'paid' && $akun)
+        <div class="mt-6 rounded-2xl border border-indigo-500/30 bg-slate-900 p-5 sm:p-6" x-data="{ copied: null }">
+            <h3 class="font-bold text-white">Data Login Akun</h3>
+            <p class="mt-1 text-sm text-slate-400">Rahasiakan data ini. Data login hanya tampil di halaman ini dan tidak dikirim lewat email.</p>
+            <div class="mt-4 space-y-3">
+                @foreach ([['Email / Username', $akun->email, 'email'], ['Password', $akun->password, 'pass'], ['Password Email', $akun->email_password, 'emailpass']] as [$label, $value, $key])
+                    @if ($value)
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl bg-slate-950 border border-white/10 p-3">
+                            <span class="sm:w-40 text-sm text-slate-400">{{ $label }}</span>
+                            <span class="flex-1 font-mono text-white break-all select-all">{{ $value }}</span>
+                            <button type="button" data-value="{{ $value }}"
+                                @click="navigator.clipboard.writeText($el.dataset.value); copied = '{{ $key }}'; setTimeout(() => copied = null, 2000)"
+                                class="min-h-[40px] rounded-lg border border-white/15 px-3 text-sm font-bold text-slate-200 hover:bg-white/5">
+                                <span x-text="copied === '{{ $key }}' ? 'Tersalin' : 'Salin'">Salin</span>
+                            </button>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+            @if ($complaintUntil)
+                <p class="mt-4 text-sm text-slate-300">Ada masalah dengan akun? Ajukan komplain/refund paling lambat <strong class="text-white">{{ $complaintUntil->format('d M Y, H:i') }}</strong>.</p>
+            @endif
         </div>
+    @endif
+
+    {{-- Tindakan --}}
+    <div class="mt-6 flex flex-col sm:flex-row flex-wrap gap-3">
+        @if ($status === 'paid')
+            <a href="{{ route('reviews.create', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Beri Ulasan</a>
+        @endif
+        @if ($canComplain)
+            <a href="{{ route('refunds.create', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl border border-red-400/40 px-5 py-3 font-bold text-red-300 hover:bg-red-500/10">Komplain / Refund</a>
+        @endif
+        @if (in_array($status, ['refund_pending', 'refunded'], true))
+            <a href="{{ route('refunds.index') }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Lihat Refund Saya</a>
+        @endif
+        @if (in_array($status, ['expired', 'cancelled', 'failed'], true) && $akun)
+            <a href="{{ route('account.detail', $akun->id) }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Cek Akun Ini Lagi</a>
+        @endif
+        @if (in_array($status, ['paid', 'exception', 'refund_pending', 'refunded'], true))
+            <a href="{{ route('chat.subject', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl border border-white/15 px-5 py-3 font-bold text-slate-200 hover:bg-white/5">Chat Admin soal Pesanan Ini</a>
+        @endif
     </div>
 @endsection
