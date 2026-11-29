@@ -423,3 +423,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Pengukuran (mandor_test, 1.200 akun, server lokal, tanpa jaringan): `/` 8 query 7 ms · `/accounts` 6 q 8 ms · `/games/ML` 9 q 6 ms · filter 9 q 8 ms · `/cari` 8 q 6 ms · detail akun 7 q 4 ms. EXPLAIN: scan tagihan kedaluwarsa memakai `transactions_status_expired_idx`.
 - DB: backup `../backups/fickry_before_catalog_indexes_20261129_192059.sql`, migration dijalankan di `fickry`. Rollback: `php artisan migrate:rollback --step=1` (hanya menghapus index).
 - **197 test lulus.** Catatan: batas minimum `invoice_duration` Xendit untuk 300 detik belum diverifikasi — uji sekali di Xendit test mode saat UAT.
+
+## [2026-11-29] Hapus tombol "Beli Sekarang via WhatsApp"
+- Permintaan owner: pembelian akun hanya lewat checkout Xendit. Tombol WhatsApp di `pages/front-accounts/account-detail.blade.php` dihapus. Tautan WhatsApp CS (footer, Bantuan, tombol melayang tamu) tetap (kontak, bukan pembelian).
+- Owner sudah uji beli akun dengan tagihan 5 menit: berhasil (Xendit menerima `invoice_duration` 300 detik). Aturan `@can` di `layouts/sidebar.blade.php` dikomentari owner sendiri (penjoki kembali punya menu); file itu tetap tidak di-commit oleh Claude.
+- 197 test lulus.
