@@ -17,8 +17,8 @@
 @section('akun-content')
             <a href="{{ $back }}" class="text-sm text-indigo-400 hover:underline">&larr; Kembali</a>
 
-            @if (session('error') || $errors->any())
-                <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ session('error') ?? $errors->first() }}</div>
+            @if ($errors->any())
+                <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ $errors->first() }}</div>
             @endif
 
             @if ($error)

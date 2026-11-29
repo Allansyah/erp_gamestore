@@ -88,9 +88,6 @@
                             @csrf
                             <h4 class="font-bold text-white mb-3">Informasi Pemesanan</h4>
 
-                            @if (session('error'))
-                                <div class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ session('error') }}</div>
-                            @endif
 
                             <div class="space-y-3 mb-4">
                                 <div>

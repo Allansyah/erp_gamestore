@@ -428,3 +428,10 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Permintaan owner: pembelian akun hanya lewat checkout Xendit. Tombol WhatsApp di `pages/front-accounts/account-detail.blade.php` dihapus. Tautan WhatsApp CS (footer, Bantuan, tombol melayang tamu) tetap (kontak, bukan pembelian).
 - Owner sudah uji beli akun dengan tagihan 5 menit: berhasil (Xendit menerima `invoice_duration` 300 detik). Aturan `@can` di `layouts/sidebar.blade.php` dikomentari owner sendiri (penjoki kembali punya menu); file itu tetap tidak di-commit oleh Claude.
 - 197 test lulus.
+
+## [2026-11-29] Notifikasi toast toko (standar profesional)
+- Temuan audit: pesan berhasil/gagal di toko tampil **dobel** (layout `mainfront` + kotak di halaman), tidak bisa ditutup/tidak hilang, ikon FontAwesome kosong (FA tidak dimuat di toko). Panel admin punya 3 gaya berbeda (SweetAlert, kotak menetap, auto-hide) — **ditunda** (owner: toko dulu).
+- Claude: komponen `components/toast.blade.php` + `components/partials/toast-item.blade.php`, dipasang di `layouts/mainfront` menggantikan blok pesan lama. Aturan: success 5 dtk, info 6 dtk, warning/error bertahan sampai ditutup; tombol ✕ & tombol Esc; timer berhenti saat hover/fokus/sentuh; maks. 3 tampil; laptop kanan atas di bawah navbar, HP bawah di atas tombol chat; `role=status`/`alert` + `aria-live`; hormati `prefers-reduced-motion`; dirender server (tetap terbaca tanpa JS), JS murni ±40 baris, animasi hanya opacity/transform; `window.showToast(type, text)` (textContent, aman XSS). Status bernama Profil dipetakan ke teks; status lain (mis. reset password di login) diabaikan agar tidak dobel.
+- Kotak pesan dobel dihapus di: `joki-orders/index|show`, `notifications/front`, `refunds/index|create`, `reviews/mine|create`, `pages/front-joki/joki-detail`, `profile/akun`. Ringkasan error isian form (`$errors->any()`) dipertahankan.
+- OpenCode tidak dipakai: pola identik di 9 file, skrip lebih hemat daripada tugas + audit.
+- Test baru `tests/Feature/Customer/ToastNotificationTest.php` (4). **201 lulus.** Screenshot laptop & HP dicek.

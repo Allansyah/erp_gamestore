@@ -15,11 +15,8 @@
                 @include('joki-orders.partials.badges', ['order' => $order])
             </div>
 
-            @if (session('success'))
-                <div class="mb-6 p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('success') }}</div>
-            @endif
-            @if (session('error') || $errors->any())
-                <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ session('error') ?? $errors->first() }}</div>
+            @if ($errors->any())
+                <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ $errors->first() }}</div>
             @endif
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">

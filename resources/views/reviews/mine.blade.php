@@ -5,12 +5,6 @@
 @endsection
 
 @section('akun-content')
-            @if (session('success'))
-                <div class="mb-6 p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('success') }}</div>
-            @endif
-            @if (session('error'))
-                <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ session('error') }}</div>
-            @endif
 
             @if ($pendingJoki->isNotEmpty() || $pendingAkun->isNotEmpty())
                 <h2 class="text-lg font-black text-white mb-3">Menunggu ulasan Anda</h2>

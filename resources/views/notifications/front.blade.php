@@ -14,9 +14,6 @@
                 @endif
             </div>
 
-            @if (session('success'))
-                <div class="mb-6 p-4 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold" role="status">{{ session('success') }}</div>
-            @endif
 
             <ul class="space-y-3">
                 @forelse ($notifications as $notification)

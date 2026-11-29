@@ -32,22 +32,7 @@
     class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white overflow-x-hidden h-full">
     @include('components.navfront')
 
-    @if (session('error') || session('success'))
-        <div class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] w-full max-w-lg px-4">
-            @if (session('error'))
-                <div class="mb-2 flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300 backdrop-blur-md shadow-lg">
-                    <i class="fas fa-exclamation-circle mt-0.5"></i>
-                    <span>{{ session('error') }}</span>
-                </div>
-            @endif
-            @if (session('success'))
-                <div class="mb-2 flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300 backdrop-blur-md shadow-lg">
-                    <i class="fas fa-check-circle mt-0.5"></i>
-                    <span>{{ session('success') }}</span>
-                </div>
-            @endif
-        </div>
-    @endif
+    @include('components.toast')
 
     <main class="min-h-screen">
         @yield('content')

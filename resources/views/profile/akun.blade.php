@@ -5,23 +5,6 @@
 @section('akun-subtitle', 'Atur data diri dan keamanan akun Anda.')
 
 @section('akun-content')
-    @php
-        $statusMessages = [
-            'profile-updated' => 'Data diri berhasil disimpan.',
-            'password-updated' => 'Password berhasil diganti.',
-            'password-link-sent' => 'Link untuk membuat password sudah dikirim ke email Anda. Cek kotak masuk atau folder spam.',
-            'password-exists' => 'Akun Anda sudah punya password.',
-            'other-devices-logged-out' => 'Semua perangkat lain sudah dikeluarkan dari akun Anda.',
-            'verification-link-sent' => 'Link verifikasi baru sudah dikirim ke email Anda.',
-        ];
-    @endphp
-
-    @if (session('status') && isset($statusMessages[session('status')]))
-        <div class="mb-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 p-4 text-sm font-semibold" role="status">
-            {{ $statusMessages[session('status')] }}
-        </div>
-    @endif
-
     <div class="space-y-6">
         {{-- Kartu 1: Data Diri --}}
         <section class="bg-slate-900 border border-white/10 rounded-2xl p-5 sm:p-6">
