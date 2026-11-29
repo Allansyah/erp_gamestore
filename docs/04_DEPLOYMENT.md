@@ -20,6 +20,7 @@ Dokumen Phase 5 (PRD §12). **Belum ada deploy production.** Semua langkah live 
 | `XENDIT_SECRET_KEY` / `XENDIT_WEBHOOK_TOKEN` | key **live** milik owner — hanya setelah go-live disetujui |
 | `GOOGLE_CLIENT_ID/SECRET` | tambah redirect `https://domain-anda/auth/google/callback` di Google Console |
 | `TOPUP_ENABLED` | `false` (top-up tetap mati) |
+| `APP_NAME` / `STORE_NAME` | `"Mandor Top Up"` (nama resmi, sama dengan logo; dipakai di judul, footer, nota & email) |
 | `STORE_*` | WhatsApp, batas komplain, SLA refund, jam chat (lihat `config/store.php`) |
 
 Rotasi semua secret yang pernah ditempel di chat/dev (Xendit test token, Google secret, SMTP key Brevo) sebelum production.

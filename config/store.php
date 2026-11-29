@@ -3,7 +3,7 @@
 // Pengaturan toko yang ditetapkan owner (2026-11-27). Ubah lewat .env tanpa mengubah kode.
 return [
     // Nama toko yang tampil di halaman kebijakan
-    'name' => env('STORE_NAME', 'Mandors Jawa Store'),
+    'name' => env('STORE_NAME', 'Mandor Top Up'), // nama resmi (owner 29-11-2026), sama dengan logo
 
     // Nomor WhatsApp CS, format internasional tanpa '+' (082122323232 → 6282122323232)
     'whatsapp' => env('STORE_WHATSAPP', '6282122323232'),

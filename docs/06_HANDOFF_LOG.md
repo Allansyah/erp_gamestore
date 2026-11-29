@@ -482,3 +482,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - `sidebar.blade.php`: hanya perubahan logo yang di-commit (index dibangun dari HEAD + patch); komentar `@can` milik owner tetap di working copy, tidak di-commit.
 - Verifikasi: **229 test lulus**, `npm run build`, screenshot beranda 1440/390/360 px & admin.
 - Pertanyaan owner: nama resmi (MANDOR JAWA / MANDOR TOP UP / Mandors Jawa Store), file font Malking berlisensi web, izin logomark saja untuk favicon/sidebar ringkas.
+
+## [2026-11-29] Nama resmi toko: "Mandor Top Up"
+- Keputusan owner: nama resmi = **Mandor Top Up** (sama dengan logo). Owner juga mengizinkan logomark saja untuk favicon/sidebar ringkas dan menyimpan paket desainer di repo (commit 0278df4).
+- `config/store.php` default `STORE_NAME` → "Mandor Top Up"; `.env` lokal `APP_NAME="Mandor Top Up"` + `STORE_NAME` (backup `../backups/.env.before_store_name_*`) — nama pengirim email ikut berubah; nama cookie sesi ikut berubah (semua sesi lokal logout sekali). `.env.example` & `04_DEPLOYMENT.md` diperbarui.
+- Font: isi = Geist Regular (sesuai pedoman); judul seharusnya Malking Regular — file & lisensi web belum ada, sementara Geist tebal.
