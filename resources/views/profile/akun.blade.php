@@ -140,6 +140,13 @@
                             <button type="submit" class="inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 rounded-xl px-5 py-3 font-bold">Ganti Password</button>
                         </div>
                     </form>
+                    <form method="post" action="{{ route('profile.reset-link') }}" class="mt-4">
+                        @csrf
+                        <p class="text-sm text-slate-400">Lupa password saat ini?
+                            <button type="submit" class="font-bold text-indigo-400 hover:text-indigo-300 underline-offset-2 hover:underline">Kirim link reset ke email saya</button>
+                        </p>
+                        <p class="mt-1 text-xs text-slate-500">Link dikirim ke {{ $user->email }} dan hanya berlaku sekali.</p>
+                    </form>
                 </div>
 
                 <div class="mt-6 pt-6 border-t border-white/10">

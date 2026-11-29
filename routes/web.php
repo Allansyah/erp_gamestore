@@ -103,6 +103,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/profile/buat-password', [ProfileController::class, 'createPassword'])
         ->middleware('throttle:3,10')->name('profile.create-password');
+    Route::post('/profile/kirim-link-reset', [ProfileController::class, 'sendResetLink'])
+        ->middleware('throttle:3,10')->name('profile.reset-link');
     Route::post('/profile/keluar-perangkat-lain', [ProfileController::class, 'logoutOtherDevices'])
         ->middleware('throttle:5,1')->name('profile.logout-others');
 });

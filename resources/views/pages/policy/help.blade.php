@@ -23,8 +23,33 @@
     <h3 class="font-bold text-white mt-4">Bagaimana cara refund?</h3>
     <p>Lihat <a href="{{ route('policy.refund') }}" class="text-indigo-400 hover:underline">Kebijakan Refund</a>. Refund disetujui dikembalikan 100%, ditransfer paling lambat {{ \App\Services\RefundService::slaText() }} setelah disetujui dan rekening lengkap.</p>
 
+    <h2 id="akun" class="mt-8">Akun &amp; login</h2>
+
+    <h3 class="font-bold text-white mt-4">Saya lupa password. Bagaimana cara masuk?</h3>
+    <p>Di halaman masuk, klik <a href="{{ route('password.request') }}" class="text-indigo-400 hover:underline">Lupa Password</a>, masukkan email akun Anda, lalu buka link yang kami kirim ke email tersebut untuk membuat password baru. Link hanya berlaku sekali dan punya batas waktu. Cek juga folder spam.</p>
+
+    <h3 class="font-bold text-white mt-4">Saya masih login tapi lupa password saat ini, padahal ingin menggantinya.</h3>
+    <p>Buka <strong>Akun Saya › Profil &amp; Keamanan</strong>, lalu di bagian Ganti Password klik <strong>"Kirim link reset ke email saya"</strong>. Tidak perlu keluar dari akun. Kolom "password saat ini" diwajibkan agar orang lain yang meminjam perangkat Anda tidak bisa mengganti password.</p>
+
     <h3 class="font-bold text-white mt-4">Saya daftar dengan Google, bisakah login dengan password?</h3>
-    <p>Bisa. Gunakan <a href="{{ route('password.request') }}" class="text-indigo-400 hover:underline">Lupa Password</a> dengan email yang sama untuk membuat password.</p>
+    <p>Bisa. Buka <strong>Profil &amp; Keamanan</strong> lalu klik <strong>"Buat Password"</strong>, atau gunakan <a href="{{ route('password.request') }}" class="text-indigo-400 hover:underline">Lupa Password</a> dengan email yang sama. Setelah itu Anda bisa masuk dengan Google maupun email &amp; password.</p>
+
+    <h3 class="font-bold text-white mt-4">Email verifikasi atau link reset tidak masuk.</h3>
+    <p>Tunggu beberapa menit dan cek folder spam/promosi. Pastikan email yang diketik benar. Bila tetap tidak ada, hubungi kami lewat chat atau WhatsApp di atas.</p>
+
+    <h3 class="font-bold text-white mt-4">Bagaimana cara mengganti email akun?</h3>
+    <p>Di <strong>Profil &amp; Keamanan</strong>, ubah email lalu isi password saat ini. Email baru wajib diverifikasi ulang lewat link yang kami kirim.</p>
+
+    <h3 class="font-bold text-white mt-4">Saya lupa keluar (logout) di HP/komputer orang lain.</h3>
+    <p>Buka <strong>Profil &amp; Keamanan › Keluar dari Perangkat Lain</strong>, masukkan password Anda. Semua perangkat lain akan dikeluarkan dari akun Anda. Setelah itu sebaiknya ganti password.</p>
+
+    <h3 class="font-bold text-white mt-4">Password seperti apa yang diterima?</h3>
+    <p>Minimal 8 karakter dan wajib berisi huruf serta angka. Gunakan password yang berbeda dari situs lain.</p>
+
+    <h3 class="font-bold text-white mt-4">Bisakah saya menghapus akun?</h3>
+    <p>Bisa, di <strong>Profil &amp; Keamanan › Hapus Akun</strong>, selama akun belum pernah bertransaksi. Akun yang sudah memiliki riwayat transaksi tidak bisa dihapus demi catatan pembukuan; hubungi admin untuk menonaktifkannya.</p>
+
+    <h2 id="lainnya" class="mt-8">Lainnya</h2>
 
     <h3 class="font-bold text-white mt-4">Apakah top-up sudah bisa dipakai?</h3>
     <p>Belum. Halaman top-up masih dalam persiapan.</p>

@@ -85,6 +85,22 @@ class ProfileSecurityTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_logged_in_user_can_request_reset_link_to_own_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'pemilik@test.com']);
+        $other = User::factory()->create(['email' => 'orang.lain@test.com']);
+
+        $this->actingAs($user)->get('/profile')->assertOk()->assertSee('Kirim link reset ke email saya');
+        // Email di input diabaikan: link hanya ke email akun yang login
+        $this->actingAs($user)->post('/profile/kirim-link-reset', ['email' => 'orang.lain@test.com'])
+            ->assertSessionHas('status', 'password-reset-link-sent');
+
+        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertNotSentTo($other, ResetPassword::class);
+        $this->get('/bantuan')->assertOk()->assertSee('Saya lupa password')->assertSee('Kirim link reset ke email saya');
+    }
+
     public function test_logout_other_devices_removes_only_other_sessions(): void
     {
         config(['session.driver' => 'database']);

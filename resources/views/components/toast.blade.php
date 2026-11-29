@@ -13,6 +13,7 @@
         'password-updated' => ['success', 'Password berhasil diganti.'],
         'password-link-sent' => ['info', 'Link untuk membuat password sudah dikirim ke email Anda. Cek kotak masuk atau folder spam.'],
         'password-exists' => ['info', 'Akun Anda sudah punya password.'],
+        'password-reset-link-sent' => ['info', 'Link untuk mengganti password sudah dikirim ke email Anda. Cek kotak masuk atau folder spam.'],
         'other-devices-logged-out' => ['success', 'Semua perangkat lain sudah dikeluarkan dari akun Anda.'],
         'verification-link-sent' => ['info', 'Link verifikasi baru sudah dikirim ke email Anda.'],
     ];

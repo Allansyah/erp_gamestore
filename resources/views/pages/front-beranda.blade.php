@@ -305,6 +305,7 @@
                     ['Sudah bayar tapi status belum berubah?', 'Website menunggu konfirmasi resmi dari Xendit (biasanya beberapa detik). Muat ulang halaman pesanan dan jangan bayar dua kali. Bila lebih dari 15 menit, hubungi admin lewat chat.'],
                     ['Kenapa batas bayarnya singkat?', 'Selama tagihan aktif, akun dikunci khusus untukmu. Batas ' . \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES . ' menit mencegah akun tertahan terlalu lama sehingga pembeli lain tetap bisa membeli.'],
                     ['Apakah penjoki meminta password akun saya?', 'Tidak. Kami hanya meminta ID/username game dan catatan. Jangan pernah mengirim password, PIN, atau OTP — chat kami otomatis menolak pesan seperti itu.'],
+                    ['Saya lupa password, bagaimana?', 'Di halaman masuk klik "Lupa Password" lalu buka link yang dikirim ke email Anda. Bila masih login, buka Profil & Keamanan dan klik "Kirim link reset ke email saya".'],
                     ['Bagaimana cara refund?', 'Buka Pesanan Saya → Komplain/Refund, isi alasan dan rekening. Refund 100%: ditinjau maks. ' . config('store.refund_review_hours') . ' jam, dana dikirim maks. ' . config('store.refund_transfer_hours') . ' jam setelah disetujui dan rekening lengkap.'],
                 ];
             @endphp

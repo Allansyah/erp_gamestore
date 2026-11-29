@@ -8,6 +8,8 @@
         <div class="alert alert-success" role="status">Data diri berhasil disimpan.</div>
     @elseif (session('status') === 'password-updated')
         <div class="alert alert-success" role="status">Password berhasil diganti.</div>
+    @elseif (session('status') === 'password-reset-link-sent')
+        <div class="alert alert-success" role="status">Link untuk mengganti password sudah dikirim ke email Anda. Cek kotak masuk atau folder spam.</div>
     @elseif (session('status') === 'password-link-sent')
         <div class="alert alert-success" role="status">Link untuk membuat password sudah dikirim ke email Anda. Cek kotak masuk atau folder spam.</div>
     @elseif (session('status') === 'password-exists')
@@ -144,6 +146,12 @@
                         <div>
                             <button type="submit" class="btn btn-primary">Ganti Password</button>
                         </div>
+                    </form>
+                    <form method="post" action="{{ route('profile.reset-link') }}" class="mt-4">
+                        @csrf
+                        <span class="text-muted fs-7">Lupa password saat ini?</span>
+                        <button type="submit" class="btn btn-link btn-sm p-0 ms-1 align-baseline">Kirim link reset ke email saya</button>
+                        <div class="form-text text-muted">Link dikirim ke {{ $user->email }} dan hanya berlaku sekali.</div>
                     </form>
                 </div>
 

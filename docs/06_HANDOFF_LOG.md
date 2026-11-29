@@ -466,3 +466,9 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Permintaan owner: satu perintah untuk menyalakan semua proses lokal (cara manual tetap bisa).
 - `npm i -D concurrently` (khusus pengembangan); skrip composer `lokal`: `config:clear` → `npm run build` → `concurrently -k` web (`serve`), email (`queue:work --tries=3`), jadwal (`schedule:work`), chat (`reverb:start`). Ctrl+C mematikan semua. Diuji: web 200, Reverb listen 8080.
 - Catatan insiden: saat uji pertama, pembersihan `pkill -f` oleh Claude ikut mematikan proses `artisan serve/queue/schedule/reverb` yang mungkin sedang dijalankan owner (port 8080 sudah terpakai sebelumnya). Uji kedua hanya mematikan grup prosesnya sendiri. Dokumentasi di `00_MULAI_DARI_SINI.md` §7.
+
+## [2026-11-29] "Lupa password saat ini" + tanya-jawab akun
+- Permintaan owner: pengguna yang masih login tapi lupa password saat ini harus punya jalan; tambah FAQ akun.
+- `ProfileController@sendResetLink` + route `POST /profile/kirim-link-reset` (`profile.reset-link`, throttle 3/10 mnt): kirim link reset Laravel ke email TERDAFTAR akun yang login (input email diabaikan). Tautan "Lupa password saat ini? Kirim link reset ke email saya" di `profile/akun` & `profile/edit`; status `password-reset-link-sent` di toast toko & alert admin.
+- `pages/policy/help`: bagian baru "Akun & login" (`#akun`): lupa password, lupa password saat masih login, akun Google, email tidak masuk, ganti email, keluar dari perangkat lain, aturan password, hapus akun. FAQ beranda + 1 poin lupa password.
+- Test baru di `ProfileSecurityTest`. **229 test lulus.**

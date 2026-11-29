@@ -83,6 +83,22 @@ class ProfileController extends Controller
     }
 
     /**
+     * Lupa password saat ini: kirim link reset ke email TERDAFTAR akun yang sedang login (bukan email ketikan).
+     */
+    public function sendResetLink(Request $request): RedirectResponse
+    {
+        try {
+            Password::sendResetLink(['email' => $request->user()->email]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['current_password' => 'Email gagal dikirim. Coba lagi beberapa saat lagi.'], 'updatePassword');
+        }
+
+        return back()->with('status', 'password-reset-link-sent');
+    }
+
+    /**
      * Keluar dari semua perangkat lain: hapus sesi lain milik user (driver sesi = database).
      */
     public function logoutOtherDevices(Request $request): RedirectResponse
