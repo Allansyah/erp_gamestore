@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\DataTables\UserDataTable;
 use App\Models\User;
+use App\Support\PasswordRules;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -39,11 +42,42 @@ class UserController extends Controller
             abort(403);
         }
 
+        // AI-05: validasi semua isian. Password mengikuti aturan kekuatan sesuai role tujuan
+        // (Superuser/Administrator: min 12 + huruf besar/kecil/angka/simbol; lainnya: min 8 + huruf & angka).
+        $targetRole = $request->userRole ? Role::find($request->userRole) : null;
+        $passwordRule = $targetRole && in_array($targetRole->name, PasswordRules::ADMIN_ROLES, true)
+            ? PasswordRules::admin() : PasswordRules::standard();
+        $isUpdate = $mode === 'Ubah';
+
+        $validator = Validator::make($request->all(), [
+            'mode_form' => ['required', Rule::in(['Tambah', 'Ubah'])],
+            'id_user' => [Rule::requiredIf($isUpdate), 'nullable', 'integer', 'exists:users,id'],
+            'nama' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'not_regex:/[\r\n]/',
+                Rule::unique('users', 'email')->ignore($isUpdate ? (int) $userId : null)],
+            'username' => ['nullable', 'string', 'alpha_dash', 'min:3', 'max:100',
+                Rule::unique('users', 'username')->ignore($isUpdate ? (int) $userId : null)],
+            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9]{8,15}$/'],
+            'userRole' => [Rule::requiredIf(! $isUpdate), 'nullable', 'integer', 'exists:roles,id'],
+            'password' => [Rule::requiredIf(! $isUpdate), 'nullable', 'string', $passwordRule],
+            'toggle' => ['nullable', Rule::in(['active', 'inactive'])],
+        ], [], [
+            'nama' => 'nama', 'userRole' => 'role', 'phone' => 'nomor HP', 'id_user' => 'user',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'msgServer' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ]); // 200 + success:false: form admin (jQuery) menampilkan msgServer lewat toastr
+        }
+
         $data = [
             'name'      => $request->nama,
-            'email'     => $request->email,
+            'email'     => strtolower(trim((string) $request->email)),
             'phone'     => $request->phone,
-            'username'  => $request->username ?? null,
+            'username'  => $request->username ?: null,
             'status' => $request->toggle === 'active' ? 'active' : 'inactive',
         ];
 
