@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'topup.enabled' => \App\Http\Middleware\EnsureTopupEnabled::class,
         ]);
 
+        // Status online chat: catat "terakhir aktif" user login (maks. 1 UPDATE per menit per user)
+        $middleware->web(append: [\App\Http\Middleware\TrackLastSeen::class]);
+
         // User yang sudah login & membuka halaman tamu (login/register) → ke beranda/dashboard sesuai role
         $middleware->redirectUsersTo(fn ($request) => route($request->user()->homeRoute()));
 

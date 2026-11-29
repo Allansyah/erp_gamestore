@@ -269,6 +269,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{conversation}', 'show')->name('show');
         Route::get('/{conversation}/pesan', 'messages')->name('messages');
         Route::post('/{conversation}/pesan', 'send')->middleware(['verified', 'throttle:20,1'])->name('send');
+        Route::post('/{conversation}/diterima', 'delivered')->middleware('throttle:60,1')->name('delivered');
         Route::get('/{conversation}/lampiran/{message}', 'attachment')->name('attachment');
     });
 

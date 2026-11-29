@@ -104,12 +104,28 @@ class Conversation extends Model
             ->where(fn ($q) => $q->where('user_id', '!=', $user->id)->orWhereNull('user_id'))->count();
     }
 
-    public function markReadBy(User $user, int $messageId): void
+    // true bila penanda baca maju (dipakai untuk menyiarkan centang biru)
+    public function markReadBy(User $user, int $messageId): bool
     {
         $read = ConversationRead::firstOrCreate(['conversation_id' => $this->id, 'user_id' => $user->id]);
         if ($messageId > $read->last_read_message_id) {
             $read->update(['last_read_message_id' => $messageId]);
+
+            return true;
         }
+
+        return false;
+    }
+
+    // Semua yang boleh menerima siaran realtime percakapan ini: pembeli, penjoki aktif, pengelola chat
+    public function realtimeRecipients(): Collection
+    {
+        $managers = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['Superuser', 'Administrator']))
+            ->where('status', 'active')->get();
+        $worker = $this->subject instanceof JokiOrder ? $this->subject->assignee : null;
+
+        return $managers->push($this->customer)->push($worker && ! $worker->isJokiBanned() ? $worker : null)
+            ->filter()->unique('id')->values();
     }
 
     // Penerima notifikasi pesan baru (tanpa membanjiri: satu notifikasi belum-dibaca per percakapan, lihat Notify)

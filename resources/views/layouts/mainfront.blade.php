@@ -26,6 +26,12 @@
     @php($pageTitle = trim($__env->yieldContent('title')))
     {{-- @section('title', ...) sudah di-escape Blade, jadi dicetak apa adanya (hindari escape ganda) --}}
     <title>{!! $pageTitle !== '' ? str_replace('GameStore', e(config('store.name')), $pageTitle) : e(config('store.name') . ' — Jual Akun Game & Jasa Joki') !!}</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @auth
+        {{-- Realtime chat (Reverb) hanya untuk pengguna login; pengunjung tidak membuka WebSocket --}}
+        <meta name="user-id" content="{{ auth()->id() }}">
+        @vite('resources/js/realtime.js')
+    @endauth
 </head>
 
 <body

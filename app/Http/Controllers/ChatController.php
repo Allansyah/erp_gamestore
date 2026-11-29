@@ -9,7 +9,14 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\SystemNotification;
 use App\Support\Notify;
+use App\Events\Chat\InboxUpdated;
+use App\Events\Chat\MessageCreated;
+use App\Events\Chat\ReceiptUpdated;
+use App\Support\ChatPresence;
+use App\Support\ChatUnread;
+use App\Support\Realtime;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +45,8 @@ class ChatController extends Controller
         return view('chat.index', [
             'conversations' => $conversations, 'support' => $support, 'conversation' => $support,
             'title' => $support->title(), 'backUrl' => null,
+            'unread' => ChatUnread::forConversations($user, $conversations->pluck('id')->push($support->id)),
+            'presence' => ChatPresence::for($support, $user),
         ]);
     }
 
@@ -64,9 +73,13 @@ class ChatController extends Controller
             ? Conversation::with('subject')->where('user_id', $user->id)->orderByRaw('last_message_at is null')->latest('last_message_at')->get()
             : collect();
 
+        $support = $isCustomerView ? Conversation::forSupport($user) : null;
+
         return view($isCustomerView ? 'chat.index' : 'chat.admin-show', [
             'conversation' => $conversation, 'conversations' => $conversations, 'title' => $title,
-            'backUrl' => $backUrl, 'support' => $isCustomerView ? Conversation::forSupport($user) : null,
+            'backUrl' => $backUrl, 'support' => $support,
+            'unread' => $isCustomerView ? ChatUnread::forConversations($user, $conversations->pluck('id')->push($support->id)) : [],
+            'presence' => ChatPresence::for($conversation, $user),
         ]);
     }
 
@@ -86,18 +99,22 @@ class ChatController extends Controller
             $messages = $messages->take(self::PAGE)->reverse()->values();
         }
 
-        if ($messages->isNotEmpty()) {
-            $conversation->markReadBy($user, (int) $messages->max('id'));
+        if ($messages->isNotEmpty() && $conversation->markReadBy($user, (int) $messages->max('id'))) {
+            // Centang biru realtime untuk pengirim
+            Realtime::send(new ReceiptUpdated($conversation->id, $user->id, 'read', (int) $messages->max('id')));
         }
         Notify::markRefRead($user, 'chat:' . $conversation->id);
 
-        // Status dibaca: pesan saya sudah dibaca peserta lain bila penanda baca mereka ≥ id pesan
+        // Status: pesan saya "dibaca"/"sampai" bila penanda peserta lain ≥ id pesan
         $othersRead = (int) $conversation->reads()->where('user_id', '!=', $user->id)->max('last_read_message_id');
+        $othersDelivered = max($othersRead, $this->othersDelivered($conversation, $user));
 
         return response()->json([
-            'messages' => $messages->map(fn (ChatMessage $m) => $this->present($m, $conversation, $user, $othersRead)),
+            'messages' => $messages->map(fn (ChatMessage $m) => $this->present($m, $conversation, $user, $othersRead, $othersDelivered)),
             'has_more' => $hasMore ?? null,
             'others_read' => $othersRead,
+            'others_delivered' => $othersDelivered,
+            'presence' => ChatPresence::for($conversation, $user),
         ]);
     }
 
@@ -136,7 +153,49 @@ class ChatController extends Controller
                 route('chat.show', $conversation), false, 'chat:' . $conversation->id,
             )));
 
-        return response()->json(['message' => $this->present($message->load('user:id,name'), $conversation, $user, 0)], 201);
+        $message->load('user:id,name');
+
+        // Realtime: pesan ke kanal percakapan + angka belum dibaca ke tiap penerima (gagal siaran tidak menggagalkan kirim)
+        Realtime::send(new MessageCreated($conversation->id, $this->present($message, $conversation, null, 0, 0)));
+        $conversation->realtimeRecipients()->reject(fn (User $u) => $u->id === $user->id)
+            ->each(fn (User $recipient) => Realtime::send(new InboxUpdated($recipient->id, [
+                'conversation_id' => $conversation->id,
+                'title' => $conversation->title(),
+                'preview' => $user->name . ': ' . $preview,
+                'url' => route('chat.show', $conversation),
+                'unread' => ChatUnread::forConversations($recipient, [$conversation->id])[$conversation->id] ?? 0,
+                'total_unread' => ChatUnread::total($recipient),
+                'message_id' => $message->id,
+            ])));
+
+        return response()->json(['message' => $this->present($message, $conversation, $user, 0, 0)], 201);
+    }
+
+    // Klien penerima mengonfirmasi pesan sudah SAMPAI di perangkatnya (centang dua abu-abu)
+    public function delivered(Request $request, Conversation $conversation)
+    {
+        $user = $request->user();
+        abort_unless($conversation->isParticipant($user), 403);
+        $messageId = (int) $request->validate(['message_id' => ['required', 'integer', 'min:1']])['message_id'];
+        $messageId = min($messageId, (int) $conversation->messages()->max('id'));
+
+        $key = 'chat:delivered:' . $conversation->id;
+        $map = Cache::get($key, []);
+        if ($messageId > ($map[$user->id] ?? 0)) {
+            $map[$user->id] = $messageId;
+            Cache::put($key, $map, now()->addDays(7));
+            Realtime::send(new ReceiptUpdated($conversation->id, $user->id, 'delivered', $messageId));
+        }
+
+        return response()->noContent();
+    }
+
+    private function othersDelivered(Conversation $conversation, User $viewer): int
+    {
+        $map = Cache::get('chat:delivered:' . $conversation->id, []);
+        unset($map[$viewer->id]);
+
+        return $map ? (int) max($map) : 0;
     }
 
     // Lampiran privat: hanya peserta percakapan
@@ -167,12 +226,13 @@ class ChatController extends Controller
         }
 
         $conversations = $query->latest('last_message_at')->paginate(25)->withQueryString();
-        $conversations->getCollection()->each(fn (Conversation $c) => $c->unread = $c->unreadCountFor($user));
+        $unread = ChatUnread::forConversations($user, $conversations->getCollection()->pluck('id'));
+        $conversations->getCollection()->each(fn (Conversation $c) => $c->unread = $unread[$c->id] ?? 0);
 
         return view('chat.inbox', compact('conversations', 'title'));
     }
 
-    private function present(ChatMessage $m, Conversation $conversation, User $viewer, int $othersRead): array
+    private function present(ChatMessage $m, Conversation $conversation, ?User $viewer, int $othersRead, int $othersDelivered = 0): array
     {
         $sender = $m->user;
         $role = match (true) {
@@ -182,15 +242,20 @@ class ChatController extends Controller
             default => 'Admin',
         };
 
+        $mine = $viewer && $m->user_id === $viewer->id;
+
         return [
             'id' => $m->id,
-            'mine' => $m->user_id === $viewer->id,
+            'sender_id' => $m->user_id,
+            'mine' => $mine,
+            // Centang: sent (✓) · delivered (✓✓ abu) · read (✓✓ biru) — hanya bermakna untuk pesan sendiri
+            'status' => ! $mine ? null : ($othersRead >= $m->id ? 'read' : ($othersDelivered >= $m->id ? 'delivered' : 'sent')),
             'sender' => $sender?->name ?? 'Sistem',
             'role' => $role,
             'body' => $m->body,
             'time' => $m->created_at->format('d M H:i'),
             'attachment_url' => $m->attachment_path ? route('chat.attachment', [$conversation, $m]) : null,
-            'read' => $m->user_id === $viewer->id && $othersRead >= $m->id,
+            'read' => $mine && $othersRead >= $m->id,
         ];
     }
 }

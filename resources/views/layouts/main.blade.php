@@ -35,6 +35,11 @@
             background-color: #3e3e9f;
         }
     </style>
+    @auth
+        {{-- Realtime chat (Reverb) hanya untuk pengguna login; pengunjung tidak membuka WebSocket --}}
+        <meta name="user-id" content="{{ auth()->id() }}">
+        @vite('resources/js/realtime.js')
+    @endauth
 </head>
 <!--end::Head-->
 <!--begin::Body-->
