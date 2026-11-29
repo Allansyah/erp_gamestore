@@ -35,6 +35,14 @@ class NewPasswordController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        // Admin wajib password lebih kuat. Dicek hanya bila token sah, agar pesan error tidak
+        // membocorkan email mana yang milik admin (user enumeration).
+        $target = \App\Models\User::where('email', $request->email)->first();
+        if ($target && $target->hasAnyRole(\App\Support\PasswordRules::ADMIN_ROLES)
+            && Password::broker()->tokenExists($target, $request->token)) {
+            $request->validate(['password' => [\App\Support\PasswordRules::admin()]]);
+        }
+
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the
         // database. Otherwise we will parse the error and return the response.

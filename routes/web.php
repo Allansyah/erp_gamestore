@@ -98,6 +98,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/profile/buat-password', [ProfileController::class, 'createPassword'])
+        ->middleware('throttle:3,10')->name('profile.create-password');
+    Route::post('/profile/keluar-perangkat-lain', [ProfileController::class, 'logoutOtherDevices'])
+        ->middleware('throttle:5,1')->name('profile.logout-others');
 });
 require __DIR__ . '/auth.php';
 

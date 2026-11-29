@@ -49,7 +49,7 @@ class Phase2AuthTest extends TestCase
     {
         Notification::fake();
 
-        $this->post('/register', ['name' => 'Baru', 'email' => 'baru@test.com', 'password' => 'password', 'password_confirmation' => 'password']);
+        $this->post('/register', ['name' => 'Baru', 'email' => 'baru@test.com', 'password' => 'password1', 'password_confirmation' => 'password1']);
 
         $user = User::where('email', 'baru@test.com')->first();
         $this->assertNull($user->email_verified_at);
@@ -61,7 +61,7 @@ class Phase2AuthTest extends TestCase
         // SMTP ke port yang tidak ada → pengiriman gagal, registrasi tetap jalan
         config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.timeout' => 1]);
 
-        $this->post('/register', ['name' => 'Baru', 'email' => 'smtpdown@test.com', 'password' => 'password', 'password_confirmation' => 'password'])
+        $this->post('/register', ['name' => 'Baru', 'email' => 'smtpdown@test.com', 'password' => 'password1', 'password_confirmation' => 'password1'])
             ->assertRedirect(route('beranda', absolute: false));
 
         $this->assertAuthenticated();
@@ -177,7 +177,7 @@ class Phase2AuthTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)->patch('/profile', [
-            'name' => 'Nama', 'email' => 'email-baru@test.com', 'username' => 'pembeli_1', 'phone' => '081234567890',
+            'name' => 'Nama', 'email' => 'email-baru@test.com', 'username' => 'pembeli_1', 'phone' => '081234567890', 'current_password' => 'password',
             'status' => 'inactive',
         ])->assertSessionHasNoErrors();
 

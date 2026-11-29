@@ -218,7 +218,9 @@
 
                 <!--end::Theme mode-->
                 {{-- Lonceng notifikasi (indikasi pelanggaran penjoki, refund, dll.) --}}
-                @php($unreadNotif = Auth::user()->unreadNotifications()->count())
+                @php
+                    $unreadNotif = Auth::user()->unreadNotifications()->count();
+                @endphp
                 <div class="app-navbar-item ms-1 ms-lg-3">
                     <a href="{{ route('notifications.index') }}"
                         class="btn btn-icon btn-custom btn-icon-muted btn-active-light btn-active-color-primary w-35px h-35px w-md-40px h-md-40px position-relative"
@@ -241,7 +243,7 @@
                     <!--begin::Menu wrapper-->
                     <div class="cursor-pointer symbol symbol-35px symbol-md-40px" data-kt-menu-trigger="click"
                         data-kt-menu-attach="parent" data-kt-menu-placement="bottom-end">
-                        <img src="{{ url('assets/media/avatars/300-1.jpg') }}" alt="user" />
+                        <span class="symbol-label bg-light-primary text-primary fw-bold fs-4">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
                     </div>
 
 

@@ -188,7 +188,13 @@
                         Masuk Sekarang
                     </button>
                 </form>
-                <x-google-login-button />
+                @if (config('services.google.client_id') && config('services.google.client_secret'))
+                    <x-google-login-button />
+                    <p class="mt-3 text-slate-300 font-medium text-sm">
+                        Daftar lewat Google? Klik <span class="font-bold">Masuk dengan Google</span>. Ingin login pakai password? Buat lewat
+                        <a href="{{ route('password.request') }}" class="text-indigo-400 font-bold hover:underline">Lupa Password</a>.
+                    </p>
+                @endif
 
                 <!-- Register Link -->
                 <div class="mt-2 pt-10 border-t border-white/5 text-center">

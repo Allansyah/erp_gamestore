@@ -49,3 +49,5 @@ Audit dari sisi pengguna (UX), alur bisnis, keamanan, dan QA terhadap branch `ph
 | AI-17 | QA | Rendah | Test otomatis menguji server (179), tetapi **belum ada test tampilan di browser** dan belum ada server staging | `tests/` | Setelah stabil: checklist UAT per role (09 §8) dan staging di server tim owner |
 
 **Pembaruan 28-11-2026 (branch `phase-5-ui-front`, desain ulang tampilan toko):** AI-03 selesai (Saldo & Point / Pengaturan mati disembunyikan); AI-07 selesai untuk halaman toko (judul tab memakai nama toko); AI-02 sebagian (menu pembeli dirapikan: "history" & "Pesanan Joki" dihapus dari menu, Pesanan Saya jadi pusat; halamannya masih ada); AI-08 sebagian (label "Segera" di menu Top Up + kartu "Segera hadir" di beranda); AI-16 sebagian (Alpine ganda di toko dihapus). Menunggu uji ulang owner.
+
+**Pembaruan 29-11-2026 (Profil & Keamanan):** profil pembeli pindah ke tampilan toko ("Akun Saya"); ganti email wajib password; akun Google bisa "Buat Password"; "Keluar dari perangkat lain"; aturan password baru; judul "FK - STORE" & footer "ERP PROJECT" dibersihkan. Menunggu uji ulang owner.

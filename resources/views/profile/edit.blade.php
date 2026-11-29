@@ -1,143 +1,200 @@
 @extends('layouts.main')
 
-@push('css')
-    <!--begin::Vendor Stylesheets(used by this page)-->
-
-    <!--end::Vendor Stylesheets-->
-@endpush
-
+@section('title', 'Profil & Keamanan')
 
 @section('content')
-    <div class="card card-docs flex-row-fluid mb-2">
-        <!--begin::Card Body-->
-        <div class="card-body fs-6 py-15 px-10 text-gray-700">
+    {{-- Pesan status --}}
+    @if (session('status') === 'profile-updated')
+        <div class="alert alert-success" role="status">Data diri berhasil disimpan.</div>
+    @elseif (session('status') === 'password-updated')
+        <div class="alert alert-success" role="status">Password berhasil diganti.</div>
+    @elseif (session('status') === 'password-link-sent')
+        <div class="alert alert-success" role="status">Link untuk membuat password sudah dikirim ke email Anda. Cek kotak masuk atau folder spam.</div>
+    @elseif (session('status') === 'password-exists')
+        <div class="alert alert-success" role="status">Akun Anda sudah punya password.</div>
+    @elseif (session('status') === 'other-devices-logged-out')
+        <div class="alert alert-success" role="status">Semua perangkat lain sudah dikeluarkan dari akun Anda.</div>
+    @elseif (session('status') === 'verification-link-sent')
+        <div class="alert alert-success" role="status">Link verifikasi baru sudah dikirim ke email Anda.</div>
+    @endif
 
-            <header>
-                <h2 class="text-lg font-medium text-gray-900">
-                    {{ __('Profile Information') }}
-                </h2>
-
-                <p class="mt-1 text-sm text-gray-600">
-                    {{ __("Update your account's profile information and email address.") }}
-                </p>
-            </header>
+    {{-- Kartu 1 — Data Diri --}}
+    <div class="card mb-5">
+        <div class="card-body">
+            <h2 class="fs-5 fw-bold text-dark mb-5">Data Diri</h2>
 
             <form id="send-verification" method="post" action="{{ route('verification.send') }}">
                 @csrf
             </form>
 
-            <form method="post" action="{{ route('profile.update') }}" class="mt-6  space-y-6">
+            <form method="post" action="{{ route('profile.update') }}">
                 @csrf
                 @method('patch')
 
-                <div>
-                    <x-input-label for="name" :value="__('Name')" class="form-label mb-2" />
-                    <x-text-input id="name" name="name" type="text" class="form-control mb-2 mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
-                    <x-input-error class="mt-2 text-danger" :messages="$errors->get('name')" />
+                <div class="mb-5">
+                    <label for="name" class="form-label fw-semibold">Nama lengkap</label>
+                    <input id="name" name="name" type="text" class="form-control form-control-solid"
+                        value="{{ old('name', $user->name) }}" required autofocus autocomplete="name" />
+                    @foreach ($errors->get('name') as $message)
+                        <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                    @endforeach
                 </div>
 
-                <div>
-                    <x-input-label for="email" :value="__('Email')" class="mb-2" />
-                    <x-text-input id="email" name="email" type="email" class="form-control mb-4 mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
-                    <x-input-error class="mt-2 text-danger" :messages="$errors->get('email')" />
+                <div class="mb-5">
+                    <label for="email" class="form-label fw-semibold">Email</label>
+                    <input id="email" name="email" type="email" class="form-control form-control-solid"
+                        value="{{ old('email', $user->email) }}" required autocomplete="username" />
+                    @foreach ($errors->get('email') as $message)
+                        <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                    @endforeach
 
-                    @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
-                        <div>
-                            <p class="text-sm mt-2 text-gray-800">
-                                {{ __('Your email address is unverified.') }}
-
-                                <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                                    {{ __('Click here to re-send the verification email.') }}
-                                </button>
-                            </p>
-
-                            @if (session('status') === 'verification-link-sent')
-                                <p class="mt-2 font-medium text-sm text-green-600">
-                                    {{ __('A new verification link has been sent to your email address.') }}
-                                </p>
-                            @endif
-                        </div>
+                    @if (! $user->hasVerifiedEmail())
+                        <div class="form-text text-warning mt-2">Email belum diverifikasi.</div>
+                        <button type="submit" form="send-verification"
+                            class="btn btn-link btn-sm p-0 mt-1">Kirim ulang link verifikasi</button>
                     @endif
                 </div>
 
-                <div class="flex items-center gap-4">
-                    <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-                    @if (session('status') === 'profile-updated')
-                        <p
-                            x-data="{ show: true }"
-                            x-show="show"
-                            x-transition
-                            x-init="setTimeout(() => show = false, 2000)"
-                            class="text-sm fw-bold text-success"
-                        >{{ __('Saved.') }}</p>
-                    @endif
-                </div>
-            </form>
-            <!--end::Card Body-->
-            <br>
-            <br>
-            <header>
-                <h2 class="text-lg font-medium text-gray-900">
-                    {{ __('Update Password') }}
-                </h2>
-
-                <p class="mt-1 text-sm text-gray-600">
-                    {{ __('Ensure your account is using a long, random password to stay secure.') }}
-                </p>
-            </header>
-
-            <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
-                @csrf
-                @method('put')
-
-                <div>
-                    <x-input-label for="update_password_current_password" class="mb-2" :value="__('Current Password')" />
-                    <x-text-input id="update_password_current_password" name="current_password" type="password" class="form-control mb-2 mt-1 block w-full" autocomplete="current-password" />
-                    <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2 text-danger" />
+                <div class="mb-5">
+                    <label for="username" class="form-label fw-semibold">Username (opsional)</label>
+                    <input id="username" name="username" type="text" class="form-control form-control-solid"
+                        value="{{ old('username', $user->username) }}" autocomplete="nickname" />
+                    <div class="form-text text-muted">Huruf, angka, - dan _. Bisa diganti kapan saja.</div>
+                    @foreach ($errors->get('username') as $message)
+                        <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                    @endforeach
                 </div>
 
-                <div>
-                    <x-input-label for="update_password_password" class="mb-2" :value="__('New Password')" />
-                    <x-text-input id="update_password_password" name="password" type="password" class="form-control mb-2 mt-1 block w-full" autocomplete="new-password" />
-                    <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2 text-danger" />
+                <div class="mb-5">
+                    <label for="phone" class="form-label fw-semibold">Nomor HP / WhatsApp (opsional)</label>
+                    <input id="phone" name="phone" type="tel" class="form-control form-control-solid"
+                        value="{{ old('phone', $user->phone) }}" placeholder="08xxxxxxxxxx" autocomplete="tel" />
+                    <div class="form-text text-muted">Dipakai admin bila perlu menghubungi Anda soal pesanan.</div>
+                    @foreach ($errors->get('phone') as $message)
+                        <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                    @endforeach
                 </div>
 
-                <div>
-                    <x-input-label for="update_password_password_confirmation" class="mb-2" :value="__('Confirm Password')" />
-                    <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" class="form-control mb-4 mt-1 block w-full" autocomplete="new-password" />
-                    <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2 text-danger" />
-                </div>
+                @if ($hasPassword)
+                    <div class="mb-5">
+                        <label for="current_password" class="form-label fw-semibold">Password saat ini</label>
+                        <input id="current_password" name="current_password" type="password"
+                            class="form-control form-control-solid" autocomplete="current-password" />
+                        <div class="form-text text-muted">Wajib diisi hanya jika Anda mengganti email.</div>
+                        @foreach ($errors->get('current_password') as $message)
+                            <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="form-text text-muted mb-5">Untuk mengganti email, buat password dulu di bagian Keamanan.</div>
+                @endif
 
-                <div class="flex items-center gap-4">
-                    <x-primary-button>{{ __('Save') }}</x-primary-button>
-
-                    @if (session('status') === 'password-updated')
-                        <p
-                            x-data="{ show: true }"
-                            x-show="show"
-                            x-transition
-                            x-init="setTimeout(() => show = false, 2000)"
-                            class="text-sm fw-bold text-success"
-                        >{{ __('Saved.') }}</p>
-                    @endif
-                </div>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
             </form>
         </div>
     </div>
 
+    {{-- Kartu 2 — Keamanan --}}
+    <div class="card mb-5">
+        <div class="card-body">
+            <h2 class="fs-5 fw-bold text-dark mb-5">Keamanan</h2>
+
+            @if (! empty($user->google_id))
+                <div class="mb-5">
+                    <span class="badge badge-light-success">Terhubung dengan Google</span>
+                </div>
+            @endif
+
+            @if ($hasPassword)
+                <h3 class="fs-6 fw-bold text-dark mb-3">Ganti Password</h3>
+
+                <div>
+                    <form method="post" action="{{ route('password.update') }}">
+                        @csrf
+                        @method('put')
+
+                        <div class="mb-5">
+                            <label for="update_password_current_password" class="form-label fw-semibold">Password saat ini</label>
+                            <input id="update_password_current_password" name="current_password" type="password"
+                                class="form-control form-control-solid" autocomplete="current-password" />
+                            @foreach ($errors->updatePassword->get('current_password') as $message)
+                                <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                            @endforeach
+                        </div>
+
+                        <div class="mb-5">
+                            <label for="update_password_password" class="form-label fw-semibold">Password baru</label>
+                            <input id="update_password_password" name="password" type="password"
+                                class="form-control form-control-solid" autocomplete="new-password" />
+                            <div class="form-text text-muted">Admin: minimal 12 karakter dengan huruf besar, huruf kecil, angka, dan simbol. Penjoki: minimal 8 karakter dengan huruf dan angka.</div>
+                            @foreach ($errors->updatePassword->get('password') as $message)
+                                <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                            @endforeach
+                        </div>
+
+                        <div class="mb-5">
+                            <label for="update_password_password_confirmation" class="form-label fw-semibold">Ulangi password baru</label>
+                            <input id="update_password_password_confirmation" name="password_confirmation" type="password"
+                                class="form-control form-control-solid" autocomplete="new-password" />
+                            @foreach ($errors->updatePassword->get('password_confirmation') as $message)
+                                <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                            @endforeach
+                        </div>
+
+                        <div>
+                            <button type="submit" class="btn btn-primary">Ganti Password</button>
+                        </div>
+                    </form>
+                </div>
+
+                <hr class="my-8" />
+
+                <h3 class="fs-6 fw-bold text-dark mb-3">Keluar dari Perangkat Lain</h3>
+                <p class="text-muted fs-7">Keluarkan akun Anda dari semua HP/komputer lain, misalnya bila lupa logout di perangkat orang lain.</p>
+
+                @if ($otherSessions !== null)
+                    <p class="fw-semibold">Sesi aktif di perangkat lain: {{ $otherSessions }}</p>
+                @endif
+
+                <form method="post" action="{{ route('profile.logout-others') }}">
+                    @csrf
+
+                    <div class="mb-5">
+                        <label for="logout_others_password" class="form-label fw-semibold">Password saat ini</label>
+                        <input id="logout_others_password" name="password" type="password"
+                            class="form-control form-control-solid" autocomplete="current-password" />
+                        @foreach ($errors->logoutOthers->get('password') as $message)
+                            <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                        @endforeach
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Keluarkan Perangkat Lain</button>
+                </form>
+            @else
+                <div class="d-flex align-items-center bg-light-primary rounded p-5 mb-5">
+                    <div>
+                        <p class="mb-0">Akun ini masuk dengan Google dan belum punya password. Buat password agar Anda juga bisa login dengan email &amp; password.</p>
+                    </div>
+                </div>
+
+                <form method="post" action="{{ route('profile.create-password') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-primary">Buat Password</button>
+                </form>
+
+                <div class="form-text text-muted mt-2">Kami akan mengirim link pembuatan password ke {{ $user->email }}.</div>
+                @foreach ($errors->updatePassword->get('create_password') as $message)
+                    <div class="text-danger fs-7 mt-2">{{ $message }}</div>
+                @endforeach
+            @endif
+        </div>
+    </div>
+
+    {{-- Kartu 3 — Hapus Akun --}}
+    <div class="card mb-5">
+        <div class="card-body">
+            <h2 class="fs-5 fw-bold text-dark mb-3">Hapus Akun</h2>
+            <p class="text-muted fs-7 mb-0">Akun staf hanya bisa dinonaktifkan oleh Superuser/Administrator di menu Configuration › Users.</p>
+        </div>
+    </div>
 @endsection
-
-@push('js')
-    <!--begin::Vendors Javascript(used by this page)-->
-
-    <!--end::Vendors Javascript-->
-    <!--begin::Custom Javascript(used by this page)-->
-
-    <!--end::Custom Javascript-->
-    <!--end::Javascript-->
-@endpush
-
-
-
-

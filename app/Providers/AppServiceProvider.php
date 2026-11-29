@@ -33,6 +33,9 @@ class AppServiceProvider extends ServiceProvider
         URL::forceScheme('https');
     }
 
+        // Aturan password bawaan (daftar/ganti/reset): min 8, huruf + angka. Admin lebih ketat lewat PasswordRules::for().
+        \Illuminate\Validation\Rules\Password::defaults(fn () => \App\Support\PasswordRules::standard());
+
         // Superuser (owner) selalu lolos semua Gate, termasuk permission baru.
         Gate::before(fn ($user) => $user->hasRole('Superuser') ? true : null);
     }
