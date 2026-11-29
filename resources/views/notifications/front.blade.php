@@ -9,7 +9,7 @@
                 @if ($notifications->total())
                     <form method="POST" action="{{ route('notifications.read-all') }}">
                         @csrf
-                        <button class="text-sm font-bold text-indigo-400 hover:underline">Tandai semua dibaca</button>
+                        <button class="text-sm font-bold text-teal-400 hover:underline">Tandai semua dibaca</button>
                     </form>
                 @endif
             </div>
@@ -19,7 +19,7 @@
                 @forelse ($notifications as $notification)
                     <li>
                         <a href="{{ route('notifications.open', $notification->id) }}"
-                            class="block p-4 rounded-xl border {{ $notification->read_at ? 'bg-slate-800/30 border-white/5' : 'bg-indigo-500/10 border-indigo-500/30' }} hover:bg-white/5">
+                            class="block p-4 rounded-xl border {{ $notification->read_at ? 'bg-navy-800/30 border-white/5' : 'bg-teal-500/10 border-teal-500/30' }} hover:bg-white/5">
                             <div class="flex flex-wrap justify-between gap-2">
                                 <span class="font-bold text-white">{{ $notification->data['title'] ?? 'Notifikasi' }}</span>
                                 <span class="text-xs text-slate-400">{{ $notification->created_at->format('d M Y H:i') }}</span>
@@ -28,7 +28,7 @@
                         </a>
                     </li>
                 @empty
-                    <li class="p-10 text-center text-slate-400 rounded-xl bg-slate-800/30 border border-white/5">Belum ada notifikasi.</li>
+                    <li class="p-10 text-center text-slate-400 rounded-xl bg-navy-800/30 border border-white/5">Belum ada notifikasi.</li>
                 @endforelse
             </ul>
 

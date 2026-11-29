@@ -4,25 +4,25 @@
             <!-- Top Up Service -->
             <a href="/topup" class="group relative block">
                 <div
-                    class="absolute inset-0 bg-indigo-600/20 blur-3xl group-hover:bg-indigo-600/40 transition-all duration-500 rounded-[3rem]">
+                    class="absolute inset-0 bg-teal-600/20 blur-3xl group-hover:bg-teal-600/40 transition-all duration-500 rounded-[3rem]">
                 </div>
                 <div
-                    class="glass relative p-8 md:p-10 rounded-md border-white/5 group-hover:border-indigo-500/50 transition-all duration-500 overflow-hidden h-full">
+                    class="glass relative p-8 md:p-10 rounded-md border-white/5 group-hover:border-teal-500/50 transition-all duration-500 overflow-hidden h-full">
                     <div class="relative z-10">
                         <div
-                            class="w-16 h-16 bg-indigo-500/10 rounded flex items-center justify-center mb-8 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500">
-                            <svg class="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor"
+                            class="w-16 h-16 bg-teal-500/10 rounded flex items-center justify-center mb-8 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500">
+                            <svg class="w-8 h-8 text-teal-400" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M13 10V3L4 14h7v7l9-11h-7z"></path>
                             </svg>
                         </div>
-                        <h3 class="text-3xl font-black mb-4">Top Up <br><span
-                                class="text-indigo-400 italic">Games</span></h3>
+                        <h3 class="text-3xl font-extrabold mb-4">Top Up <br><span
+                                class="text-teal-400 italic">Games</span></h3>
                         <p class="text-slate-400 font-medium mb-8 leading-relaxed">Isi ulang Diamond, UC, & Credits
                             favoritmu instan 24 jam otomatis.</p>
                         <div
-                            class="flex items-center gap-2 text-indigo-400 font-black text-sm group-hover:gap-4 transition-all uppercase tracking-widest">
+                            class="flex items-center gap-2 text-teal-400 font-black text-sm group-hover:gap-4 transition-all uppercase tracking-widest">
                             Mulai Top Up
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
@@ -43,25 +43,25 @@
             <!-- Marketplace Akun -->
             <a href="/accounts" class="group relative block">
                 <div
-                    class="absolute inset-0 bg-purple-600/20 blur-3xl group-hover:bg-purple-600/40 transition-all duration-500 rounded-[3rem]">
+                    class="absolute inset-0 bg-teal-600/20 blur-3xl group-hover:bg-teal-600/40 transition-all duration-500 rounded-[3rem]">
                 </div>
                 <div
-                    class="glass relative p-8 md:p-10 rounded border-white/5 group-hover:border-purple-500/50 transition-all duration-500 overflow-hidden h-full">
+                    class="glass relative p-8 md:p-10 rounded border-white/5 group-hover:border-teal-500/50 transition-all duration-500 overflow-hidden h-full">
                     <div class="relative z-10">
                         <div
-                            class="w-16 h-16 bg-purple-500/10 rounded flex items-center justify-center mb-8 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-500">
-                            <svg class="w-8 h-8 text-purple-400" fill="none" stroke="currentColor"
+                            class="w-16 h-16 bg-teal-500/10 rounded flex items-center justify-center mb-8 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-500">
+                            <svg class="w-8 h-8 text-teal-400" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                             </svg>
                         </div>
-                        <h3 class="text-3xl font-black mb-4">Marketplace <br><span
-                                class="text-purple-400 italic">Akun</span></h3>
+                        <h3 class="text-3xl font-extrabold mb-4">Marketplace <br><span
+                                class="text-teal-400 italic">Akun</span></h3>
                         <p class="text-slate-400 font-medium mb-8 leading-relaxed">Jual beli akun sultan aman dengan
                             sistem garansi terpercaya.</p>
                         <div
-                            class="flex items-center gap-2 text-purple-400 font-black text-sm group-hover:gap-4 transition-all uppercase tracking-widest">
+                            class="flex items-center gap-2 text-teal-400 font-black text-sm group-hover:gap-4 transition-all uppercase tracking-widest">
                             Cari Akun
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
@@ -95,7 +95,7 @@
                                 </path>
                             </svg>
                         </div>
-                        <h3 class="text-3xl font-black mb-4">Jasa <br><span class="text-emerald-400 italic">Joki
+                        <h3 class="text-3xl font-extrabold mb-4">Jasa <br><span class="text-emerald-400 italic">Joki
                                 Pro</span></h3>
                         <p class="text-slate-400 font-medium mb-8 leading-relaxed">Tingkatkan rank kamu dibantu tim pro
                             player berpengalaman kami.</p>

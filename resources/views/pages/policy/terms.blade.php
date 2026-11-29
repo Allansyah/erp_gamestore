@@ -19,7 +19,7 @@
     <h2>3. Pembelian akun game</h2>
     <ul>
         <li>Data akun diserahkan di halaman detail pesanan setelah pembayaran terverifikasi. Segera amankan akun (ganti password dan email pemulihan).</li>
-        <li>Komplain dilayani paling lambat {{ config('store.account_complaint_days') }} hari sejak pembayaran, sesuai <a href="{{ route('policy.refund') }}" class="text-indigo-400 hover:underline">Kebijakan Refund</a>.</li>
+        <li>Komplain dilayani paling lambat {{ config('store.account_complaint_days') }} hari sejak pembayaran, sesuai <a href="{{ route('policy.refund') }}" class="text-teal-400 hover:text-teal-300 hover:underline">Kebijakan Refund</a>.</li>
     </ul>
 
     <h2>4. Jasa joki</h2>

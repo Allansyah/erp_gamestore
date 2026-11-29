@@ -1,10 +1,7 @@
 <style>
-    /* @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap'); */
-
     .hero-root {
-        font-family: 'DM Sans', sans-serif;
-        background: #08090e;
-        color: #e8e9f0;
+        background: #061827;
+        color: #F2F4F7;
         padding: 56px 24px 64px;
         min-height: 600px;
         position: relative;
@@ -18,7 +15,7 @@
         transform: translateX(-50%);
         width: 700px;
         height: 500px;
-        background: radial-gradient(ellipse, rgba(99, 60, 255, 0.18) 0%, transparent 70%);
+        background: transparent;
         pointer-events: none;
     }
 
@@ -28,7 +25,7 @@
         right: -120px;
         width: 400px;
         height: 400px;
-        background: radial-gradient(ellipse, rgba(220, 80, 255, 0.10) 0%, transparent 70%);
+        background: transparent;
         pointer-events: none;
     }
 
@@ -38,7 +35,7 @@
         left: -80px;
         width: 300px;
         height: 300px;
-        background: radial-gradient(ellipse, rgba(40, 120, 255, 0.08) 0%, transparent 70%);
+        background: transparent;
         pointer-events: none;
     }
 
@@ -63,14 +60,14 @@
         align-items: center;
         gap: 8px;
         padding: 6px 14px 6px 10px;
-        border: 1px solid rgba(130, 100, 255, 0.3);
+        border: 1px solid rgba(42, 157, 143, 0.3);
         border-radius: 100px;
-        background: rgba(99, 60, 255, 0.1);
+        background: rgba(42, 157, 143, 0.1);
         font-size: 11px;
         font-weight: 500;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: #a599ff;
+        color: #62C2B5;
         margin-bottom: 36px;
         animation: fadeSlideDown 0.6s ease both;
     }
@@ -85,30 +82,28 @@
         position: absolute;
         inset: 0;
         border-radius: 50%;
-        background: #7c5cff;
+        background: #1F7D72;
     }
 
     .badge-dot-ping {
         position: absolute;
         inset: -2px;
         border-radius: 50%;
-        background: rgba(124, 92, 255, 0.4);
+        background: rgba(42, 157, 143, 0.4);
         animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
     }
 
     .hero-eyebrow {
-        font-family: 'DM Sans', sans-serif;
         font-size: 12px;
         font-weight: 400;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: rgba(200, 190, 255, 0.45);
+        color: #94a3b8;
         margin-bottom: 16px;
         animation: fadeSlideDown 0.6s 0.05s ease both;
     }
 
     .hero-h1 {
-        font-family: 'Syne', sans-serif;
         font-size: clamp(42px, 8vw, 82px);
         font-weight: 800;
         line-height: 1.0;
@@ -119,12 +114,12 @@
 
     .hero-h1 .line-top {
         display: block;
-        color: #e8e9f0;
+        color: #F2F4F7;
     }
 
     .hero-h1 .line-mid {
         display: block;
-        color: rgba(200, 195, 230, 0.6);
+        color: #94a3b8;
         font-size: 0.55em;
         font-weight: 700;
         letter-spacing: -0.01em;
@@ -133,16 +128,13 @@
 
     .hero-h1 .line-accent {
         display: block;
-        background: linear-gradient(100deg, #7c5cff 10%, #c45cff 60%, #ff7eb3 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: #3FB0A1;
     }
 
     .hero-divider {
         width: 48px;
         height: 2px;
-        background: linear-gradient(90deg, #7c5cff, #c45cff);
+        background: #2A9D8F;
         border-radius: 2px;
         margin: 24px auto;
         animation: fadeSlideDown 0.7s 0.2s ease both;
@@ -152,7 +144,7 @@
         font-size: clamp(15px, 2.2vw, 18px);
         font-weight: 300;
         line-height: 1.75;
-        color: rgba(200, 200, 220, 0.6);
+        color: rgba(242, 244, 247, 0.6);
         max-width: 520px;
         margin: 0 auto 40px;
         animation: fadeSlideDown 0.7s 0.25s ease both;
@@ -160,7 +152,7 @@
 
     .hero-sub strong {
         font-weight: 500;
-        color: rgba(200, 200, 220, 0.9);
+        color: rgba(242, 244, 247, 0.9);
     }
 
     .hero-cta {
@@ -177,9 +169,8 @@
         align-items: center;
         gap: 8px;
         padding: 14px 32px;
-        background: #7c5cff;
+        background: #1F7D72;
         color: #fff;
-        font-family: 'Syne', sans-serif;
         font-weight: 700;
         font-size: 15px;
         letter-spacing: 0.01em;
@@ -188,11 +179,11 @@
         cursor: pointer;
         text-decoration: none;
         transition: background 0.2s, transform 0.15s;
-        box-shadow: 0 8px 32px rgba(124, 92, 255, 0.35);
+        box-shadow: 0 8px 32px rgba(42, 157, 143, 0.35);
     }
 
     .btn-primary:hover {
-        background: #9171ff;
+        background: #2A9D8F;
         transform: translateY(-2px);
     }
 
@@ -202,8 +193,7 @@
         gap: 8px;
         padding: 14px 32px;
         background: rgba(255, 255, 255, 0.06);
-        color: rgba(220, 215, 255, 0.85);
-        font-family: 'Syne', sans-serif;
+        color: rgba(242, 244, 247, 0.85);
         font-weight: 700;
         font-size: 15px;
         letter-spacing: 0.01em;
@@ -241,7 +231,7 @@
 
     .stat-item {
         padding: 20px 12px;
-        background: rgba(12, 13, 24, 0.8);
+        background: rgba(10, 37, 64, 0.8);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -250,7 +240,7 @@
     }
 
     .stat-item:hover {
-        background: rgba(124, 92, 255, 0.08);
+        background: rgba(42, 157, 143, 0.08);
     }
 
     .stat-item+.stat-item {
@@ -258,11 +248,10 @@
     }
 
     .stat-num {
-        font-family: 'Syne', sans-serif;
         font-size: 22px;
         font-weight: 800;
         letter-spacing: -0.02em;
-        color: #e8e9f0;
+        color: #F2F4F7;
         line-height: 1;
     }
 
@@ -271,7 +260,7 @@
         font-weight: 400;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: rgba(160, 155, 200, 0.5);
+        color: #94a3b8;
         line-height: 1.4;
         text-align: center;
     }

@@ -23,12 +23,7 @@
         <!--begin::Mobile logo-->
         <div class="d-flex align-items-center flex-grow-1 flex-lg-grow-0">
             <a href="#" class="d-lg-none">
-                <div
-                    style="width:36px; height:36px; background:#534AB7; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                    <img alt="Logo" src="{{ url('assets/media/logos/mandos.png') }}"
-                        style="width:22px; height:22px; object-fit:contain; filter:brightness(0) invert(1);">
-                </div>
-
+                <img alt="Logo" src="{{ url('brand/logomark.svg') }}" style="height:30px">
             </a>
         </div>
 

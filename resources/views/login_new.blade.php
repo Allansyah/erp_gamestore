@@ -21,24 +21,21 @@
     </style>
 </head>
 
-<body class="bg-gradient-to-br from-indigo-600 via-purple-600 to-purple-700 min-h-screen">
+<body class="bg-navy-950 min-h-screen">
 
     <!-- Background Blur Effect -->
     <section class="min-h-screen flex items-center justify-center py-20 px-4 relative overflow-hidden">
         <div
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[120px] -z-10">
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-teal-600/10 rounded-full blur-[120px] -z-10">
         </div>
 
         <div class="w-full max-w-md">
             <!-- Logo & Title Section -->
             <div class="text-center mb-10">
                 <a href="{{ url('login') }}" class="inline-block mb-8">
-                    <div
-                        class="w-16 h-16 bg-indigo-600 rounded-3xl flex items-center justify-center font-black text-3xl shadow-xl shadow-indigo-600/30 mx-auto text-white">
-                        A
-                    </div>
+                    <img src="/brand/logo-horizontal-white.png" srcset="/brand/logo-horizontal-white.png 1x, /brand/logo-horizontal-white@2x.png 2x" width="200" height="36" alt="{{ config('store.name') }}" class="w-[200px] h-auto">
                 </a>
-                <h1 class="text-4xl font-black tracking-tight mb-2 text-white">Selamat Datang</h1>
+                <h1 class="text-4xl font-extrabold tracking-tight mb-2 text-white">Selamat Datang</h1>
                 <p class="text-slate-300 font-medium">Masuk ke akun Admin kamu</p>
             </div>
 
@@ -54,7 +51,7 @@
                         </label>
                         <input type="email" name="email" id="email" value="{{ old('email') }}"
                             placeholder="email@contoh.com" required autofocus autocomplete="username"
-                            class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-indigo-500 transition font-bold text-white placeholder-slate-400">
+                            class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-teal-500 transition font-bold text-white placeholder-slate-400">
 
                         @error('email')
                             <p class="mt-2 text-red-400 text-sm font-semibold">{{ $message }}</p>
@@ -69,14 +66,14 @@
                             </label>
                             @if (Route::has('password.request'))
                                 <a href="{{ route('password.request') }}"
-                                    class="text-xs font-bold text-indigo-400 hover:underline">
+                                    class="text-xs font-bold text-teal-400 hover:text-teal-300 hover:underline">
                                     Lupa Password?
                                 </a>
                             @endif
                         </div>
                         <input type="password" name="password" id="password" placeholder="••••••••" required
                             autocomplete="current-password"
-                            class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-indigo-500 transition font-bold text-white placeholder-slate-400">
+                            class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-teal-500 transition font-bold text-white placeholder-slate-400">
 
                         @error('password')
                             <p class="mt-2 text-red-400 text-sm font-semibold">{{ $message }}</p>
@@ -85,7 +82,7 @@
 
                     <!-- Submit Button -->
                     <button type="submit"
-                        class="w-full py-5 bg-indigo-600 hover:bg-indigo-500 rounded-md font-black text-lg transition active:scale-[0.98] shadow-xl shadow-indigo-600/20 text-white">
+                        class="w-full py-5 bg-teal-600 hover:bg-teal-500 rounded-md font-black text-lg transition active:scale-[0.98] shadow-xl shadow-teal-600/20 text-white">
                         Masuk Sekarang
                     </button>
                 </form>
@@ -94,7 +91,7 @@
                 <div class="mt-2 pt-10 border-t border-white/5 text-center">
                     <p class="text-slate-300 font-medium text-sm">
                         Belum punya akun?
-                        <a href="{{ url('register') }}" class="text-indigo-400 font-black hover:underline ml-1">
+                        <a href="{{ url('register') }}" class="text-teal-400 hover:text-teal-300 font-black hover:underline ml-1">
                             Daftar Disini
                         </a>
                     </p>
@@ -118,19 +115,16 @@
 @section('content')
     <section class="min-h-screen flex items-center justify-center py-20 px-4 relative overflow-hidden">
         <div
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[120px] -z-10">
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-teal-600/10 rounded-full blur-[120px] -z-10">
         </div>
 
         <div class="w-full max-w-md">
             <!-- Logo & Title Section -->
             <div class="text-center mb-10">
                 <a href="{{ url('login') }}" class="inline-block mb-8">
-                    <div
-                        class="w-16 h-16 bg-indigo-600 rounded-3xl flex items-center justify-center font-black text-3xl shadow-xl shadow-indigo-600/30 mx-auto text-white">
-                        A
-                    </div>
+                    <img src="/brand/logo-horizontal-white.png" srcset="/brand/logo-horizontal-white.png 1x, /brand/logo-horizontal-white@2x.png 2x" width="200" height="36" alt="{{ config('store.name') }}" class="w-[200px] h-auto">
                 </a>
-                <h1 class="text-4xl font-black tracking-tight mb-2 text-white">Selamat Datang</h1>
+                <h1 class="text-4xl font-extrabold tracking-tight mb-2 text-white">Selamat Datang</h1>
                 <p class="text-slate-300 font-medium">Masuk ke akun Admin kamu</p>
             </div>
 
@@ -153,7 +147,7 @@
                         </label>
                         <input type="email" name="email" id="email" value="{{ old('email') }}"
                             placeholder="email@contoh.com" required autofocus autocomplete="username"
-                            class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-indigo-500 transition font-bold text-white placeholder-slate-400">
+                            class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-teal-500 transition font-bold text-white placeholder-slate-400">
 
                         @error('email')
                             <p class="mt-2 text-red-400 text-sm font-semibold">{{ $message }}</p>
@@ -168,14 +162,14 @@
                             </label>
                             @if (Route::has('password.request'))
                                 <a href="{{ route('password.request') }}"
-                                    class="text-xs font-bold text-indigo-400 hover:underline">
+                                    class="text-xs font-bold text-teal-400 hover:text-teal-300 hover:underline">
                                     Lupa Password?
                                 </a>
                             @endif
                         </div>
                         <input type="password" name="password" id="password" placeholder="••••••••" required
                             autocomplete="current-password"
-                            class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-indigo-500 transition font-bold text-white placeholder-slate-400">
+                            class="w-full px-6 py-4 bg-white/5 border border-white/10 rounded-md focus:outline-none focus:border-teal-500 transition font-bold text-white placeholder-slate-400">
 
                         @error('password')
                             <p class="mt-2 text-red-400 text-sm font-semibold">{{ $message }}</p>
@@ -184,7 +178,7 @@
 
                     <!-- Submit Button -->
                     <button type="submit"
-                        class="w-full py-5 bg-indigo-600 hover:bg-indigo-500 rounded-md font-black text-lg transition active:scale-[0.98] shadow-xl shadow-indigo-600/20 text-white">
+                        class="w-full py-5 bg-teal-600 hover:bg-teal-500 rounded-md font-black text-lg transition active:scale-[0.98] shadow-xl shadow-teal-600/20 text-white">
                         Masuk Sekarang
                     </button>
                 </form>
@@ -192,7 +186,7 @@
                     <x-google-login-button />
                     <p class="mt-3 text-slate-300 font-medium text-sm">
                         Daftar lewat Google? Klik <span class="font-bold">Masuk dengan Google</span>. Ingin login pakai password? Buat lewat
-                        <a href="{{ route('password.request') }}" class="text-indigo-400 font-bold hover:underline">Lupa Password</a>.
+                        <a href="{{ route('password.request') }}" class="text-teal-400 hover:text-teal-300 font-bold hover:underline">Lupa Password</a>.
                     </p>
                 @endif
 
@@ -200,7 +194,7 @@
                 <div class="mt-2 pt-10 border-t border-white/5 text-center">
                     <p class="text-slate-300 font-medium text-sm">
                         Belum punya akun?
-                        <a href="{{ url('register') }}" class="text-indigo-400 font-black hover:underline ml-1">
+                        <a href="{{ url('register') }}" class="text-teal-400 hover:text-teal-300 font-black hover:underline ml-1">
                             Daftar Disini
                         </a>
                     </p>

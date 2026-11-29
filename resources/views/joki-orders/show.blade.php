@@ -6,7 +6,7 @@
 @endsection
 
 @section('akun-content')
-            <a href="{{ route('joki-orders.index') }}" class="text-sm text-indigo-400 hover:underline">&larr; Semua pesanan joki</a>
+            <a href="{{ route('joki-orders.index') }}" class="text-sm text-teal-400 hover:text-teal-300 hover:underline">&larr; Semua pesanan joki</a>
 
             <div class="mt-4 mb-6 flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -20,7 +20,7 @@
             @endif
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                <div class="p-5 rounded-xl bg-slate-800/50 border border-white/10 space-y-2 text-sm">
+                <div class="p-5 rounded-xl bg-navy-800/50 border border-white/10 space-y-2 text-sm">
                     <p class="text-slate-400">Total: <span class="text-white font-bold">Rp {{ number_format($order->amount, 0, ',', '.') }}</span></p>
                     <p class="text-slate-400">ID Game/Username: <span class="text-white font-bold">{{ $order->game_user_id }}</span></p>
                     @if ($order->service_snapshot['estimasi_waktu'] ?? null)
@@ -32,11 +32,11 @@
                     @endif
                 </div>
 
-                <div class="p-5 rounded-xl bg-slate-800/50 border border-white/10 space-y-3 text-sm">
+                <div class="p-5 rounded-xl bg-navy-800/50 border border-white/10 space-y-3 text-sm">
                     @if ($order->payment_status === 'pending')
                         <p class="text-slate-300">Selesaikan pembayaran sebelum {{ $order->expired_at?->format('d M Y H:i') }}.</p>
                         @if ($order->payment_link)
-                            <a href="{{ $order->payment_link }}" class="block text-center py-3 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-black text-white">Bayar Sekarang</a>
+                            <a href="{{ $order->payment_link }}" class="block text-center py-3 bg-teal-600 hover:bg-teal-500 rounded-lg font-black text-white">Bayar Sekarang</a>
                         @endif
                         <form method="POST" action="{{ route('joki-orders.cancel', $order) }}" onsubmit="return confirm('Batalkan pesanan ini?')">
                             @csrf
@@ -53,7 +53,7 @@
                         <form method="POST" action="{{ route('joki-orders.complain', $order) }}" class="space-y-2">
                             @csrf
                             <textarea name="reason" rows="3" required minlength="10" maxlength="1000"
-                                class="w-full px-3 py-2 bg-slate-900 border border-white/10 rounded-lg text-white"
+                                class="w-full px-3 py-2 bg-navy-900 border border-white/10 rounded-lg text-white"
                                 placeholder="Jelaskan masalahnya (minimal 10 karakter)">{{ old('reason') }}</textarea>
                             <button type="submit" class="w-full py-2 border border-amber-500/50 text-amber-300 rounded-lg font-bold hover:bg-amber-500/10">Ajukan Komplain</button>
                         </form>
@@ -67,12 +67,12 @@
 
                     {{-- Refund: status pengajuan atau tombol ajukan (keputusan admin) --}}
                     @if ($refund)
-                        <div class="p-3 rounded-lg bg-slate-900/60 border border-white/10">
+                        <div class="p-3 rounded-lg bg-navy-900/60 border border-white/10">
                             <p class="text-slate-300">Refund: <span class="font-bold text-white">{{ $refund->statusLabel() }}</span></p>
                             @if ($refund->isOpen() && ! $refund->hasBankDetails())
                                 <p class="text-amber-300 mt-1">Lengkapi data rekening agar dana bisa ditransfer.</p>
                             @endif
-                            <a href="{{ route('refunds.index') }}" class="inline-block mt-2 text-indigo-400 font-bold hover:underline">Lihat di Refund Saya</a>
+                            <a href="{{ route('refunds.index') }}" class="inline-block mt-2 text-teal-400 hover:text-teal-300 font-bold hover:underline">Lihat di Refund Saya</a>
                         </div>
                     @endif
                     @if ($order->payment_status === 'paid' && in_array($order->status, \App\Services\RefundService::JOKI_REFUNDABLE_STATUSES, true) && ! $refund?->isOpen())
@@ -87,20 +87,20 @@
                 </a>
             @endif
             @if (in_array($order->payment_status, ['paid', 'refund_pending', 'refunded'], true))
-                <a href="{{ route('receipts.show', ['joki', $order->id]) }}" class="inline-flex items-center gap-2 mb-6 mr-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-white text-sm">
+                <a href="{{ route('receipts.show', ['joki', $order->id]) }}" class="inline-flex items-center gap-2 mb-6 mr-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 font-bold text-white text-sm">
                     Bukti Pembelian
                 </a>
             @endif
             @if ($order->payment_status !== 'pending')
-                <a href="{{ route('chat.subject', ['joki', $order->id]) }}" class="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-white text-sm">
+                <a href="{{ route('chat.subject', ['joki', $order->id]) }}" class="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 font-bold text-white text-sm">
                     💬 Chat tentang pesanan ini
                 </a>
             @endif
 
-            <h2 class="text-xl font-black text-white mb-4">Riwayat Pesanan</h2>
+            <h2 class="text-xl font-extrabold text-white mb-4">Riwayat Pesanan</h2>
             <ol class="space-y-3">
                 @foreach ($order->events as $event)
-                    <li class="p-4 rounded-xl bg-slate-800/50 border border-white/10 text-sm">
+                    <li class="p-4 rounded-xl bg-navy-800/50 border border-white/10 text-sm">
                         <div class="flex flex-wrap justify-between gap-2">
                             <span class="font-bold text-white">
                                 {{ $event->to_status ? (\App\Models\JokiOrder::STATUS_LABELS[$event->to_status] ?? $event->to_status) : ucfirst($event->type) }}
@@ -115,7 +115,7 @@
                         @endif
                         @if ($event->attachment_path)
                             <a href="{{ route('joki-orders.attachment', [$order, $event]) }}" target="_blank" rel="noopener"
-                                class="inline-block mt-2 text-indigo-400 font-bold hover:underline">Lihat bukti</a>
+                                class="inline-block mt-2 text-teal-400 hover:text-teal-300 font-bold hover:underline">Lihat bukti</a>
                         @endif
                     </li>
                 @endforeach

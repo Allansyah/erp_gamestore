@@ -4,10 +4,10 @@
 
 @section('content')
     {{-- Hero Section --}}
-    <section class="relative py-16 bg-gradient-to-b from-slate-900 to-slate-950">
+    <section class="relative py-16 bg-gradient-to-b from-navy-900 to-navy-950">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col md:flex-row gap-8 items-center">
-                <div class="w-28 h-28 rounded-2xl overflow-hidden border-4 border-indigo-500 bg-slate-800">
+                <div class="w-28 h-28 rounded-2xl overflow-hidden border-4 border-teal-500 bg-navy-800">
                     @if ($game->image)
                         <img src="{{ $game->image_url }}" alt="{{ $game->name }}" class="w-full h-full object-cover">
                     @else
@@ -15,7 +15,7 @@
                     @endif
                 </div>
                 <div class="text-center md:text-left">
-                    <h1 class="text-3xl md:text-4xl font-black text-white mb-2">
+                    <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-2">
                         Akun {{ $game->name }}
                     </h1>
                     <p class="text-slate-400 max-w-2xl">
@@ -32,19 +32,19 @@
     </section>
 
     {{-- Filter & Sorting --}}
-    <section class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-sm border-b border-white/10 py-4">
+    <section class="sticky top-0 z-10 bg-navy-900/95 backdrop-blur-sm border-b border-white/10 py-4">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-wrap gap-4 justify-between items-center">
                 <div class="flex flex-wrap gap-2">
                     <select id="sortFilter"
-                        class="bg-slate-800 border border-white/10 rounded-lg px-4 py-2 text-white text-sm">
+                        class="bg-navy-800 border border-white/10 rounded-lg px-4 py-2 text-white text-sm">
                         <option value="terbaru">Terbaru</option>
                         <option value="termurah">Termurah</option>
                         <option value="termahal">Termahal</option>
                     </select>
 
                     <select id="tipeFilter"
-                        class="bg-slate-800 border border-white/10 rounded-lg px-4 py-2 text-white text-sm">
+                        class="bg-navy-800 border border-white/10 rounded-lg px-4 py-2 text-white text-sm">
                         <option value="">Semua Tipe</option>
                         @foreach ($game->kategoriAkun as $tipe)
                             <option value="{{ $tipe->id }}">{{ $tipe->nama_tipe }}</option>
@@ -89,7 +89,7 @@
             {{-- Tombol Kembali --}}
             <div class="mt-12 text-center">
                 <a href="{{ route('accounts.index') }}"
-                    class="inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300">
+                    class="inline-flex items-center gap-2 text-teal-400 hover:text-teal-300">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M10 19l-7-7m0 0l7-7m-7 7h18" />

@@ -17,10 +17,10 @@
 @endphp
 
 <div
-    class="bg-[#161e2e] border border-[#1f2d45] rounded-2xl overflow-hidden flex flex-col h-full transition-all duration-300 hover:-translate-y-1 hover:border-[#5b6ef5] hover:shadow-[0_12px_32px_rgba(91,110,245,0.18)] group {{ $isSold || $isPending ? 'opacity-70' : '' }}">
+    class="bg-navy-900 border border-white/10 rounded-2xl overflow-hidden flex flex-col h-full transition-all duration-300 hover:-translate-y-1 hover:border-teal-500 hover:shadow-[0_12px_32px_rgba(42,157,143,0.18)] group {{ $isSold || $isPending ? 'opacity-70' : '' }}">
 
     {{-- Image --}}
-    <div class="relative aspect-[16/10] overflow-hidden bg-[#0d1420]">
+    <div class="relative aspect-[16/10] overflow-hidden bg-navy-900">
         @if ($displayImage)
             <img src="{{ $displayImage }}" alt="{{ $displayTitle }}" loading="lazy"
                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
@@ -32,21 +32,21 @@
                     class="w-20 h-20 rounded-2xl shadow-2xl ring-1 ring-white/20 transition-transform duration-500 group-hover:scale-110">
             </div>
         @else
-            <div class="w-full h-full bg-gradient-to-br from-indigo-600/40 to-violet-700/40 flex items-center justify-center text-3xl font-black text-white/60">
+            <div class="w-full h-full bg-teal-600/40 flex items-center justify-center text-3xl font-black text-white/60">
                 {{ mb_strtoupper(mb_substr($displayGame, 0, 2)) }}
             </div>
         @endif
 
         {{-- Badge Tipe --}}
         <span
-            class="absolute top-2.5 left-2.5 max-w-[48%] truncate px-2 py-0.5 rounded-md bg-[#5b6ef5] text-white font-['Syne',sans-serif] text-[10px] font-bold tracking-wide uppercase">
+            class="absolute top-2.5 left-2.5 max-w-[48%] truncate px-2 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-bold tracking-wide uppercase">
             {{ $displayTipe }}
         </span>
 
         {{-- Badge Status --}}
         @if ($isReady)
             <span
-                class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#22c55e] text-white font-['Syne',sans-serif] text-[10px] font-bold tracking-wide uppercase">
+                class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#22c55e] text-white text-[10px] font-bold tracking-wide uppercase">
                 Tersedia
             </span>
         @elseif ($isPending)
@@ -56,12 +56,12 @@
             </span>
         @elseif ($isSold)
             <span
-                class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#ef4444] text-white font-['Syne',sans-serif] text-[10px] font-bold tracking-wide uppercase">
+                class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#ef4444] text-white text-[10px] font-bold tracking-wide uppercase">
                 Sold
             </span>
             <div class="absolute inset-0 bg-black/60 flex items-center justify-center">
                 <span
-                    class="px-5 py-1.5 bg-[#ef4444] rounded-full font-['Syne',sans-serif] text-xs font-bold tracking-wide uppercase text-white">
+                    class="px-5 py-1.5 bg-[#ef4444] rounded-full text-xs font-bold tracking-wide uppercase text-white">
                     Terjual
                 </span>
             </div>
@@ -69,14 +69,14 @@
     </div>
 
     {{-- Body --}}
-    <div class="p-3.5 flex-1 flex flex-col gap-2.5 bg-[#161e2e]">
+    <div class="p-3.5 flex-1 flex flex-col gap-2.5 bg-navy-900">
         {{-- Title - Pakai line-clamp dari Tailwind --}}
         <div>
-            <div class="font-['Syne',sans-serif] text-[13px] font-bold leading-tight text-[#e8edf5] line-clamp-2 min-h-[2.5em]"
+            <div class="text-[13px] font-bold leading-tight text-mist line-clamp-2 min-h-[2.5em]"
                 title="{{ $displayTitle }}">
                 {{ $displayTitle }}
             </div>
-            <div class="text-[10px] text-[#5b6ef5] font-mono tracking-wide mt-0.5 truncate"
+            <div class="text-[10px] text-teal-400 font-mono tracking-wide mt-0.5 truncate"
                 title="{{ $account->unique_code }}">
                 {{ $account->unique_code }}
             </div>
@@ -84,15 +84,15 @@
 
         {{-- Game & Server - Pakai truncate Tailwind --}}
         <div class="grid grid-cols-2 gap-1.5">
-            <div class="bg-white/5 border border-[#1f2d45] rounded-lg p-[7px_8px] text-center min-w-0">
-                <span class="block text-[9px] text-[#6b7a99] uppercase tracking-wide mb-0.5">Game</span>
-                <span class="block text-[11px] font-semibold text-[#e8edf5] truncate" title="{{ $displayGame }}">
+            <div class="bg-white/5 border border-white/10 rounded-lg p-[7px_8px] text-center min-w-0">
+                <span class="block text-[9px] text-slate-400 uppercase tracking-wide mb-0.5">Game</span>
+                <span class="block text-[11px] font-semibold text-mist truncate" title="{{ $displayGame }}">
                     {{ $displayGame }}
                 </span>
             </div>
-            <div class="bg-white/5 border border-[#1f2d45] rounded-lg p-[7px_8px] text-center min-w-0">
-                <span class="block text-[9px] text-[#6b7a99] uppercase tracking-wide mb-0.5">Server</span>
-                <span class="block text-[11px] font-semibold text-[#e8edf5] truncate" title="{{ $displayServer }}">
+            <div class="bg-white/5 border border-white/10 rounded-lg p-[7px_8px] text-center min-w-0">
+                <span class="block text-[9px] text-slate-400 uppercase tracking-wide mb-0.5">Server</span>
+                <span class="block text-[11px] font-semibold text-mist truncate" title="{{ $displayServer }}">
                     {{ $displayServer }}
                 </span>
             </div>
@@ -100,15 +100,15 @@
 
         {{-- Rank & Harga - Pakai truncate Tailwind --}}
         <div class="grid grid-cols-2 gap-1.5">
-            <div class="bg-white/5 border border-[#1f2d45] rounded-lg p-[7px_8px] text-center min-w-0">
-                <span class="block text-[9px] text-[#6b7a99] uppercase tracking-wide mb-0.5">Level/Rank</span>
-                <span class="block text-[11px] font-semibold text-[#e8edf5] truncate" title="{{ $displayRank }}">
+            <div class="bg-white/5 border border-white/10 rounded-lg p-[7px_8px] text-center min-w-0">
+                <span class="block text-[9px] text-slate-400 uppercase tracking-wide mb-0.5">Level/Rank</span>
+                <span class="block text-[11px] font-semibold text-mist truncate" title="{{ $displayRank }}">
                     {{ $displayRank }}
                 </span>
             </div>
-            <div class="bg-white/5 border border-[#1f2d45] rounded-lg p-[7px_8px] text-center min-w-0">
-                <span class="block text-[9px] text-[#6b7a99] uppercase tracking-wide mb-0.5">Harga</span>
-                <span class="block text-[12px] font-semibold text-[#5b6ef5] whitespace-nowrap">
+            <div class="bg-white/5 border border-white/10 rounded-lg p-[7px_8px] text-center min-w-0">
+                <span class="block text-[9px] text-slate-400 uppercase tracking-wide mb-0.5">Harga</span>
+                <span class="block text-[12px] font-semibold text-teal-400 whitespace-nowrap">
                     Rp {{ number_format($displayPrice, 0, ',', '.') }}
                 </span>
             </div>
@@ -119,14 +119,14 @@
             <div class="flex flex-wrap gap-1">
                 @foreach ($displayCharacters->take(3) as $char)
                     <span
-                        class="px-2 py-0.5 bg-[#5b6ef5]/15 border border-[#5b6ef5]/40 rounded-full text-[9px] text-[#a5b4fc] font-medium truncate max-w-[80px]"
+                        class="px-2 py-0.5 bg-teal-500/15 border border-teal-500/40 rounded-full text-[9px] text-teal-300 font-medium truncate max-w-[80px]"
                         title="{{ $char->name }}">
                         {{ $char->name }}
                     </span>
                 @endforeach
                 @if ($displayCharacters->count() > 3)
                     <span
-                        class="px-2 py-0.5 bg-white/5 border border-[#1f2d45] rounded-full text-[9px] text-[#6b7a99] font-medium flex-shrink-0">
+                        class="px-2 py-0.5 bg-white/5 border border-white/10 rounded-full text-[9px] text-slate-400 font-medium flex-shrink-0">
                         +{{ $displayCharacters->count() - 3 }}
                     </span>
                 @endif
@@ -136,7 +136,7 @@
         {{-- Button Action --}}
         @if ($isReady)
             <a href="{{ route('account.detail', $account->id) }}"
-                class="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#5b6ef5] rounded-lg text-white font-['Syne',sans-serif] text-xs font-bold tracking-wide mt-auto transition-all duration-200 hover:bg-[#4a5be0] active:scale-95">
+                class="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-teal-600 rounded-lg text-white text-xs font-bold tracking-wide mt-auto transition-all duration-200 hover:bg-teal-500 active:scale-95">
                 <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"
                     viewBox="0 0 24 24">
                     <circle cx="11" cy="11" r="8" />
@@ -146,7 +146,7 @@
             </a>
         @else
             <button disabled
-                class="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white/5 border border-[#1f2d45] rounded-lg text-[#6b7a99] font-['Syne',sans-serif] text-xs font-bold cursor-not-allowed mt-auto w-full">
+                class="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-slate-400 text-xs font-bold cursor-not-allowed mt-auto w-full">
                 <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24">
                     <path
                         d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />

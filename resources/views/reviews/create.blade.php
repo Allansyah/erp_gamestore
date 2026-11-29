@@ -14,7 +14,7 @@
 @endsection
 
 @section('akun-content')
-            <a href="{{ route('reviews.mine') }}" class="text-sm text-indigo-400 hover:underline">&larr; Ulasan saya</a>
+            <a href="{{ route('reviews.mine') }}" class="text-sm text-teal-400 hover:text-teal-300 hover:underline">&larr; Ulasan saya</a>
 
             @if ($errors->any())
                 <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ $errors->first() }}</div>
@@ -42,10 +42,10 @@
                     <div>
                         <label for="comment" class="block text-sm font-bold text-white mb-1">Komentar (opsional)</label>
                         <textarea id="comment" name="comment" rows="4" maxlength="1000"
-                            class="w-full px-3 py-2 bg-slate-900 border border-white/10 rounded-lg text-white"
+                            class="w-full px-3 py-2 bg-navy-900 border border-white/10 rounded-lg text-white"
                             placeholder="Ceritakan pengalaman Anda. Jangan tulis data pribadi atau password.">{{ old('comment', $review->comment ?? '') }}</textarea>
                     </div>
-                    <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-black text-white">{{ $review ? 'Simpan Perubahan' : 'Kirim Ulasan' }}</button>
+                    <button type="submit" class="w-full py-3 bg-teal-600 hover:bg-teal-500 rounded-lg font-black text-white">{{ $review ? 'Simpan Perubahan' : 'Kirim Ulasan' }}</button>
                 </form>
             @endif
 @endsection

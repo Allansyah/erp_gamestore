@@ -17,16 +17,12 @@
         $chatUnread = \App\Support\ChatUnread::total(Auth::user());
     @endphp
 @endauth
-<nav x-data="{ open: false, userDropdown: false }" class="sticky top-0 z-50 bg-slate-950/85 backdrop-blur-md border-b border-white/5">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16 md:h-20 items-center gap-4">
+<nav x-data="{ open: false, userDropdown: false }" class="sticky top-0 z-50 bg-navy-950/85 backdrop-blur-md border-b border-white/5">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16 md:h-20 items-center gap-1 min-[432px]:gap-4">
             <!-- Logo -->
-            <a href="/" class="flex items-center gap-2.5 group shrink-0">
-                <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-xl flex items-center justify-center font-black text-lg shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">MJ</div>
-                <div class="leading-tight">
-                    <span class="block text-base md:text-lg font-black tracking-tight text-white">MANDORS JAWA</span>
-                    <span class="block text-[10px] font-bold tracking-[0.25em] text-indigo-400">STORE</span>
-                </div>
+            <a href="/" class="shrink-0 py-2" aria-label="{{ config('store.name') }} — Beranda">
+                <img src="/brand/logo-horizontal-white.png" srcset="/brand/logo-horizontal-white.png 1x, /brand/logo-horizontal-white@2x.png 2x" width="200" height="36" alt="{{ config('store.name') }}" class="w-[200px] h-auto">
             </a>
 
             <!-- Desktop Menu -->
@@ -50,7 +46,7 @@
                     </svg>
                     <input type="search" name="q" placeholder="Cari game atau akun…"
                         value="{{ request()->routeIs('search') ? request('q') : '' }}" autocomplete="off"
-                        class="h-11 w-full rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        class="h-11 w-full rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
                 </div>
             </form>
 
@@ -81,7 +77,7 @@
                     <div class="relative">
                         <button type="button" @click="userDropdown = !userDropdown"
                             class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 bg-white/5 hover:bg-white/10 rounded-xl transition border border-white/10">
-                            <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-full flex items-center justify-center">
+                            <div class="w-8 h-8 bg-teal-600 rounded-full flex items-center justify-center">
                                 <span class="text-white font-bold text-sm">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
                             </div>
                             <span class="text-white font-semibold text-sm max-w-[120px] truncate">{{ Auth::user()->name }}</span>
@@ -91,7 +87,7 @@
                         </button>
 
                         <div x-show="userDropdown" @click.away="userDropdown = false" x-transition
-                            class="absolute right-0 z-50 mt-3 w-64 origin-top-right rounded-2xl bg-slate-900 shadow-2xl ring-1 ring-white/10 overflow-hidden"
+                            class="absolute right-0 z-50 mt-3 w-64 origin-top-right rounded-2xl bg-navy-900 shadow-2xl ring-1 ring-white/10 overflow-hidden"
                             style="display: none;">
                             <div class="px-5 py-4 border-b border-white/10">
                                 <p class="text-sm font-bold text-white truncate">{{ Auth::user()->name }}</p>
@@ -113,31 +109,31 @@
                 @else
                     <a href="{{ route('login') }}" class="text-sm font-bold text-slate-300 hover:text-white transition">Masuk</a>
                     <a href="{{ route('register') }}"
-                        class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-sm font-extrabold transition shadow-lg shadow-indigo-600/30">Daftar</a>
+                        class="px-5 py-2.5 bg-teal-600 text-white hover:bg-teal-500 rounded-xl text-sm font-extrabold transition shadow-lg shadow-teal-600/30">Daftar</a>
                 @endauth
             </div>
 
             <!-- Mobile menu button -->
-            <div class="lg:hidden flex items-center gap-1">
-                <a href="{{ route('search') }}" class="w-11 h-11 flex items-center justify-center text-slate-300 hover:text-white" aria-label="Cari">
+            <div class="lg:hidden flex items-center gap-0 min-[432px]:gap-1">
+                <a href="{{ route('search') }}" class="hidden min-[380px]:flex w-9 min-[432px]:w-11 h-11 items-center justify-center text-slate-300 hover:text-white" aria-label="Cari">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
                     </svg>
                 </a>
                 @auth
                     @php($unreadNotifM = Auth::user()->unreadNotifications()->count())
-                    <a href="{{ route('notifications.index') }}" class="relative p-2 text-slate-300" aria-label="Notifikasi">
+                    <a href="{{ route('notifications.index') }}" class="relative px-1.5 py-2 min-[432px]:px-2 text-slate-300" aria-label="Notifikasi">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
                         @if ($unreadNotifM)
                             <span class="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center">{{ $unreadNotifM > 9 ? '9+' : $unreadNotifM }}</span>
                         @endif
                     </a>
                     {{-- Ikon profil: langsung ke Profil & Keamanan --}}
-                    <a href="{{ route('profile.edit') }}" class="p-1.5" aria-label="Profil & Keamanan">
-                        <span class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-sm font-bold text-white {{ request()->routeIs('profile.*') ? 'ring-2 ring-white' : '' }}">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
+                    <a href="{{ route('profile.edit') }}" class="px-0.5 py-1.5 min-[432px]:px-1.5" aria-label="Profil & Keamanan">
+                        <span class="w-8 h-8 rounded-full bg-teal-600 flex items-center justify-center text-sm font-bold text-white {{ request()->routeIs('profile.*') ? 'ring-2 ring-white' : '' }}">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
                     </a>
                 @endauth
-                <button @click="open = !open" class="text-slate-300 hover:text-white p-2" aria-label="Buka menu">
+                <button @click="open = !open" class="text-slate-300 hover:text-white px-1.5 py-2 min-[432px]:px-2" aria-label="Buka menu">
                     <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
                     <svg x-show="open" x-cloak class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
@@ -146,8 +142,13 @@
     </div>
 
     <!-- Mobile Menu -->
-    <div x-show="open" x-cloak x-transition class="lg:hidden bg-slate-950 border-t border-white/5 max-h-[calc(100vh-4rem)] overflow-y-auto">
+    <div x-show="open" x-cloak x-transition class="lg:hidden bg-navy-950 border-t border-white/5 max-h-[calc(100vh-4rem)] overflow-y-auto">
         <div class="px-4 pt-2 pb-6">
+            <form action="{{ route('search') }}" method="GET" class="pt-3 pb-2">
+                <label for="mobile-search" class="sr-only">Cari</label>
+                <input id="mobile-search" type="search" name="q" placeholder="Cari game, akun, atau joki…" autocomplete="off"
+                    class="h-11 w-full rounded-xl bg-white/5 border border-white/10 px-4 text-sm text-white placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+            </form>
             @foreach ($navLinks as $link)
                 <a href="{{ $link['url'] }}" class="flex items-center justify-between px-3 py-3.5 text-base font-bold border-b border-white/5 {{ $link['active'] ? 'text-white' : 'text-slate-300' }}">
                     {{ $link['label'] }}
@@ -160,7 +161,7 @@
             @auth
                 <div class="mt-4 pt-2">
                     <div class="flex items-center gap-3 px-3 py-3 mb-1">
-                        <div class="w-10 h-10 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-full flex items-center justify-center font-bold">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</div>
+                        <div class="w-10 h-10 bg-teal-600 rounded-full flex items-center justify-center font-bold">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</div>
                         <div class="min-w-0">
                             <p class="text-sm font-bold text-white truncate">{{ Auth::user()->name }}</p>
                             <p class="text-xs text-slate-400 truncate">{{ Auth::user()->email }}</p>
@@ -175,7 +176,7 @@
             @else
                 <div class="pt-5 grid grid-cols-2 gap-3">
                     <a href="{{ route('login') }}" class="text-center py-3 text-slate-200 font-bold border border-white/15 rounded-xl">Masuk</a>
-                    <a href="{{ route('register') }}" class="text-center py-3 bg-indigo-600 rounded-xl font-extrabold">Daftar</a>
+                    <a href="{{ route('register') }}" class="text-center py-3 bg-teal-600 text-white rounded-xl font-extrabold">Daftar</a>
                 </div>
             @endauth
         </div>
@@ -186,7 +187,7 @@
 @unless (request()->routeIs('chat.*'))
     @auth
         <a href="{{ route('chat.index') }}" aria-label="Chat dengan admin"
-            class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-500 shadow-xl shadow-indigo-600/40 flex items-center justify-center text-white">
+            class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-teal-600 hover:bg-teal-500 shadow-xl shadow-teal-600/40 flex items-center justify-center text-white">
             <span class="relative">
                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />

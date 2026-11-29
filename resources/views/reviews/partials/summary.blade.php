@@ -17,10 +17,10 @@
                 @if ($summary['count'])
                     <nav class="flex flex-wrap gap-2 text-sm" aria-label="Filter bintang">
                         <a href="{{ request()->fullUrlWithQuery(['bintang' => null]) }}#ulasan"
-                            class="px-3 py-1 rounded-full border {{ ! $summary['stars'] ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-white/20 text-slate-300' }}">Semua</a>
+                            class="px-3 py-1 rounded-full border {{ ! $summary['stars'] ? 'bg-teal-600 border-teal-600 text-white' : 'border-white/20 text-slate-300' }}">Semua</a>
                         @foreach ($summary['distribution'] as $star => $total)
                             <a href="{{ request()->fullUrlWithQuery(['bintang' => $star]) }}#ulasan"
-                                class="px-3 py-1 rounded-full border {{ $summary['stars'] === $star ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-white/20 text-slate-300' }}">{{ $star }}★ ({{ $total }})</a>
+                                class="px-3 py-1 rounded-full border {{ $summary['stars'] === $star ? 'bg-teal-600 border-teal-600 text-white' : 'border-white/20 text-slate-300' }}">{{ $star }}★ ({{ $total }})</a>
                         @endforeach
                     </nav>
                 @endif
@@ -41,8 +41,8 @@
                         @endif
                         <p class="text-xs text-slate-500 mt-2">{{ $review->created_at->format('d M Y') }}</p>
                         @if ($review->reply)
-                            <div class="mt-3 ml-4 pl-3 border-l-2 border-indigo-500/50 text-sm text-slate-300">
-                                <span class="font-bold text-indigo-300">Balasan toko:</span> {{ $review->reply }}
+                            <div class="mt-3 ml-4 pl-3 border-l-2 border-teal-500/50 text-sm text-slate-300">
+                                <span class="font-bold text-teal-300">Balasan toko:</span> {{ $review->reply }}
                             </div>
                         @endif
                     </article>

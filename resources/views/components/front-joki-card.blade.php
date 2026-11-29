@@ -1,7 +1,7 @@
 @props(['service', 'featured' => false])
 
 <div
-    class="group relative bg-gradient-to-br from-slate-800/80 to-slate-900/80 rounded-2xl overflow-hidden border {{ $featured ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : 'border-white/10' }} hover:border-indigo-500/50 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-indigo-500/20">
+    class="group relative bg-gradient-to-br from-navy-800/80 to-navy-900/80 rounded-2xl overflow-hidden border {{ $featured ? 'border-teal-500/50 shadow-lg shadow-teal-500/20' : 'border-white/10' }} hover:border-teal-500/50 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-teal-500/20">
 
     {{-- Gambar Joki --}}
     <div class="relative h-48 overflow-hidden">
@@ -15,7 +15,7 @@
                 <img src="{{ $gameIcon }}" alt="{{ $service->game->name }}" loading="lazy" class="w-20 h-20 rounded-2xl shadow-2xl ring-1 ring-white/20 group-hover:scale-110 transition duration-500">
             </div>
         @else
-            <div class="w-full h-full bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
+            <div class="w-full h-full bg-teal-600 flex items-center justify-center">
                 <svg class="w-20 h-20 text-white/30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
                         d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
@@ -53,7 +53,7 @@
         <div class="flex items-center justify-between mb-4">
             <div>
                 <span class="text-xs text-slate-500">Harga</span>
-                <p class="text-xl font-bold text-indigo-400">
+                <p class="text-xl font-bold text-teal-400">
                     Rp {{ number_format($service->harga, 0, ',', '.') }}
                 </p>
             </div>
@@ -69,7 +69,7 @@
         </div>
 
         <a href="{{ route('joki.detail', $service->id) }}"
-            class="block w-full text-center py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg text-white font-semibold transition">
+            class="block w-full text-center py-2 bg-teal-600 hover:bg-teal-700 rounded-lg text-white font-semibold transition">
             Detail & Pesan
         </a>
     </div>

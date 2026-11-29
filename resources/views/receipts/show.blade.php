@@ -39,11 +39,11 @@
 
         <header class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
             <div>
-                <p class="text-lg font-black tracking-tight text-slate-900">{{ config('store.name') }}</p>
+                <img src="/brand/logo-horizontal.png" srcset="/brand/logo-horizontal.png 1x, /brand/logo-horizontal@2x.png 2x" width="220" height="40" alt="{{ config('store.name') }}">
                 <p class="mt-1 text-sm text-slate-500">WhatsApp {{ config('store.whatsapp') }}</p>
             </div>
             <div class="text-right">
-                <h1 class="text-2xl font-black tracking-widest text-slate-900">BUKTI PEMBELIAN</h1>
+                <h1 class="text-2xl font-extrabold tracking-widest text-slate-900">BUKTI PEMBELIAN</h1>
                 <p class="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ $receipt['kind_label'] }}</p>
             </div>
         </header>
@@ -116,7 +116,7 @@
 
         <div class="mt-8 flex flex-wrap gap-3 print:hidden">
             <button type="button" onclick="window.print()"
-                class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-500">Cetak / Simpan PDF</button>
+                class="rounded-xl bg-navy-900 px-5 py-3 text-sm font-bold text-white hover:bg-teal-600">Cetak / Simpan PDF</button>
             <a href="{{ $receipt['back_url'] }}"
                 class="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Kembali</a>
         </div>

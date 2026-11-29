@@ -4,7 +4,7 @@
         'cancelled' => 'bg-red-500/15 text-red-300',
         'disputed' => 'bg-amber-500/15 text-amber-300',
         'awaiting_confirmation' => 'bg-sky-500/15 text-sky-300',
-        default => 'bg-indigo-500/15 text-indigo-300',
+        default => 'bg-teal-500/15 text-teal-300',
     };
 @endphp
 <div class="flex flex-wrap justify-end gap-2 mt-1">

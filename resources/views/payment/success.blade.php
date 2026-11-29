@@ -39,12 +39,12 @@
 @endsection
 
 @section('akun-content')
-    <a href="{{ route('customer.orders', ['jenis' => 'akun']) }}" class="inline-block mb-5 text-sm font-semibold text-indigo-400 hover:underline">&larr; Semua pesanan</a>
+    <a href="{{ route('customer.orders', ['jenis' => 'akun']) }}" class="inline-block mb-5 text-sm font-semibold text-teal-400 hover:text-teal-300 hover:underline">&larr; Semua pesanan</a>
 
     {{-- Status --}}
     <div class="rounded-2xl border p-5 sm:p-6 {{ $toneClass }}" role="status">
         <p class="text-xs font-bold uppercase tracking-wider opacity-80">Status</p>
-        <h2 class="mt-1 text-xl sm:text-2xl font-black text-white">{{ $heading }}</h2>
+        <h2 class="mt-1 text-xl sm:text-2xl font-extrabold text-white">{{ $heading }}</h2>
         <p class="mt-2 text-sm leading-relaxed">{{ $explain }}</p>
 
         @if ($status === 'pending')
@@ -56,7 +56,7 @@
             @endif
             <div class="mt-4 flex flex-col sm:flex-row gap-3">
                 @if ($transaction->payment_link)
-                    <a href="{{ $transaction->payment_link }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Lanjutkan Pembayaran</a>
+                    <a href="{{ $transaction->payment_link }}" class="inline-flex justify-center items-center rounded-xl bg-teal-600 hover:bg-teal-500 px-5 py-3 font-bold text-white">Lanjutkan Pembayaran</a>
                 @endif
                 <form method="POST" action="{{ route('payment.cancel', $transaction->id) }}" onsubmit="return confirm('Batalkan tagihan ini? Akun akan dilepas ke katalog.')">
                     @csrf
@@ -68,7 +68,7 @@
     </div>
 
     {{-- Ringkasan pesanan --}}
-    <div class="mt-6 rounded-2xl border border-white/10 bg-slate-900 p-5 sm:p-6">
+    <div class="mt-6 rounded-2xl border border-white/10 bg-navy-900 p-5 sm:p-6">
         <h3 class="font-bold text-white">Ringkasan</h3>
         <dl class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <div><dt class="text-slate-400">Akun</dt><dd class="font-semibold text-white">{{ $akun->judul ?? '-' }}</dd></div>
@@ -86,13 +86,13 @@
 
     {{-- Data login akun: hanya bila lunas --}}
     @if ($status === 'paid' && $akun)
-        <div class="mt-6 rounded-2xl border border-indigo-500/30 bg-slate-900 p-5 sm:p-6" x-data="{ copied: null }">
+        <div class="mt-6 rounded-2xl border border-teal-500/30 bg-navy-900 p-5 sm:p-6" x-data="{ copied: null }">
             <h3 class="font-bold text-white">Data Login Akun</h3>
             <p class="mt-1 text-sm text-slate-400">Rahasiakan data ini. Data login hanya tampil di halaman ini dan tidak dikirim lewat email.</p>
             <div class="mt-4 space-y-3">
                 @foreach ([['Email / Username', $akun->email, 'email'], ['Password', $akun->password, 'pass'], ['Password Email', $akun->email_password, 'emailpass']] as [$label, $value, $key])
                     @if ($value)
-                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl bg-slate-950 border border-white/10 p-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl bg-navy-950 border border-white/10 p-3">
                             <span class="sm:w-40 text-sm text-slate-400">{{ $label }}</span>
                             <span class="flex-1 font-mono text-white break-all select-all">{{ $value }}</span>
                             <button type="button" data-value="{{ $value }}"
@@ -113,16 +113,16 @@
     {{-- Tindakan --}}
     <div class="mt-6 flex flex-col sm:flex-row flex-wrap gap-3">
         @if ($status === 'paid')
-            <a href="{{ route('reviews.create', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Beri Ulasan</a>
+            <a href="{{ route('reviews.create', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl bg-teal-600 hover:bg-teal-500 px-5 py-3 font-bold text-white">Beri Ulasan</a>
         @endif
         @if ($canComplain)
             <a href="{{ route('refunds.create', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl border border-red-400/40 px-5 py-3 font-bold text-red-300 hover:bg-red-500/10">Komplain / Refund</a>
         @endif
         @if (in_array($status, ['refund_pending', 'refunded'], true))
-            <a href="{{ route('refunds.index') }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Lihat Refund Saya</a>
+            <a href="{{ route('refunds.index') }}" class="inline-flex justify-center items-center rounded-xl bg-teal-600 hover:bg-teal-500 px-5 py-3 font-bold text-white">Lihat Refund Saya</a>
         @endif
         @if (in_array($status, ['expired', 'cancelled', 'failed'], true) && $akun)
-            <a href="{{ route('account.detail', $akun->id) }}" class="inline-flex justify-center items-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-3 font-bold text-white">Cek Akun Ini Lagi</a>
+            <a href="{{ route('account.detail', $akun->id) }}" class="inline-flex justify-center items-center rounded-xl bg-teal-600 hover:bg-teal-500 px-5 py-3 font-bold text-white">Cek Akun Ini Lagi</a>
         @endif
         @if (in_array($status, ['paid', 'refund_pending', 'refunded', 'exception'], true))
             <a href="{{ route('receipts.show', ['akun', $transaction->id]) }}" class="inline-flex justify-center items-center rounded-xl border border-white/15 px-5 py-3 font-bold text-slate-200 hover:bg-white/5">Bukti Pembelian</a>

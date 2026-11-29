@@ -15,7 +15,7 @@
                             $count = $unread[$item->id] ?? 0;
                         @endphp
                         <a href="{{ route('chat.show', $item) }}"
-                            class="block p-4 rounded-xl border {{ $item->id === $conversation->id ? 'bg-indigo-500/15 border-indigo-500/40' : 'bg-slate-800/40 border-white/10 hover:bg-white/5' }}">
+                            class="block p-4 rounded-xl border {{ $item->id === $conversation->id ? 'bg-teal-500/15 border-teal-500/40' : 'bg-navy-800/40 border-white/10 hover:bg-white/5' }}">
                             <div class="flex justify-between gap-2">
                                 <span class="{{ $count ? 'font-bold' : 'font-medium' }} text-white text-sm">{{ $item->title() }}</span>
                                 <span data-conv-unread="{{ $item->id }}"

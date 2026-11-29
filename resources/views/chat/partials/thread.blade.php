@@ -74,7 +74,7 @@
 </div>
 
 <style>
-    .mjchat { --bg:#fff; --fg:#1e2129; --muted:#7e8299; --line:#e4e6ef; --mine:#4f46e5; --mine-fg:#fff; --other:#f1f3f9; --other-fg:#1e2129;
+    .mjchat { --bg:#fff; --fg:#1e2129; --muted:#7e8299; --line:#e4e6ef; --mine:#1F7D72; --mine-fg:#fff; --other:#f1f3f9; --other-fg:#1e2129;
         display:flex; flex-direction:column; height:min(70vh, 640px); background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
     .mjchat--dark { --bg:rgba(15,23,42,.7); --fg:#f1f5f9; --muted:#94a3b8; --line:rgba(255,255,255,.1); --other:rgba(255,255,255,.07); --other-fg:#e2e8f0; }
     .mjchat-head { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line); }
@@ -85,7 +85,7 @@
     .mjchat-hours { font-size:11px; color:var(--muted); }
     .mjchat-typing { font-size:11px; font-style:italic; color:#22c55e; }
     .mjchat-sub { font-size:12px; color:var(--muted); }
-    .mjchat-link { font-size:13px; font-weight:700; color:#818cf8; text-decoration:none; white-space:nowrap; }
+    .mjchat-link { font-size:13px; font-weight:700; color:#3FB0A1; text-decoration:none; white-space:nowrap; }
     .mjchat-body { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; }
     .mjchat-list { display:flex; flex-direction:column; gap:10px; }
     .mjchat-msg { max-width:78%; padding:8px 12px 6px; border-radius:12px; background:var(--other); color:var(--other-fg); align-self:flex-start; word-wrap:break-word; white-space:pre-wrap; }
@@ -99,7 +99,7 @@
     .mjchat-foot[data-status="read"] .mjchat-tick[data-status="read"] { display:inline; }
     .mjchat-msg img { display:block; max-width:220px; max-height:220px; border-radius:8px; margin-top:6px; }
     .mjchat-more, .mjchat-send { border:0; border-radius:8px; font-weight:700; cursor:pointer; }
-    .mjchat-more { align-self:center; background:transparent; color:#818cf8; padding:4px 8px; }
+    .mjchat-more { align-self:center; background:transparent; color:#3FB0A1; padding:4px 8px; }
     .mjchat-empty, .mjchat-loading { text-align:center; color:var(--muted); font-size:14px; margin:auto; }
     .mjchat-offline, .mjchat-error { padding:8px 16px; font-size:13px; font-weight:600; }
     .mjchat-offline { background:#fef3c7; color:#92400e; }

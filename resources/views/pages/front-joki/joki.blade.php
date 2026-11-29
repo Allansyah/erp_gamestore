@@ -4,15 +4,15 @@
 
 @section('content')
     <section class="py-16 relative">
-        <div class="absolute top-0 right-0 w-96 h-96 bg-indigo-600/10 blur-[150px] -z-10"></div>
+        <div class="absolute top-0 right-0 w-96 h-96 bg-teal-600/10 blur-[150px] -z-10"></div>
 
         <div class="max-w-7xl mx-auto px-4">
             <div class="text-center mb-16">
                 <div
-                    class="inline-block px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 rounded-md text-indigo-400 text-xs font-black uppercase mb-6">
+                    class="inline-block px-4 py-2 bg-teal-500/10 border border-teal-500/20 rounded-md text-teal-400 text-xs font-black uppercase mb-6">
                     Jasa Joki
                 </div>
-                <h1 class="text-4xl md:text-6xl font-black mb-4">Layanan Joki Game</h1>
+                <h1 class="text-4xl md:text-6xl font-extrabold mb-4">Layanan Joki Game</h1>
                 <p class="text-slate-400 text-lg max-w-xl mx-auto">Cukup ID/username game, tanpa password atau OTP.
                     Pantau progres & bukti selesai di Pesanan Saya, refund 100% selama pesanan belum selesai.</p>
             </div>
@@ -23,7 +23,7 @@
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                     @forelse($games as $game)
                         <a href="{{ route('joki.game', $game->code) }}"
-                            class="group block relative rounded-2xl overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900 border border-white/10 hover:border-indigo-500/50 transition-all duration-500 hover:-translate-y-2">
+                            class="group block relative rounded-2xl overflow-hidden bg-gradient-to-br from-navy-800 to-navy-900 border border-white/10 hover:border-teal-500/50 transition-all duration-500 hover:-translate-y-2">
 
                             {{-- Gambar Game --}}
                             <div class="aspect-square overflow-hidden">
@@ -32,7 +32,7 @@
                                         class="w-full h-full object-cover group-hover:scale-110 transition duration-700">
                                 @else
                                     <div
-                                        class="w-full h-full bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
+                                        class="w-full h-full bg-teal-600 flex items-center justify-center">
                                         <svg class="w-16 h-16 text-white/30" fill="none" stroke="currentColor"
                                             viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
@@ -45,14 +45,14 @@
                             </div>
 
                             {{-- Overlay --}}
-                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent">
+                            <div class="absolute inset-0 bg-gradient-to-t from-navy-950 via-navy-950/50 to-transparent">
                             </div>
 
                             {{-- Nama Game --}}
                             <div class="absolute bottom-0 left-0 right-0 p-4">
                                 <h3 class="text-sm font-bold text-white text-center">{{ $game->name }}</h3>
                                 <p
-                                    class="text-xs text-indigo-400 text-center mt-1 opacity-0 group-hover:opacity-100 transition">
+                                    class="text-xs text-teal-400 text-center mt-1 opacity-0 group-hover:opacity-100 transition">
                                     Lihat Layanan →
                                 </p>
                             </div>
@@ -68,15 +68,15 @@
             {{-- Keunggulan --}}
             <div class="mt-12 flex flex-wrap justify-center gap-8 opacity-60">
                 <div class="flex items-center gap-2">
-                    <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
+                    <div class="w-2 h-2 rounded-full bg-teal-500"></div>
                     <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Tanpa password / OTP</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
+                    <div class="w-2 h-2 rounded-full bg-teal-500"></div>
                     <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Progres & bukti selesai</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <div class="w-2 h-2 rounded-full bg-indigo-500"></div>
+                    <div class="w-2 h-2 rounded-full bg-teal-500"></div>
                     <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Admin {{ config('store.chat_hours') }}</span>
                 </div>
             </div>

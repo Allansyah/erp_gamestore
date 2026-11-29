@@ -20,7 +20,7 @@
             @foreach ($akunMenu as $item)
                 <a href="{{ $item['url'] }}"
                     @if (request()->routeIs(...(array) $item['route'])) x-data x-init="$el.scrollIntoView({ block: 'nearest', inline: 'center' })" aria-current="page" @endif
-                    class="shrink-0 min-h-[44px] inline-flex items-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold {{ request()->routeIs(...(array) $item['route']) ? 'bg-indigo-600/20 text-white' : 'bg-slate-900 border border-white/10 text-slate-300 hover:bg-white/5' }}">
+                    class="shrink-0 min-h-[44px] inline-flex items-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold {{ request()->routeIs(...(array) $item['route']) ? 'bg-teal-600/20 text-white' : 'bg-navy-900 border border-white/10 text-slate-300 hover:bg-white/5' }}">
                     {{ $item['label'] }}
                 </a>
             @endforeach
@@ -34,9 +34,9 @@
         <div class="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6">
             {{-- Menu samping (desktop) --}}
             <aside class="hidden lg:block">
-                <div class="bg-slate-900 border border-white/10 rounded-2xl p-5 sm:p-6">
+                <div class="bg-navy-900 border border-white/10 rounded-2xl p-5 sm:p-6">
                     <div class="flex items-center gap-3 pb-5 border-b border-white/10">
-                        <div class="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center">
+                        <div class="w-12 h-12 shrink-0 rounded-full bg-teal-600 flex items-center justify-center">
                             <span class="text-white font-black text-lg">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
                         </div>
                         <div class="min-w-0">
@@ -53,8 +53,8 @@
                     <nav class="mt-4 space-y-1" aria-label="Menu akun">
                         @foreach ($akunMenu as $item)
                             <a href="{{ $item['url'] }}"
-                                class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold {{ request()->routeIs(...(array) $item['route']) ? 'bg-indigo-600/20 text-white' : 'text-slate-300 hover:bg-white/5' }}">
-                                <svg class="w-5 h-5 shrink-0 {{ request()->routeIs(...(array) $item['route']) ? 'text-indigo-300' : 'text-slate-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                class="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold {{ request()->routeIs(...(array) $item['route']) ? 'bg-teal-600/20 text-white' : 'text-slate-300 hover:bg-white/5' }}">
+                                <svg class="w-5 h-5 shrink-0 {{ request()->routeIs(...(array) $item['route']) ? 'text-teal-300' : 'text-slate-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}" />
                                 </svg>
                                 {{ $item['label'] }}
@@ -76,7 +76,7 @@
 
             {{-- Konten halaman --}}
             <section class="min-w-0">
-                <h1 class="text-2xl sm:text-3xl font-black text-white">@yield('akun-title')</h1>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white">@yield('akun-title')</h1>
                 @if (trim($__env->yieldContent('akun-subtitle')) !== '')
                     <p class="mt-2 text-sm text-slate-400">@yield('akun-subtitle')</p>
                 @endif

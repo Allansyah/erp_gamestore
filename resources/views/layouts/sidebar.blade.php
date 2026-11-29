@@ -2,28 +2,19 @@
     data-kt-drawer-activate="{default: true, lg: false}" data-kt-drawer-overlay="true" data-kt-drawer-width="225px"
     data-kt-drawer-direction="start" data-kt-drawer-toggle="#kt_app_sidebar_mobile_toggle">
     <!--begin::Logo-->
-    <div class="app-sidebar-logo px-6" id="kt_app_sidebar_logo">
+    <div class="app-sidebar-logo px-3" id="kt_app_sidebar_logo">
         <!--begin::Logo image-->
-        <a href="#" class="app-sidebar-logo-default"
+        <a href="{{ route(auth()->user()->homeRoute()) }}" class="app-sidebar-logo-default"
             style="display:flex; align-items:center; gap:10px; text-decoration:none;">
-
-            <div
-                style="width:36px; height:36px; background:#534AB7; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <img alt="Logo" src="{{ url('assets/media/logos/mandos.png') }}"
-                    style="width:22px; height:22px; object-fit:contain; filter:brightness(0) invert(1);">
-            </div>
-
             <div class="sidebar-logo-texts">
-                <div
-                    style="font-size:13px; font-weight:600; color:var(--color-text-primary); line-height:1.3; letter-spacing:0.01em;">
-                    Mandor<span style="color:#534AB7;">Shop</span>
-                </div>
-                <div
-                    style="font-size:10px; color:var(--color-text-tertiary); letter-spacing:0.08em; text-transform:uppercase; margin-top:1px;">
-                    Management System
-                </div>
+                <img alt="{{ config('store.name') }}" src="{{ url('brand/logo-horizontal-white.png') }}"
+                    srcset="{{ url('brand/logo-horizontal-white.png') }} 1x, {{ url('brand/logo-horizontal-white@2x.png') }} 2x"
+                    class="h-auto" style="width:200px">
             </div>
+        </a>
 
+        <a href="{{ route(auth()->user()->homeRoute()) }}" class="app-sidebar-logo-minimize">
+            <img alt="" src="{{ url('brand/logomark-light.svg') }}" style="height:28px">
         </a>
 
         <!--end::Logo image-->
@@ -160,30 +151,6 @@
         <!--end::Menu wrapper-->
     </div>
     <!--end::sidebar menu-->
-    <!--begin::Footer-->
-    <div class="app-sidebar-footer flex-column-auto pt-2 pb-6 px-6" id="kt_app_sidebar_footer">
-        <a href="../../demo1/dist/documentation/getting-started.html"
-            class="btn btn-flex flex-center btn-custom btn-primary overflow-hidden text-nowrap px-0 h-40px w-100"
-            data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-dismiss-="click"
-            title="200+ in-house components and 3rd-party plugins">
-            <span class="btn-label">Docs &amp; Components</span>
-            <!--begin::Svg Icon | path: icons/duotune/general/gen005.svg-->
-            <span class="svg-icon btn-icon svg-icon-2 m-0">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-                    xmlns="http://www.w3.org/2000/svg">
-                    <path opacity="0.3"
-                        d="M19 22H5C4.4 22 4 21.6 4 21V3C4 2.4 4.4 2 5 2H14L20 8V21C20 21.6 19.6 22 19 22ZM12.5 18C12.5 17.4 12.6 17.5 12 17.5H8.5C7.9 17.5 8 17.4 8 18C8 18.6 7.9 18.5 8.5 18.5L12 18C12.6 18 12.5 18.6 12.5 18ZM16.5 13C16.5 12.4 16.6 12.5 16 12.5H8.5C7.9 12.5 8 12.4 8 13C8 13.6 7.9 13.5 8.5 13.5H15.5C16.1 13.5 16.5 13.6 16.5 13ZM12.5 8C12.5 7.4 12.6 7.5 12 7.5H8C7.4 7.5 7.5 7.4 7.5 8C7.5 8.6 7.4 8.5 8 8.5H12C12.6 8.5 12.5 8.6 12.5 8Z"
-                        fill="currentColor" />
-                    <rect x="7" y="17" width="6" height="2" rx="1" fill="currentColor" />
-                    <rect x="7" y="12" width="10" height="2" rx="1" fill="currentColor" />
-                    <rect x="7" y="7" width="6" height="2" rx="1" fill="currentColor" />
-                    <path d="M15 8H20L14 2V7C14 7.6 14.4 8 15 8Z" fill="currentColor" />
-                </svg>
-            </span>
-            <!--end::Svg Icon-->
-        </a>
-    </div>
-    <!--end::Footer-->
 </div>
 
 
@@ -191,6 +158,10 @@
 <style>
     [data-kt-app-sidebar-minimize="on"] .sidebar-logo-texts {
         display: none;
+    }
+
+    [data-kt-app-sidebar-minimize="on"] .app-sidebar:hover .sidebar-logo-texts {
+        display: block;
     }
 
     [data-kt-app-sidebar-minimize="on"] .app-sidebar-logo-default {

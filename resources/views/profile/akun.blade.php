@@ -7,8 +7,8 @@
 @section('akun-content')
     <div class="space-y-6">
         {{-- Kartu 1: Data Diri --}}
-        <section class="bg-slate-900 border border-white/10 rounded-2xl p-5 sm:p-6">
-            <h2 class="text-lg font-black text-white">Data Diri</h2>
+        <section class="bg-navy-900 border border-white/10 rounded-2xl p-5 sm:p-6">
+            <h2 class="text-lg font-extrabold text-white">Data Diri</h2>
             <p class="mt-1 text-sm text-slate-400">Perbarui nama, email, dan data kontak Anda.</p>
 
             <form id="send-verification" method="post" action="{{ route('verification.send') }}">
@@ -22,7 +22,7 @@
                 <div>
                     <label for="name" class="block mb-2 text-sm font-semibold text-slate-200">Nama lengkap</label>
                     <input id="name" name="name" type="text" value="{{ old('name', $user->name) }}" required autocomplete="name"
-                        class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                        class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                     @foreach ($errors->get('name') as $message)
                         <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
                     @endforeach
@@ -31,7 +31,7 @@
                 <div>
                     <label for="email" class="block mb-2 text-sm font-semibold text-slate-200">Email</label>
                     <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required autocomplete="username"
-                        class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                        class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                     @foreach ($errors->get('email') as $message)
                         <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
                     @endforeach
@@ -46,7 +46,7 @@
                 <div>
                     <label for="username" class="block mb-2 text-sm font-semibold text-slate-200">Username (opsional)</label>
                     <input id="username" name="username" type="text" value="{{ old('username', $user->username) }}"
-                        class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                        class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                     <p class="mt-2 text-sm text-slate-400">Huruf, angka, - dan _. Bisa diganti kapan saja.</p>
                     @foreach ($errors->get('username') as $message)
                         <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
@@ -56,7 +56,7 @@
                 <div>
                     <label for="phone" class="block mb-2 text-sm font-semibold text-slate-200">Nomor HP / WhatsApp (opsional)</label>
                     <input id="phone" name="phone" type="tel" value="{{ old('phone', $user->phone) }}" placeholder="08xxxxxxxxxx" autocomplete="tel"
-                        class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                        class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                     <p class="mt-2 text-sm text-slate-400">Dipakai admin bila perlu menghubungi Anda soal pesanan.</p>
                     @foreach ($errors->get('phone') as $message)
                         <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
@@ -67,7 +67,7 @@
                     <div>
                         <label for="current_password" class="block mb-2 text-sm font-semibold text-slate-200">Password saat ini</label>
                         <input id="current_password" name="current_password" type="password" autocomplete="current-password"
-                            class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                         <p class="mt-2 text-sm text-slate-400">Wajib diisi hanya jika Anda mengganti email.</p>
                         @foreach ($errors->get('current_password') as $message)
                             <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
@@ -80,16 +80,16 @@
                     @endforeach
                 @endif
 
-                <button type="submit" class="inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 rounded-xl px-5 py-3 font-bold">Simpan Perubahan</button>
+                <button type="submit" class="inline-flex items-center justify-center bg-teal-600 text-white hover:bg-teal-500 rounded-xl px-5 py-3 font-bold">Simpan Perubahan</button>
             </form>
         </section>
 
         {{-- Kartu 2: Keamanan --}}
-        <section class="bg-slate-900 border border-white/10 rounded-2xl p-5 sm:p-6">
-            <h2 class="text-lg font-black text-white">Keamanan</h2>
+        <section class="bg-navy-900 border border-white/10 rounded-2xl p-5 sm:p-6">
+            <h2 class="text-lg font-extrabold text-white">Keamanan</h2>
 
             @if (! empty($user->google_id))
-                <span class="inline-flex items-center gap-2 mt-3 rounded-xl bg-indigo-500/10 border border-indigo-500/30 px-3 py-2 text-sm font-bold text-indigo-300">
+                <span class="inline-flex items-center gap-2 mt-3 rounded-xl bg-teal-500/10 border border-teal-500/30 px-3 py-2 text-sm font-bold text-teal-300">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
                     Terhubung dengan Google
                 </span>
@@ -107,7 +107,7 @@
                         <div>
                             <label for="update_password_current_password" class="block mb-2 text-sm font-semibold text-slate-200">Password saat ini</label>
                             <input id="update_password_current_password" name="current_password" type="password" :type="show ? 'text' : 'password'" autocomplete="current-password"
-                                class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                             @foreach ($errors->updatePassword->get('current_password') as $message)
                                 <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
                             @endforeach
@@ -116,7 +116,7 @@
                         <div>
                             <label for="update_password_password" class="block mb-2 text-sm font-semibold text-slate-200">Password baru</label>
                             <input id="update_password_password" name="password" type="password" :type="show ? 'text' : 'password'" autocomplete="new-password"
-                                class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                             @foreach ($errors->updatePassword->get('password') as $message)
                                 <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
                             @endforeach
@@ -125,7 +125,7 @@
                         <div>
                             <label for="update_password_password_confirmation" class="block mb-2 text-sm font-semibold text-slate-200">Ulangi password baru</label>
                             <input id="update_password_password_confirmation" name="password_confirmation" type="password" :type="show ? 'text' : 'password'" autocomplete="new-password"
-                                class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                             @foreach ($errors->updatePassword->get('password_confirmation') as $message)
                                 <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
                             @endforeach
@@ -137,13 +137,13 @@
                         </button>
 
                         <div>
-                            <button type="submit" class="inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 rounded-xl px-5 py-3 font-bold">Ganti Password</button>
+                            <button type="submit" class="inline-flex items-center justify-center bg-teal-600 text-white hover:bg-teal-500 rounded-xl px-5 py-3 font-bold">Ganti Password</button>
                         </div>
                     </form>
                     <form method="post" action="{{ route('profile.reset-link') }}" class="mt-4">
                         @csrf
                         <p class="text-sm text-slate-400">Lupa password saat ini?
-                            <button type="submit" class="font-bold text-indigo-400 hover:text-indigo-300 underline-offset-2 hover:underline">Kirim link reset ke email saya</button>
+                            <button type="submit" class="font-bold text-teal-400 hover:text-teal-300 underline-offset-2 hover:underline">Kirim link reset ke email saya</button>
                         </p>
                         <p class="mt-1 text-xs text-slate-500">Link dikirim ke {{ $user->email }} dan hanya berlaku sekali.</p>
                     </form>
@@ -161,16 +161,16 @@
                         <div>
                             <label for="logout_others_password" class="block mb-2 text-sm font-semibold text-slate-200">Password saat ini</label>
                             <input id="logout_others_password" name="password" type="password" autocomplete="current-password"
-                                class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                                class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                             @foreach ($errors->logoutOthers->get('password') as $message)
                                 <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
                             @endforeach
                         </div>
-                        <button type="submit" class="inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 rounded-xl px-5 py-3 font-bold">Keluarkan Perangkat Lain</button>
+                        <button type="submit" class="inline-flex items-center justify-center bg-teal-600 text-white hover:bg-teal-500 rounded-xl px-5 py-3 font-bold">Keluarkan Perangkat Lain</button>
                     </form>
                 </div>
             @else
-                <div class="mt-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 p-4 text-sm text-indigo-200">
+                <div class="mt-4 rounded-2xl bg-teal-500/10 border border-teal-500/30 p-4 text-sm text-teal-200">
                     Akun ini masuk dengan Google dan belum punya password. Buat password agar Anda juga bisa login dengan email & password.
                 </div>
                 <form method="post" action="{{ route('profile.create-password') }}" class="mt-4">
@@ -178,15 +178,15 @@
                     @foreach ($errors->updatePassword->get('create_password') as $message)
                         <p class="mb-2 text-sm text-red-400">{{ $message }}</p>
                     @endforeach
-                    <button type="submit" class="inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 rounded-xl px-5 py-3 font-bold">Buat Password</button>
+                    <button type="submit" class="inline-flex items-center justify-center bg-teal-600 text-white hover:bg-teal-500 rounded-xl px-5 py-3 font-bold">Buat Password</button>
                 </form>
                 <p class="mt-2 text-sm text-slate-400">Kami akan mengirim link pembuatan password ke {{ $user->email }}.</p>
             @endif
         </section>
 
         {{-- Kartu 3: Hapus Akun (zona bahaya) --}}
-        <section class="bg-slate-900 border border-red-500/30 rounded-2xl p-5 sm:p-6" x-data="{ open: {{ $errors->userDeletion->isNotEmpty() ? 'true' : 'false' }} }">
-            <h2 class="text-lg font-black text-white">Hapus Akun</h2>
+        <section class="bg-navy-900 border border-red-500/30 rounded-2xl p-5 sm:p-6" x-data="{ open: {{ $errors->userDeletion->isNotEmpty() ? 'true' : 'false' }} }">
+            <h2 class="text-lg font-extrabold text-white">Hapus Akun</h2>
             <p class="mt-2 text-sm text-slate-400">Akun yang dihapus tidak bisa dikembalikan. Akun yang sudah pernah bertransaksi (beli akun, joki, refund) tidak bisa dihapus demi catatan transaksi — hubungi admin untuk menonaktifkannya.</p>
 
             @if ($hasPassword)
@@ -194,14 +194,14 @@
                     <button type="button" @click="open = true" class="inline-flex items-center justify-center bg-red-600 hover:bg-red-500 rounded-xl px-5 py-3 font-bold">Hapus Akun Saya</button>
                 </div>
 
-                <form method="post" action="{{ route('profile.destroy') }}" x-show="open" x-cloak style="display: none;" class="mt-5 space-y-4 rounded-2xl bg-slate-950 border border-red-500/30 p-4 sm:p-5">
+                <form method="post" action="{{ route('profile.destroy') }}" x-show="open" x-cloak style="display: none;" class="mt-5 space-y-4 rounded-2xl bg-navy-950 border border-red-500/30 p-4 sm:p-5">
                     @csrf
                     @method('delete')
 
                     <div>
                         <label for="delete_password" class="block mb-2 text-sm font-semibold text-slate-200">Masukkan password untuk konfirmasi</label>
                         <input id="delete_password" name="password" type="password" autocomplete="current-password"
-                            class="w-full rounded-xl bg-slate-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500">
+                            class="w-full rounded-xl bg-navy-950 border border-white/10 px-4 py-3 text-white placeholder-slate-500 focus:border-teal-500 focus:ring-teal-500">
                         @foreach ($errors->userDeletion->get('password') as $message)
                             <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
                         @endforeach

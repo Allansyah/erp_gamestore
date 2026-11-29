@@ -28,6 +28,6 @@
     </ul>
 
     <h2>Hak Anda</h2>
-    <p>Anda dapat memperbarui profil kapan saja dan meminta penghapusan akun lewat <a href="{{ route('policy.help') }}#kontak" class="text-indigo-400 hover:underline">kontak kami</a>.
+    <p>Anda dapat memperbarui profil kapan saja dan meminta penghapusan akun lewat <a href="{{ route('policy.help') }}#kontak" class="text-teal-400 hover:text-teal-300 hover:underline">kontak kami</a>.
         Catatan transaksi tetap disimpan untuk kebutuhan keuangan dan pencegahan penipuan.</p>
 @endsection

@@ -6,7 +6,7 @@
 @endsection
 
 @php
-    $input = 'w-full px-3 py-2 bg-slate-900 border border-white/10 rounded-lg text-white text-sm';
+    $input = 'w-full px-3 py-2 bg-navy-900 border border-white/10 rounded-lg text-white text-sm';
 @endphp
 
 @section('akun-content')
@@ -19,7 +19,7 @@
                     @php
                         $color = ['requested' => 'text-amber-300', 'approved' => 'text-sky-300', 'rejected' => 'text-red-300', 'completed' => 'text-emerald-300'][$refund->status] ?? 'text-white';
                     @endphp
-                    <div class="p-5 rounded-xl bg-slate-800/50 border border-white/10 text-sm">
+                    <div class="p-5 rounded-xl bg-navy-800/50 border border-white/10 text-sm">
                         <div class="flex flex-wrap justify-between gap-2">
                             <div>
                                 <p class="text-xs text-slate-400">{{ $refund->kindLabel() }} · <span class="font-mono">{{ $refund->referenceNumber() }}</span></p>
@@ -53,7 +53,7 @@
 
                         @if ($refund->isOpen())
                             <details class="mt-4" @if (! $refund->hasBankDetails()) open @endif>
-                                <summary class="cursor-pointer font-bold {{ $refund->hasBankDetails() ? 'text-indigo-400' : 'text-amber-300' }}">
+                                <summary class="cursor-pointer font-bold {{ $refund->hasBankDetails() ? 'text-teal-400' : 'text-amber-300' }}">
                                     {{ $refund->hasBankDetails() ? 'Ubah data rekening' : 'Lengkapi data rekening agar dana bisa ditransfer' }}
                                 </summary>
                                 <form method="POST" action="{{ route('refunds.bank', $refund) }}" class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
@@ -61,13 +61,13 @@
                                     <input name="bank_name" required maxlength="100" placeholder="Bank / E-wallet" value="{{ $refund->bank_name }}" class="{{ $input }}">
                                     <input name="account_number" required inputmode="numeric" pattern="[0-9]{5,30}" placeholder="Nomor rekening" class="{{ $input }}">
                                     <input name="account_holder" required maxlength="150" placeholder="Nama pemilik" value="{{ $refund->account_holder }}" class="{{ $input }}">
-                                    <button class="md:col-span-3 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-bold text-white">Simpan Rekening</button>
+                                    <button class="md:col-span-3 py-2 bg-teal-600 hover:bg-teal-500 rounded-lg font-bold text-white">Simpan Rekening</button>
                                 </form>
                             </details>
                         @endif
                     </div>
                 @empty
-                    <div class="p-10 text-center text-slate-400 rounded-xl bg-slate-800/30 border border-white/5">Belum ada pengajuan refund.</div>
+                    <div class="p-10 text-center text-slate-400 rounded-xl bg-navy-800/30 border border-white/5">Belum ada pengajuan refund.</div>
                 @endforelse
             </div>
 

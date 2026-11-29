@@ -6,8 +6,7 @@
     <base href="">
     <title>{{ ($title ?? 'Panel') . ' — ' . config('store.name') }}</title>
     <meta charset="utf-8" />
-    <meta name="description"
-        content="The most advanced Bootstrap Admin Theme on Themeforest trusted by 100,000 beginners and professionals. Multi-demo, Dark Mode, RTL support and complete React, Angular, Vue, Asp.Net Core, Blazor, Django, Flask &amp; Laravel versions. Grab your copy now and get life-time updates for free." />
+    <meta name="description" content="Panel admin {{ config('store.name') }}" />
     <meta name="keywords"
         content="Metronic, Bootstrap, Bootstrap 5, Angular, VueJs, React, Asp.Net Core, Blazor, Django, Flask &amp; Laravel, admin themes, web design, figma, web development, free templates, free admin themes, bootstrap theme, bootstrap template, bootstrap dashboard, bootstrap dak mode, bootstrap button, bootstrap datepicker, bootstrap timepicker, fullcalendar, datatables, flaticon" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,7 +19,9 @@
     <meta property="og:url" content="https://keenthemes.com/metronic" />
     <meta property="og:site_name" content="Keenthemes | Metronic" />
     <link rel="canonical" href="https://preview.keenthemes.com/metronic8" />
-    <link rel="shortcut icon" href="{{ url('assets/media/logos/mandos.png') }}" />
+    <link rel="icon" href="{{ url('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" href="{{ url('brand/logomark.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ url('brand/apple-touch-icon.png') }}">
     <!--begin::Fonts-->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700" />
     <!--end::Fonts-->
@@ -28,6 +29,74 @@
     <!--begin::Global Stylesheets Bundle(used by all pages)-->
     <link href="{{ url('assets/plugins/global/plugins.bundle.css') }}" rel="stylesheet" type="text/css" />
     <link href="{{ url('assets/css/style.bundle.css') }}" rel="stylesheet" type="text/css" />
+    <style>
+        @font-face {
+            font-family: 'Geist';
+            src: url('/fonts/geist/Geist-VariableFont_wght.woff2') format('woff2');
+            font-weight: 100 900;
+            font-display: swap;
+        }
+
+        body, .menu, .btn, .form-control {
+            font-family: 'Geist', Inter, Helvetica, sans-serif;
+        }
+
+        :root, [data-theme=light], [data-theme=dark] {
+            --bs-primary: #1F7D72;
+            --bs-primary-rgb: 31,125,114;
+            --bs-primary-active: #2A9D8F;
+            --bs-primary-light: rgba(42,157,143,.12);
+            --bs-primary-inverse: #ffffff;
+            --bs-link-color: #1F7D72;
+            --bs-link-hover-color: #2A9D8F;
+        }
+
+        .btn.btn-primary {
+            background-color: #1F7D72;
+            border-color: #1F7D72;
+        }
+
+        .btn.btn-primary:hover:not(.btn-active),
+        .btn.btn-primary:focus:not(.btn-active) {
+            background-color: #2A9D8F !important;
+            border-color: #2A9D8F !important;
+        }
+
+        .text-primary {
+            color: #1F7D72 !important;
+        }
+
+        .bg-primary {
+            background-color: #1F7D72 !important;
+        }
+
+        #kt_app_sidebar {
+            background-color: #0A2540 !important;
+        }
+
+        #kt_app_sidebar .app-sidebar-logo {
+            border-bottom-color: rgba(255,255,255,.08) !important;
+        }
+
+        #kt_app_sidebar .menu-item .menu-link.active {
+            background-color: rgba(42,157,143,.18) !important;
+        }
+
+        #kt_app_sidebar .menu-item .menu-link.active .menu-title,
+        #kt_app_sidebar .menu-item .menu-link.active .menu-icon i {
+            color: #3FB0A1 !important;
+        }
+    
+        /* Metronic 8.1 memakai atribut data-theme & variabel --kt-* */
+        :root, [data-theme=light], [data-theme=dark] { --kt-primary:#1F7D72; --kt-primary-active:#2A9D8F; --kt-primary-light:rgba(42,157,143,.12); --kt-primary-inverse:#ffffff; --kt-link-color:#1F7D72; --kt-link-hover-color:#2A9D8F; }
+        [data-theme=dark] { --kt-body-bg:#061827; --kt-app-bg-color:#061827; --kt-app-header-base-bg-color:#0A2540; --kt-app-footer-bg-color:#061827; --kt-card-bg:#0A2540; }
+        /* Mode gelap admin: dasar navy brand (bukan abu-abu Metronic) */
+        [data-theme=dark] { --bs-body-bg:#061827; --bs-app-bg-color:#061827; --bs-app-header-base-bg-color:#0A2540; --bs-app-footer-bg-color:#061827; --bs-card-bg:#0A2540; --bs-gray-100:#0E2945; --bs-gray-200:#132E4B; }
+        [data-theme=dark] body, [data-theme=dark] .app-wrapper, [data-theme=dark] .app-main { background-color:#061827; }
+        [data-theme=dark] .app-header, [data-theme=dark] .card { background-color:#0A2540 !important; }
+        [data-theme=dark] .list-group-item { background-color:#0A2540; border-color:rgba(255,255,255,.08); color:#F2F4F7; }
+        [data-theme=dark] .list-group-item-action:hover { background-color:#0E2945; }
+    </style>
     <!--end::Global Stylesheets Bundle-->
     @stack('css')
     <style>

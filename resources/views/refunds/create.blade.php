@@ -6,7 +6,7 @@
     $number = $isJoki ? $item->order_number : $item->transaction_id;
     $label = $isJoki ? ($item->service_snapshot['judul'] ?? 'Jasa Joki') : ($item->akunGame->judul ?? 'Pembelian Akun');
     $back = $isJoki ? route('joki-orders.show', $item) : route('payment.history');
-    $input = 'w-full px-3 py-2 bg-slate-900 border border-white/10 rounded-lg text-white';
+    $input = 'w-full px-3 py-2 bg-navy-900 border border-white/10 rounded-lg text-white';
 @endphp
 
 @section('akun-title', 'Ajukan Pembatalan & Refund')
@@ -15,7 +15,7 @@
 @endsection
 
 @section('akun-content')
-            <a href="{{ $back }}" class="text-sm text-indigo-400 hover:underline">&larr; Kembali</a>
+            <a href="{{ $back }}" class="text-sm text-teal-400 hover:text-teal-300 hover:underline">&larr; Kembali</a>
 
             @if ($errors->any())
                 <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ $errors->first() }}</div>
@@ -24,7 +24,7 @@
             @if ($error)
                 <div class="p-5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200">{{ $error }}</div>
             @else
-                <div class="p-5 rounded-xl bg-slate-800/50 border border-white/10 text-sm text-slate-300 space-y-2 mb-6">
+                <div class="p-5 rounded-xl bg-navy-800/50 border border-white/10 text-sm text-slate-300 space-y-2 mb-6">
                     <p class="font-bold text-white">Cara kerja refund</p>
                     <ol class="list-decimal ml-5 space-y-1">
                         <li>Anda mengajukan alasan dan rekening tujuan.</li>
@@ -67,7 +67,7 @@
                         <input type="checkbox" name="agree" value="1" required class="mt-1">
                         <span>Data rekening sudah benar. Kesalahan data rekening dapat menunda refund.</span>
                     </label>
-                    <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-black text-white">Kirim Pengajuan</button>
+                    <button type="submit" class="w-full py-3 bg-teal-600 hover:bg-teal-500 rounded-lg font-black text-white">Kirim Pengajuan</button>
                 </form>
             @endif
 @endsection

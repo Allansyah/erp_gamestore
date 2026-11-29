@@ -3,8 +3,8 @@
 @section('policy')
     <h2 id="kontak">Kontak</h2>
     <ul>
-        <li><strong>Chat di website</strong> ({{ config('store.chat_hours') }}): @auth<a href="{{ route('chat.index') }}" class="text-indigo-400 font-bold hover:underline">buka chat</a>@else login lalu tekan ikon chat @endauth.</li>
-        <li><strong>WhatsApp:</strong> <a href="https://wa.me/{{ config('store.whatsapp') }}" class="text-indigo-400 font-bold hover:underline" rel="noopener">+{{ config('store.whatsapp') }}</a></li>
+        <li><strong>Chat di website</strong> ({{ config('store.chat_hours') }}): @auth<a href="{{ route('chat.index') }}" class="text-teal-400 hover:text-teal-300 font-bold hover:underline">buka chat</a>@else login lalu tekan ikon chat @endauth.</li>
+        <li><strong>WhatsApp:</strong> <a href="https://wa.me/{{ config('store.whatsapp') }}" class="text-teal-400 hover:text-teal-300 font-bold hover:underline" rel="noopener">+{{ config('store.whatsapp') }}</a></li>
     </ul>
 
     <h2 id="faq">Pertanyaan yang sering diajukan</h2>
@@ -21,18 +21,18 @@
     <p>Tidak. Kami hanya meminta ID/username game dan catatan. Jangan pernah mengirim password, PIN, atau OTP kepada siapa pun.</p>
 
     <h3 class="font-bold text-white mt-4">Bagaimana cara refund?</h3>
-    <p>Lihat <a href="{{ route('policy.refund') }}" class="text-indigo-400 hover:underline">Kebijakan Refund</a>. Refund disetujui dikembalikan 100%, ditransfer paling lambat {{ \App\Services\RefundService::slaText() }} setelah disetujui dan rekening lengkap.</p>
+    <p>Lihat <a href="{{ route('policy.refund') }}" class="text-teal-400 hover:text-teal-300 hover:underline">Kebijakan Refund</a>. Refund disetujui dikembalikan 100%, ditransfer paling lambat {{ \App\Services\RefundService::slaText() }} setelah disetujui dan rekening lengkap.</p>
 
     <h2 id="akun" class="mt-8">Akun &amp; login</h2>
 
     <h3 class="font-bold text-white mt-4">Saya lupa password. Bagaimana cara masuk?</h3>
-    <p>Di halaman masuk, klik <a href="{{ route('password.request') }}" class="text-indigo-400 hover:underline">Lupa Password</a>, masukkan email akun Anda, lalu buka link yang kami kirim ke email tersebut untuk membuat password baru. Link hanya berlaku sekali dan punya batas waktu. Cek juga folder spam.</p>
+    <p>Di halaman masuk, klik <a href="{{ route('password.request') }}" class="text-teal-400 hover:text-teal-300 hover:underline">Lupa Password</a>, masukkan email akun Anda, lalu buka link yang kami kirim ke email tersebut untuk membuat password baru. Link hanya berlaku sekali dan punya batas waktu. Cek juga folder spam.</p>
 
     <h3 class="font-bold text-white mt-4">Saya masih login tapi lupa password saat ini, padahal ingin menggantinya.</h3>
     <p>Buka <strong>Akun Saya › Profil &amp; Keamanan</strong>, lalu di bagian Ganti Password klik <strong>"Kirim link reset ke email saya"</strong>. Tidak perlu keluar dari akun. Kolom "password saat ini" diwajibkan agar orang lain yang meminjam perangkat Anda tidak bisa mengganti password.</p>
 
     <h3 class="font-bold text-white mt-4">Saya daftar dengan Google, bisakah login dengan password?</h3>
-    <p>Bisa. Buka <strong>Profil &amp; Keamanan</strong> lalu klik <strong>"Buat Password"</strong>, atau gunakan <a href="{{ route('password.request') }}" class="text-indigo-400 hover:underline">Lupa Password</a> dengan email yang sama. Setelah itu Anda bisa masuk dengan Google maupun email &amp; password.</p>
+    <p>Bisa. Buka <strong>Profil &amp; Keamanan</strong> lalu klik <strong>"Buat Password"</strong>, atau gunakan <a href="{{ route('password.request') }}" class="text-teal-400 hover:text-teal-300 hover:underline">Lupa Password</a> dengan email yang sama. Setelah itu Anda bisa masuk dengan Google maupun email &amp; password.</p>
 
     <h3 class="font-bold text-white mt-4">Email verifikasi atau link reset tidak masuk.</h3>
     <p>Tunggu beberapa menit dan cek folder spam/promosi. Pastikan email yang diketik benar. Bila tetap tidak ada, hubungi kami lewat chat atau WhatsApp di atas.</p>

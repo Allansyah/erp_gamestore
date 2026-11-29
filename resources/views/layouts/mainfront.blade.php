@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" class="bg-slate-950">
+<html lang="id" class="bg-navy-950">
 
 <head>
     <meta charset="UTF-8">
@@ -37,7 +37,7 @@
 </head>
 
 <body
-    class="bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white overflow-x-hidden h-full">
+    class="bg-navy-950 text-slate-100 antialiased selection:bg-teal-600 selection:text-white overflow-x-hidden h-full">
     @include('components.navfront')
 
     @include('components.toast')

@@ -4,15 +4,11 @@
 
 @section('content')
 <style>
-  /* Import font yang clean */
-  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
   .rh-wrap {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    background: #070b13;
+    background: #061827;
     min-height: 100vh;
     padding: 8rem 0 5rem; /* Padding atas lebih dalam agar tidak mepet navbar */
-    color: #e8edf5;
+    color: #F2F4F7;
   }
 
   /* Container Utama untuk memposisikan di tengah */
@@ -23,12 +19,14 @@
   }
 
   /* Header */
-  .rh-eyebrow { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #6b7a99; margin: 0 0 4px; font-weight: 700; }
-  .rh-title { font-size: 26px; font-weight: 700; color: #e8edf5; margin: 0; display: flex; align-items: center; gap: 12px; }
-  .rh-title i { color: #5b6ef5; }
+  .rh-eyebrow { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #94a3b8; margin: 0 0 4px; font-weight: 700; }
+  .rh-title { font-size: 26px; font-weight: 700; color: #F2F4F7; margin: 0; display: flex; align-items: center; gap: 12px; }
+  .rh-title i { color: #3FB0A1; }
   
-  .rh-breadcrumb { font-size: 12px; color: #6b7a99; display: flex; align-items: center; gap: 6px; }
-  .rh-breadcrumb a { color: #5b6ef5; text-decoration: none; }
+  .rh-breadcrumb { font-size: 12px; color: #94a3b8; display: flex; align-items: center; gap: 6px; }
+  .rh-breadcrumb a { color: #3FB0A1; text-decoration: none; }
+
+  .rh-breadcrumb a:hover { color: #62C2B5; }
 
   /* Stats Grid */
   .rh-stats { 
@@ -38,33 +36,33 @@
     margin-bottom: 2rem; 
   }
   .rh-stat { 
-    background: #0d1420; 
-    border: 1px solid #1f2d45; 
+    background: #0A2540;
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 16px; 
     padding: 20px; 
   }
-  .rh-stat-label { font-size: 10px; color: #6b7a99; margin-bottom: 6px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+  .rh-stat-label { font-size: 10px; color: #94a3b8; margin-bottom: 6px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
   .rh-stat-val { font-size: 20px; font-weight: 700; margin: 0; }
 
   /* Card & Table */
   .rh-card { 
-    background: #0d1420; 
-    border: 1px solid #1f2d45; 
+    background: #0A2540;
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 20px; 
     overflow: hidden; 
     box-shadow: 0 20px 40px rgba(0,0,0,0.3);
   }
 
   .rh-table { width: 100%; border-collapse: collapse; }
-  .rh-table thead { background: rgba(31, 45, 69, 0.4); }
-  .rh-table th { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #6b7a99; font-weight: 700; padding: 16px 24px; }
+  .rh-table thead { background: rgba(14, 41, 69, 0.4); }
+  .rh-table th { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; font-weight: 700; padding: 16px 24px; }
   
-  .rh-table tbody tr { border-bottom: 1px solid rgba(31, 45, 69, 0.5); transition: 0.2s; }
+  .rh-table tbody tr { border-bottom: 1px solid rgba(255, 255, 255, 0.1); transition: 0.2s; }
   .rh-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
   .rh-table td { padding: 20px 24px; vertical-align: middle; }
 
-  .rh-tx-id { font-family: 'Monaco', 'Consolas', monospace; font-size: 11px; color: #5b6ef5; font-weight: 600; }
-  .rh-game { font-size: 14px; font-weight: 600; color: #e8edf5; margin: 5px 0 0; }
+  .rh-tx-id { font-family: 'Monaco', 'Consolas', monospace; font-size: 11px; color: #3FB0A1; font-weight: 600; }
+  .rh-game { font-size: 14px; font-weight: 600; color: #F2F4F7; margin: 5px 0 0; }
   
   /* Badge Modern */
   .rh-badge { 
@@ -96,11 +94,11 @@
     text-decoration: none;
     transition: 0.3s;
   }
-  .btn-outline { border: 1px solid #1f2d45; color: #e8edf5; background: transparent; }
-  .btn-outline:hover { border-color: #5b6ef5; background: rgba(91, 110, 245, 0.1); }
+  .btn-outline { border: 1px solid rgba(255, 255, 255, 0.1); color: #F2F4F7; background: transparent; }
+  .btn-outline:hover { border-color: #3FB0A1; background: rgba(42, 157, 143, 0.1); }
   
-  .btn-primary-blue { background: #5b6ef5; color: #fff; border: none; }
-  .btn-primary-blue:hover { background: #4a59d4; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(91, 110, 245, 0.3); }
+  .btn-primary-blue { background: #1F7D72; color: #fff; border: none; }
+  .btn-primary-blue:hover { background: #2A9D8F; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(42, 157, 143, 0.3); }
 
   /* Pagination Wrap */
   .rh-pagination { margin-top: 2rem; display: flex; justify-content: center; }
@@ -142,7 +140,7 @@
         </div>
         <div class="rh-stat text-center">
           <p class="rh-stat-label">Total Pengeluaran</p>
-          <p class="rh-stat-val" style="color:#5b6ef5;">Rp {{ number_format($totalAmount, 0, ',', '.') }}</p>
+          <p class="rh-stat-val" style="color:#3FB0A1;">Rp {{ number_format($totalAmount, 0, ',', '.') }}</p>
         </div>
       </div>
 
@@ -182,7 +180,7 @@
                   </td>
                   <td>
                     <div style="font-size: 13px; font-weight: 500;">{{ $trans->created_at->format('d M Y') }}</div>
-                    <div style="font-size: 11px; color: #6b7a99;">{{ $trans->created_at->format('H:i') }} WIB</div>
+                    <div style="font-size: 11px; color: #94a3b8;">{{ $trans->created_at->format('H:i') }} WIB</div>
                   </td>
                   <td class="text-center">
                     @if($trans->status == 'paid')
@@ -218,7 +216,7 @@
 
     @else
       <div class="rh-card p-5 text-center">
-        <i class="fas fa-receipt fa-3x mb-4" style="color: #1f2d45;"></i>
+        <i class="fas fa-receipt fa-3x mb-4" style="color: #94a3b8;"></i>
         <h5 class="fw-bold">Belum ada transaksi</h5>
         <p class="text-muted small">Mulai transaksi pertama Anda sekarang!</p>
         <a href="{{ route('accounts.index') }}" class="btn-action btn-primary-blue mt-3">Jelajahi Katalog</a>
@@ -260,7 +258,7 @@
                   <td>{{ $order->statusLabel() }}</td>
                   <td>
                     <div style="font-size: 13px; font-weight: 500;">{{ $order->created_at->format('d M Y') }}</div>
-                    <div style="font-size: 11px; color: #6b7a99;">{{ $order->created_at->format('H:i') }} WIB</div>
+                    <div style="font-size: 11px; color: #94a3b8;">{{ $order->created_at->format('H:i') }} WIB</div>
                   </td>
                   <td class="text-center"><a href="{{ route('joki-orders.show', $order) }}" class="btn-action btn-outline">Detail</a></td>
                 </tr>

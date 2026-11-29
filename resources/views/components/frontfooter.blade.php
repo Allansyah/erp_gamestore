@@ -1,12 +1,9 @@
-<footer class="bg-slate-950 border-t border-white/5 pt-16 pb-24 md:pb-10">
+<footer class="bg-navy-950 border-t border-white/5 pt-16 pb-24 md:pb-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-10 mb-12">
+        <div class="grid grid-cols-2 md:grid-cols-[minmax(200px,1fr)_repeat(3,minmax(0,1fr))] gap-10 mb-12">
             <!-- Brand -->
             <div class="col-span-2 md:col-span-1">
-                <div class="flex items-center gap-2.5 mb-5">
-                    <div class="w-9 h-9 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-xl flex items-center justify-center font-black">MJ</div>
-                    <span class="text-lg font-black">{{ strtoupper(config('store.name')) }}</span>
-                </div>
+                <img src="/brand/logo-horizontal-white.png" srcset="/brand/logo-horizontal-white.png 1x, /brand/logo-horizontal-white@2x.png 2x" width="200" height="36" alt="{{ config('store.name') }}" class="w-[200px] h-auto mb-5">
                 <p class="text-slate-400 text-sm leading-relaxed">
                     Toko akun game siap pakai dan jasa joki game. Pembayaran diverifikasi otomatis, data akun dienkripsi,
                     dan refund 100% bila pesanan bermasalah.
@@ -16,21 +13,21 @@
             <div>
                 <h4 class="text-white font-bold mb-5 text-xs uppercase tracking-widest">Layanan</h4>
                 <ul class="space-y-3 text-slate-400 text-sm">
-                    <li><a href="/accounts" class="hover:text-indigo-400 transition">Beli Akun Game</a></li>
-                    <li><a href="/joki" class="hover:text-indigo-400 transition">Jasa Joki</a></li>
-                    <li><a href="{{ route('reviews.index') }}" class="hover:text-indigo-400 transition">Ulasan Pembeli</a></li>
-                    <li><a href="/topup" class="hover:text-indigo-400 transition">Top Up <span class="text-amber-300 text-xs">(segera)</span></a></li>
-                    <li><a href="{{ route('customer.orders') }}" class="hover:text-indigo-400 transition">Cek Pesanan Saya</a></li>
+                    <li><a href="/accounts" class="text-teal-400 hover:text-teal-300 transition">Beli Akun Game</a></li>
+                    <li><a href="/joki" class="text-teal-400 hover:text-teal-300 transition">Jasa Joki</a></li>
+                    <li><a href="{{ route('reviews.index') }}" class="text-teal-400 hover:text-teal-300 transition">Ulasan Pembeli</a></li>
+                    <li><a href="/topup" class="text-teal-400 hover:text-teal-300 transition">Top Up <span class="text-amber-300 text-xs">(segera)</span></a></li>
+                    <li><a href="{{ route('customer.orders') }}" class="text-teal-400 hover:text-teal-300 transition">Cek Pesanan Saya</a></li>
                 </ul>
             </div>
 
             <div>
                 <h4 class="text-white font-bold mb-5 text-xs uppercase tracking-widest">Bantuan</h4>
                 <ul class="space-y-3 text-slate-400 text-sm">
-                    <li><a href="{{ route('policy.help') }}#faq" class="hover:text-indigo-400 transition">FAQ & Cara Pesan</a></li>
-                    <li><a href="{{ route('policy.refund') }}" class="hover:text-indigo-400 transition">Kebijakan Refund</a></li>
-                    <li><a href="{{ route('policy.terms') }}" class="hover:text-indigo-400 transition">Syarat & Ketentuan</a></li>
-                    <li><a href="{{ route('policy.privacy') }}" class="hover:text-indigo-400 transition">Kebijakan Privasi</a></li>
+                    <li><a href="{{ route('policy.help') }}#faq" class="text-teal-400 hover:text-teal-300 transition">FAQ & Cara Pesan</a></li>
+                    <li><a href="{{ route('policy.refund') }}" class="text-teal-400 hover:text-teal-300 transition">Kebijakan Refund</a></li>
+                    <li><a href="{{ route('policy.terms') }}" class="text-teal-400 hover:text-teal-300 transition">Syarat & Ketentuan</a></li>
+                    <li><a href="{{ route('policy.privacy') }}" class="text-teal-400 hover:text-teal-300 transition">Kebijakan Privasi</a></li>
                 </ul>
             </div>
 

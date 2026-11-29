@@ -15,14 +15,14 @@
                 <a href="{{ route('joki.game', $service->game->code) }}"
                     class="text-slate-400 hover:text-white">{{ $service->game->name }}</a>
                 <span class="text-slate-600 mx-2">/</span>
-                <span class="text-indigo-400">{{ $service->judul }}</span>
+                <span class="text-teal-400">{{ $service->judul }}</span>
             </nav>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {{-- Kolom Kiri: Gambar --}}
                 <div class="lg:col-span-1">
                     <div class="sticky top-24">
-                        <div class="bg-slate-800/50 rounded-2xl overflow-hidden border border-white/10">
+                        <div class="bg-navy-800/50 rounded-2xl overflow-hidden border border-white/10">
                             @if ($service->image && file_exists(storage_path('app/public/' . $service->image)))
                                 <img src="{{ asset('storage/' . $service->image) }}" alt="{{ $service->judul }}"
                                     class="w-full h-auto">
@@ -33,7 +33,7 @@
                                 </div>
                             @else
                                 <div
-                                    class="aspect-square bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
+                                    class="aspect-square bg-teal-600 flex items-center justify-center">
                                     <svg class="w-32 h-32 text-white/30" fill="none" stroke="currentColor"
                                         viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1"
@@ -49,9 +49,9 @@
 
                 {{-- Kolom Kanan: Detail --}}
                 <div class="lg:col-span-2">
-                    <div class="bg-slate-800/50 rounded-2xl p-6 border border-white/10">
+                    <div class="bg-navy-800/50 rounded-2xl p-6 border border-white/10">
                         <div class="mb-4">
-                            <span class="px-3 py-1 bg-indigo-600/20 text-indigo-400 rounded-full text-sm">
+                            <span class="px-3 py-1 bg-teal-600/20 text-teal-400 rounded-full text-sm">
                                 {{ $service->game->name ?? 'Game' }}
                             </span>
                         </div>
@@ -61,7 +61,7 @@
                         <div class="flex items-center gap-4 mb-6">
                             <div>
                                 <span class="text-slate-400 text-sm">Harga</span>
-                                <p class="text-3xl font-bold text-indigo-400">
+                                <p class="text-3xl font-bold text-teal-400">
                                     Rp {{ number_format($service->harga, 0, ',', '.') }}
                                 </p>
                             </div>
@@ -84,7 +84,7 @@
 
                         {{-- Form Pemesanan --}}
                         {{-- Phase 3 / JOK-01/02: order tersimpan di sistem lalu dibayar via Xendit --}}
-                        <form method="POST" action="{{ route('joki-orders.store', $service->id) }}" class="mt-6 p-4 bg-slate-900/50 rounded-xl">
+                        <form method="POST" action="{{ route('joki-orders.store', $service->id) }}" class="mt-6 p-4 bg-navy-900/50 rounded-xl">
                             @csrf
                             <h4 class="font-bold text-white mb-3">Informasi Pemesanan</h4>
 
@@ -93,7 +93,7 @@
                                 <div>
                                     <label for="game_user_id" class="text-sm text-slate-400">ID Game/Username</label>
                                     <input type="text" id="game_user_id" name="game_user_id" value="{{ old('game_user_id') }}" required maxlength="100"
-                                        class="w-full mt-1 px-4 py-2 bg-slate-800 border border-white/10 rounded-lg text-white"
+                                        class="w-full mt-1 px-4 py-2 bg-navy-800 border border-white/10 rounded-lg text-white"
                                         placeholder="Masukkan ID Game atau Username">
                                     @error('game_user_id')
                                         <p class="mt-1 text-red-400 text-sm">{{ $message }}</p>
@@ -103,7 +103,7 @@
                                 <div>
                                     <label for="notes" class="text-sm text-slate-400">Catatan (Opsional)</label>
                                     <textarea id="notes" name="notes" rows="3" maxlength="1000"
-                                        class="w-full mt-1 px-4 py-2 bg-slate-800 border border-white/10 rounded-lg text-white"
+                                        class="w-full mt-1 px-4 py-2 bg-navy-800 border border-white/10 rounded-lg text-white"
                                         placeholder="Target rank, jadwal, dll.">{{ old('notes') }}</textarea>
                                     @error('notes')
                                         <p class="mt-1 text-red-400 text-sm">{{ $message }}</p>
@@ -115,12 +115,12 @@
 
                             @if ($service->status !== 'ready')
                                 <button type="button" disabled
-                                    class="w-full py-4 bg-slate-700 rounded-xl font-black text-lg text-slate-400 cursor-not-allowed">
+                                    class="w-full py-4 bg-navy-700 rounded-xl font-black text-lg text-slate-400 cursor-not-allowed">
                                     Layanan Sedang Tidak Tersedia
                                 </button>
                             @elseif (auth()->check())
                                 <button type="submit"
-                                    class="flex items-center justify-center gap-4 w-full py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-center font-black text-lg transition-all group text-white">
+                                    class="flex items-center justify-center gap-4 w-full py-4 bg-teal-600 hover:bg-teal-500 rounded-xl text-center font-black text-lg transition-all group text-white">
                                     Pesan &amp; Bayar
                                     <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none"
                                         stroke="currentColor" viewBox="0 0 24 24">
@@ -130,7 +130,7 @@
                                 </button>
                             @else
                                 <a href="{{ route('login') }}"
-                                    class="flex items-center justify-center w-full py-4 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-black text-lg transition-all text-white">
+                                    class="flex items-center justify-center w-full py-4 bg-teal-600 hover:bg-teal-500 rounded-xl font-black text-lg transition-all text-white">
                                     Login untuk Memesan
                                 </a>
                             @endif
