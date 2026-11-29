@@ -28,7 +28,7 @@
             <div class="hidden lg:flex items-center gap-1 text-sm font-semibold">
                 @foreach ($navLinks as $link)
                     <a href="{{ $link['url'] }}"
-                        class="px-3.5 py-2 rounded-lg transition-colors {{ $link['active'] ? 'text-white bg-white/10' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                        class="px-3 py-2 rounded-lg whitespace-nowrap transition-colors {{ $link['active'] ? 'text-white bg-white/10' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
                         {{ $link['label'] }}
                         @isset($link['badge'])
                             <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[9px] font-bold uppercase align-middle">{{ $link['badge'] }}</span>
@@ -37,8 +37,24 @@
                 @endforeach
             </div>
 
+            <!-- Pencarian cepat (desktop) -->
+            <form action="{{ route('search') }}" method="GET" class="hidden xl:block w-56">
+                <div class="relative">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+                    </svg>
+                    <input type="search" name="q" placeholder="Cari game atau akun…"
+                        value="{{ request()->routeIs('search') ? request('q') : '' }}" autocomplete="off"
+                        class="h-11 w-full rounded-xl bg-white/5 border border-white/10 pl-10 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                </div>
+            </form>
+
             <!-- Auth/CTA -->
             <div class="hidden lg:flex items-center gap-3">
+                {{-- Layar tanggung (lg): ikon cari; kotak cari lebar tampil mulai xl --}}
+                <a href="{{ route('search') }}" class="xl:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Cari">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
+                </a>
                 @auth
                     @php($unreadNotif = Auth::user()->unreadNotifications()->count())
                     <a href="{{ route('notifications.index') }}" class="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Notifikasi ({{ $unreadNotif }} belum dibaca)">
@@ -97,6 +113,11 @@
 
             <!-- Mobile menu button -->
             <div class="lg:hidden flex items-center gap-1">
+                <a href="{{ route('search') }}" class="w-11 h-11 flex items-center justify-center text-slate-300 hover:text-white" aria-label="Cari">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+                    </svg>
+                </a>
                 @auth
                     @php($unreadNotifM = Auth::user()->unreadNotifications()->count())
                     <a href="{{ route('notifications.index') }}" class="relative p-2 text-slate-300" aria-label="Notifikasi">

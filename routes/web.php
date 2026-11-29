@@ -55,6 +55,8 @@ use Illuminate\Support\Facades\Route;
 // frontend baru
 // beranda
 Route::get('/', [FrontBerandaController::class, 'index'])->name('beranda');
+// pencarian toko (game, akun tersedia, layanan joki)
+Route::get('/cari', [\App\Http\Controllers\SearchController::class, 'index'])->middleware('throttle:60,1')->name('search');
 // halaman akun/accounts
 // HANYA SATU route untuk halaman daftar akun
 Route::get('/accounts', [FrontAccountController::class, 'index'])->name('accounts.index');
