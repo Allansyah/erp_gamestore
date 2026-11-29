@@ -113,6 +113,11 @@
                                 <p class="text-xs text-amber-300/90">Jangan pernah menuliskan password, OTP, atau kode verifikasi akun game di sini.</p>
                             </div>
 
+                            <div class="mb-4">
+                                <h4 class="mb-3 text-sm font-bold text-white">Pilih metode pembayaran</h4>
+                                <x-payment-methods />
+                            </div>
+
                             @if ($service->status !== 'ready')
                                 <button type="button" disabled
                                     class="w-full py-4 bg-navy-700 rounded-xl font-black text-lg text-slate-400 cursor-not-allowed">

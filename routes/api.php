@@ -2,9 +2,11 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\XenditPaymentsWebhookController;
 use App\Http\Controllers\DitusiWebhookController;
 
 // Xendit Webhook
+Route::post('xendit-payments-webhook', XenditPaymentsWebhookController::class)->name('xendit.payments.webhook');
 Route::post('xendit-webhook', [PaymentController::class, 'handleWebhook'])->name('xendit.webhook');
 
 // DITUSI Webhooks — diblokir (503) selama TOPUP_ENABLED=false

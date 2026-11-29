@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\Payments\XenditPayments;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
-use Xendit\Invoice\InvoiceApi;
 
 class Transaction extends Model
 {
@@ -29,6 +29,7 @@ class Transaction extends Model
     }
 
     protected $fillable = [
+        'payment_channel', 'xendit_payment_request_id', 'payment_action',
         'akun_game_id',
         'user_id',
         'transaction_id',
@@ -54,6 +55,7 @@ class Transaction extends Model
 
     protected $casts = [
         'payment_details' => 'array',
+        'payment_action' => 'array',
         'price_snapshot' => 'array',
         'paid_at' => 'datetime',
         'expired_at' => 'datetime',
@@ -135,9 +137,8 @@ class Transaction extends Model
     public function markPaid(array $payment = []): string
     {
         $outcome = 'ignored';
-        $invoicesToVoid = [];
 
-        DB::transaction(function () use ($payment, &$outcome, &$invoicesToVoid) {
+        DB::transaction(function () use ($payment, &$outcome) {
             $fresh = self::whereKey($this->id)->lockForUpdate()->first();
 
             if (! $fresh) {
@@ -189,8 +190,8 @@ class Transaction extends Model
                 ->lockForUpdate()
                 ->get();
             foreach ($others as $other) {
-                $invoicesToVoid[] = $other->getXenditInvoiceId();
                 $other->update(['status' => 'expired']);
+                XenditPayments::cancelAfterCommit($other->xendit_payment_request_id, $other->getXenditInvoiceId());
             }
 
             $outcome = 'paid';
@@ -200,14 +201,6 @@ class Transaction extends Model
 
         if (in_array($outcome, ['paid', 'exception'], true)) {
             \App\Services\OrderNotifier::transactionPaid($this, $outcome);
-        }
-
-        foreach (array_filter($invoicesToVoid) as $invoiceId) {
-            try {
-                app(InvoiceApi::class)->expireInvoice($invoiceId);
-            } catch (\Throwable $e) {
-                \Log::warning('Gagal mematikan invoice Xendit pembeli lain', ['invoice_id' => $invoiceId, 'error' => $e->getMessage()]);
-            }
         }
 
         return $outcome;
@@ -237,7 +230,8 @@ class Transaction extends Model
 
     // Tandai kedaluwarsa ('expired') atau dibatalkan pembeli ('cancelled') + lepas kunci akun
     public function markExpired(string $status = 'expired'): bool
-    {        $expired = false;
+    {
+        $expired = false;
 
         DB::transaction(function () use (&$expired, $status) {
             $fresh = self::whereKey($this->id)->lockForUpdate()->first();
@@ -248,6 +242,10 @@ class Transaction extends Model
 
             $fresh->update(['status' => $status]);
             $fresh->releaseAkunLock();
+            XenditPayments::cancelAfterCommit(
+                $fresh->xendit_payment_request_id,
+                $status === 'cancelled' ? $fresh->getXenditInvoiceId() : null,
+            );
 
             $expired = true;
         });

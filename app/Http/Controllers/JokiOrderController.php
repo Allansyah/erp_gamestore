@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PaymentCheckoutRequest;
 use App\Models\JokiOrder;
 use App\Models\JokiOrderEvent;
 use App\Models\ListJoki;
+use App\Services\Payments\XenditPayments;
 use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Xendit\Invoice\InvoiceApi;
 
@@ -16,43 +19,68 @@ use Xendit\Invoice\InvoiceApi;
  */
 class JokiOrderController extends Controller
 {
-    public function store(Request $request, int $service)
+    public function store(PaymentCheckoutRequest $request, int $service)
     {
         $listJoki = ListJoki::with('game')->where('is_active', true)->where('status', 'ready')->findOrFail($service);
         $data = $request->validate([
             'game_user_id' => ['required', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+        $request->validateMinimum((int) $listJoki->harga);
         $user = $request->user();
 
-        // Masih ada tagihan aktif untuk layanan yang sama → lanjutkan pembayaran, jangan buat invoice ganda
-        $active = JokiOrder::where('user_id', $user->id)->where('list_joki_id', $listJoki->id)
-            ->where('payment_status', 'pending')->where('expired_at', '>', now())
-            ->whereNotNull('payment_link')->latest('id')->first();
-        if ($active) {
-            return redirect($active->payment_link);
+        $order = DB::transaction(function () use ($listJoki, $user, $data, $request) {
+            $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            // Masih ada tagihan aktif untuk layanan yang sama → lanjutkan pembayaran, jangan buat invoice ganda
+            $active = JokiOrder::where('user_id', $user->id)->where('list_joki_id', $listJoki->id)
+                ->where('payment_status', 'pending')->where('expired_at', '>', now())
+                ->when(! $request->directChannel(), fn ($query) => $query->where(
+                    fn ($bill) => $bill->whereNotNull('payment_link')->orWhereNotNull('payment_channel')
+                ))
+                ->latest('id')->first();
+            if ($active) {
+                return $active;
+            }
+
+            $order = JokiOrder::create([
+                'order_number' => JokiOrder::generateOrderNumber(),
+                'user_id' => $user->id,
+                'list_joki_id' => $listJoki->id,
+                // Snapshot: perubahan katalog tidak mengubah order (JOK-01)
+                'service_snapshot' => [
+                    'judul' => $listJoki->judul,
+                    'game' => $listJoki->game?->name,
+                    'harga' => (int) $listJoki->harga,
+                    'estimasi_waktu' => $listJoki->estimasi_waktu,
+                ],
+                'game_user_id' => $data['game_user_id'],
+                'notes' => $data['notes'] ?? null,
+                'amount' => (int) $listJoki->harga,
+                'payment_channel' => $request->directChannel(),
+                'currency' => 'IDR',
+                'payment_status' => 'pending',
+                'status' => 'waiting_payment',
+                'expired_at' => now()->addMinutes(JokiOrder::PAYMENT_TIMEOUT_MINUTES),
+            ]);
+            $order->events()->create(['user_id' => $user->id, 'type' => 'status', 'to_status' => 'waiting_payment', 'note' => 'Order dibuat.']);
+
+            return $order;
+        });
+
+        if (! $order->wasRecentlyCreated) {
+            return $order->payment_link ? redirect($order->payment_link)
+                : back()->with('error', 'Pembayaran sedang dibuat. Silakan coba lagi sebentar.');
         }
 
-        $order = JokiOrder::create([
-            'order_number' => JokiOrder::generateOrderNumber(),
-            'user_id' => $user->id,
-            'list_joki_id' => $listJoki->id,
-            // Snapshot: perubahan katalog tidak mengubah order (JOK-01)
-            'service_snapshot' => [
-                'judul' => $listJoki->judul,
-                'game' => $listJoki->game?->name,
-                'harga' => (int) $listJoki->harga,
-                'estimasi_waktu' => $listJoki->estimasi_waktu,
-            ],
-            'game_user_id' => $data['game_user_id'],
-            'notes' => $data['notes'] ?? null,
-            'amount' => (int) $listJoki->harga,
-            'currency' => 'IDR',
-            'payment_status' => 'pending',
-            'status' => 'waiting_payment',
-            'expired_at' => now()->addMinutes(JokiOrder::PAYMENT_TIMEOUT_MINUTES),
-        ]);
-        $order->events()->create(['user_id' => $user->id, 'type' => 'status', 'to_status' => 'waiting_payment', 'note' => 'Order dibuat.']);
+        if ($order->payment_channel) {
+            try {
+                return redirect(app(XenditPayments::class)->startCheckout($order, $request->phone()));
+            } catch (\Throwable) {
+                $order->markPaymentClosed('expired');
+
+                return back()->with('error', 'Gagal membuat pembayaran. Silakan coba lagi atau pilih metode lain.');
+            }
+        }
 
         try {
             $response = app(InvoiceApi::class)->createInvoice([
@@ -116,18 +144,9 @@ class JokiOrderController extends Controller
     {
         $this->authorizeOwner($request, $order);
 
-        if ($order->payment_status !== 'pending') {
+        if (! $order->markPaymentClosed('cancelled', $request->user())) {
             return back()->with('error', 'Order yang sudah dibayar hanya bisa dibatalkan oleh admin.');
         }
-
-        if ($order->xendit_invoice_id) {
-            try {
-                app(InvoiceApi::class)->expireInvoice($order->xendit_invoice_id);
-            } catch (\Throwable $e) {
-                \Log::warning('Gagal membatalkan invoice Xendit (joki): ' . $e->getMessage());
-            }
-        }
-        $order->markPaymentClosed('cancelled', $request->user());
 
         return redirect()->route('joki-orders.show', $order)->with('success', 'Order dibatalkan.');
     }

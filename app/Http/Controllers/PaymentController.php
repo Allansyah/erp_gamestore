@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PaymentCheckoutRequest;
+use App\Services\Payments\XenditPayments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\AkunGame;
@@ -52,13 +54,15 @@ class PaymentController extends Controller
             ->with('error', 'Maaf, akun ini sudah terjual!');
     }
 
-    public function createInvoice(Request $request, $akunId)
+    public function createInvoice(PaymentCheckoutRequest $request, $akunId)
     {
         $user = auth()->user();
 
         // Kunci baris akun selama proses agar tidak ada pembeli lain yang masuk
-        $result = DB::transaction(function () use ($akunId, $user) {
+        $result = DB::transaction(function () use ($akunId, $user, $request) {
             $akun = AkunGame::whereKey($akunId)->lockForUpdate()->firstOrFail();
+
+            $request->validateMinimum((int) $akun->harga_jual);
 
             // Transaksi pending milik user ini yang masih berlaku
             $ownActive = Transaction::where('akun_game_id', $akun->id)
@@ -72,17 +76,23 @@ class PaymentController extends Controller
                 if ($ownActive->payment_link) {
                     return ['redirect' => $ownActive->payment_link];
                 }
+                if ($ownActive->payment_channel || $request->directChannel()) {
+                    return ['error' => 'Pembayaran sedang dibuat. Silakan coba lagi sebentar.'];
+                }
             } elseif ($ownActive) {
                 // Sudah lewat batas waktu → expirekan dan lepas kunci
-                $ownActive->update(['status' => 'expired']);
+                $ownActive->markExpired();
             }
 
             // Transaksi pending lama milik user ini yang belum di-expire scheduler
-            Transaction::where('akun_game_id', $akun->id)
+            $staleTransactions = Transaction::where('akun_game_id', $akun->id)
                 ->where('user_id', $user->id)
                 ->where('status', 'pending')
                 ->where('expired_at', '<=', now())
-                ->update(['status' => 'expired']);
+                ->get();
+            foreach ($staleTransactions as $stale) {
+                $stale->markExpired();
+            }
 
             if ($akun->status === 'sold') {
                 return ['error' => 'Maaf, akun ini sudah terjual!'];
@@ -116,6 +126,7 @@ class PaymentController extends Controller
                 'user_id' => $user->id,
                 'transaction_id' => $transactionId,
                 'amount' => $akun->harga_jual,
+                'payment_channel' => $request->directChannel(),
                 'currency' => 'IDR',
                 // Snapshot agar perubahan katalog tidak mengubah riwayat (PAY-02)
                 'price_snapshot' => [
@@ -144,6 +155,16 @@ class PaymentController extends Controller
         }
 
         $transaction = $result['transaction'];
+
+        if ($transaction->payment_channel) {
+            try {
+                return redirect(app(XenditPayments::class)->startCheckout($transaction, $request->phone()));
+            } catch (\Throwable) {
+                $transaction->markExpired();
+
+                return back()->with('error', 'Gagal membuat pembayaran. Silakan coba lagi atau pilih metode lain.');
+            }
+        }
 
         try {
             // Buat invoice di Xendit
@@ -189,22 +210,10 @@ class PaymentController extends Controller
             abort(403);
         }
 
-        if ($transaction->status !== 'pending') {
+        if (! $transaction->markExpired('cancelled')) {
             return redirect()->route('payment.history')
                 ->with('error', 'Hanya transaksi berstatus pending yang bisa dibatalkan.');
         }
-
-        // Matikan invoice Xendit agar tidak bisa dibayar setelah dibatalkan
-        $invoiceId = $transaction->getXenditInvoiceId();
-        if ($invoiceId) {
-            try {
-                app(InvoiceApi::class)->expireInvoice($invoiceId);
-            } catch (\Exception $e) {
-                \Log::warning('Gagal membatalkan invoice Xendit: ' . $e->getMessage());
-            }
-        }
-
-        $transaction->markExpired('cancelled');
 
         return redirect()->route('payment.history')
             ->with('success', 'Pembelian dibatalkan. Akun telah dilepas untuk pembeli lain.');
@@ -251,6 +260,10 @@ class PaymentController extends Controller
         if (!$transaction) {
             \Log::warning('Webhook: transaksi tidak ditemukan', ['external_id' => $externalId]);
             return response()->json(['status' => 'not found']);
+        }
+
+        if ($transaction->payment_channel || $transaction->xendit_payment_request_id) {
+            return response()->json(['status' => 'ignored']);
         }
 
         // PAY-03: invoice ID harus cocok dengan invoice yang dibuat untuk transaksi ini
@@ -362,6 +375,10 @@ class PaymentController extends Controller
         if (! $order) {
             \Log::warning('Webhook: order joki tidak ditemukan', ['external_id' => $externalId]);
             return response()->json(['status' => 'not found']);
+        }
+
+        if ($order->payment_channel || $order->xendit_payment_request_id) {
+            return response()->json(['status' => 'ignored']);
         }
 
         if ($order->xendit_invoice_id && ($payload['id'] ?? null) !== $order->xendit_invoice_id) {

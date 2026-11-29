@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Payments\XenditPayments;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -63,6 +64,7 @@ class JokiOrder extends Model
     ];
 
     protected $fillable = [
+        'payment_channel', 'xendit_payment_request_id', 'payment_action',
         'order_number', 'user_id', 'list_joki_id', 'assigned_user_id', 'service_snapshot', 'game_user_id', 'notes',
         'amount', 'currency', 'payment_status', 'xendit_invoice_id', 'payment_link', 'payment_method', 'paid_amount',
         'paid_at', 'expired_at', 'payment_details', 'status', 'awaiting_confirmation_at', 'completed_at',
@@ -72,6 +74,7 @@ class JokiOrder extends Model
     protected $casts = [
         'service_snapshot' => 'array',
         'payment_details' => 'array',
+        'payment_action' => 'array',
         'amount' => 'integer',
         'paid_amount' => 'integer',
         'refund_amount' => 'integer',
@@ -279,6 +282,10 @@ class JokiOrder extends Model
                 'user_id' => $actor?->id, 'type' => 'payment', 'from_status' => 'waiting_payment',
                 'to_status' => 'cancelled', 'note' => $note,
             ]);
+            XenditPayments::cancelAfterCommit(
+                $fresh->xendit_payment_request_id,
+                $paymentStatus === 'cancelled' ? $fresh->xendit_invoice_id : null,
+            );
             $closed = true;
         });
 

@@ -40,6 +40,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\WarehouseController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PaymentPageController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
@@ -234,6 +235,13 @@ Route::middleware(['auth', 'staff'])->group(
 
 // AREA CUSTOMER (login): pembayaran akun & riwayat. Kepemilikan dicek di controller.
 Route::middleware(['auth'])->group(function () {
+    Route::prefix('bayar/{kind}/{id}')->where(['kind' => 'akun|joki', 'id' => '[0-9]+'])
+        ->controller(PaymentPageController::class)->group(function () {
+            Route::get('/', 'show')->name('payment.pay');
+            Route::get('/status', 'status')->middleware('throttle:30,1')->name('payment.pay.status');
+            Route::post('/simulasi', 'simulate')->name('payment.pay.simulate');
+        });
+
     // AUTH-03: checkout hanya untuk email terverifikasi
     Route::get('payment/checkout/{akun}', [PaymentController::class, 'checkout'])->middleware('verified')->name('payment.checkout');
     Route::post('payment/create-invoice/{akun}', [PaymentController::class, 'createInvoice'])->middleware('verified')->name('payment.create');

@@ -66,9 +66,13 @@
                         <div class="space-y-3">
                             <form action="{{ route('payment.create', $akun->id) }}" method="POST" id="paymentForm">
                                 @csrf
+                                <div class="mb-5">
+                                    <h3 class="mb-3 text-sm font-bold text-white">Pilih metode pembayaran</h3>
+                                    <x-payment-methods />
+                                </div>
                                 <button type="submit" id="submitBtn"
                                     class="w-full flex items-center justify-center gap-2 px-6 py-4 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-sm font-extrabold tracking-wide transition-all active:scale-95 shadow-lg shadow-teal-500/20">
-                                    <span>Lanjutkan Pembayaran</span>
+                                    <span>Bayar Sekarang</span>
                                     <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                         <path d="M5 12h14M12 5l7 7-7 7"></path>
                                     </svg>

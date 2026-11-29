@@ -71,6 +71,8 @@ Email yang gagal 3x masuk `failed_jobs` (terlihat di Finance › Laporan & KPI).
 
 ## 5. Webhook Xendit
 - Callback URL invoice: `https://domain-anda/api/xendit-webhook`, token verifikasi = `XENDIT_WEBHOOK_TOKEN`.
+- Callback URL halaman bayar sendiri (Payments API v3, QRIS/VA/e-wallet): `https://domain-anda/api/xendit-payments-webhook` — daftarkan di Dashboard Xendit › Settings › Webhooks untuk event **Payments API v3** (`payment.capture`, `payment.failure`), token sama (`XENDIT_WEBHOOK_TOKEN`).
+- `XENDIT_DIRECT_CHECKOUT=true` (default) menampilkan pilihan metode; `false` kembali ke halaman invoice Xendit saja. Tombol "Simulasikan pembayaran" hanya muncul dengan kunci `xnd_development_`.
 - Redirect sukses dari Xendit **bukan** bukti bayar; status hanya dari webhook/verifikasi API (sudah diterapkan).
 
 ## 6. Backup & pemulihan (usulan PRD: RPO 24 jam, RTO 4 jam)
