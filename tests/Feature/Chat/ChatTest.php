@@ -82,7 +82,7 @@ class ChatTest extends TestCase
         $this->send($this->customer, $support, ['body' => 'Halo, akun ML ready?'])->assertCreated()->assertJsonPath('message.mine', true);
 
         // Admin: muncul di inbox dengan badge belum dibaca + notifikasi
-        $this->actingAs($this->admin)->get('/cx/chat?unread=1')->assertOk()->assertSee('Pembeli A')->assertSee('1 baru');
+        $this->actingAs($this->admin)->get('/cx/chat?unread=1')->assertOk()->assertSee('Pembeli A')->assertSee('data-conv-unread', false)->assertSee('badge-circle badge-success', false); // badge angka gaya WhatsApp (sebelumnya "1 baru")
         $this->assertSame(1, $this->admin->unreadNotifications()->count());
 
         // Pesan kedua tidak membuat notifikasi baru (belum dibaca → digabung)

@@ -1,17 +1,28 @@
 {{--
-    CHAT-02: thread percakapan dengan polling ringan (tanpa WebSocket — keputusan owner).
+    CHAT-02: thread percakapan dengan polling ringan + realtime (Reverb via Echo).
     Vanilla JS agar bisa dipakai di layout toko (Tailwind/Alpine) maupun admin (Metronic).
     Teks pesan selalu dirender lewat textContent (anti-XSS).
-    Parameter: $conversation, $dark (bool), $backUrl (nullable)
+    Parameter: $conversation, $dark (bool), $backUrl (nullable), $presence (array|null)
 --}}
 <div class="mjchat {{ ($dark ?? false) ? 'mjchat--dark' : '' }}" id="mjchat-{{ $conversation->id }}"
+    data-conversation-id="{{ $conversation->id }}"
     data-messages-url="{{ route('chat.messages', $conversation) }}"
     data-send-url="{{ route('chat.send', $conversation) }}"
+    data-delivered-url="{{ route('chat.delivered', $conversation) }}"
     data-csrf="{{ csrf_token() }}">
     <div class="mjchat-head">
         <div>
             <div class="mjchat-title">{{ $conversation->title() }}</div>
-            <div class="mjchat-sub">{{ $conversation->type === 'support' ? 'Admin aktif ' . config('store.chat_hours') . ' dan akan segera membalas.' : 'Percakapan khusus pesanan ini.' }}</div>
+            <div class="mjchat-presence" data-online="{{ ($presence['online'] ?? false) ? '1' : '0' }}">
+                <span class="mjchat-presence-dot" aria-hidden="true"></span>
+                <span class="mjchat-presence-label">{{ $presence['label'] ?? '' }}</span>
+            </div>
+            @if ($conversation->type === 'support')
+                <div class="mjchat-hours">Admin aktif {{ config('store.chat_hours') }} dan akan segera membalas.</div>
+            @else
+                <div class="mjchat-sub">Percakapan khusus pesanan ini.</div>
+            @endif
+            <div class="mjchat-typing" hidden>sedang mengetik…</div>
         </div>
         @if (! empty($backUrl))
             <a href="{{ $backUrl }}" class="mjchat-link">Detail pesanan &rarr;</a>
@@ -41,6 +52,25 @@
             <button type="submit" class="mjchat-send">Kirim</button>
         </div>
     </form>
+
+    {{-- Tiga versi centang: dipilih lewat data-status pada .mjchat-foot --}}
+    <template data-mjchat-tick="sent">
+        <svg class="mjchat-tick" data-status="sent" viewBox="0 0 18 14" fill="none" role="img" aria-label="Terkirim">
+            <path d="M1 8l4 4L11 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    </template>
+    <template data-mjchat-tick="delivered">
+        <svg class="mjchat-tick" data-status="delivered" viewBox="0 0 18 14" fill="none" role="img" aria-label="Sampai">
+            <path d="M1 8l4 4L11 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M7 8l4 4L17 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    </template>
+    <template data-mjchat-tick="read">
+        <svg class="mjchat-tick" data-status="read" viewBox="0 0 18 14" fill="none" role="img" aria-label="Dibaca">
+            <path d="M1 8l4 4L11 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M7 8l4 4L17 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    </template>
 </div>
 
 <style>
@@ -49,13 +79,24 @@
     .mjchat--dark { --bg:rgba(15,23,42,.7); --fg:#f1f5f9; --muted:#94a3b8; --line:rgba(255,255,255,.1); --other:rgba(255,255,255,.07); --other-fg:#e2e8f0; }
     .mjchat-head { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line); }
     .mjchat-title { font-weight:800; }
+    .mjchat-presence { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+    .mjchat-presence-dot { width:8px; height:8px; border-radius:50%; background:#9ca3af; flex:none; }
+    .mjchat-presence[data-online="1"] .mjchat-presence-dot { background:#22c55e; }
+    .mjchat-hours { font-size:11px; color:var(--muted); }
+    .mjchat-typing { font-size:11px; font-style:italic; color:#22c55e; }
     .mjchat-sub { font-size:12px; color:var(--muted); }
     .mjchat-link { font-size:13px; font-weight:700; color:#818cf8; text-decoration:none; white-space:nowrap; }
     .mjchat-body { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; }
     .mjchat-list { display:flex; flex-direction:column; gap:10px; }
-    .mjchat-msg { max-width:78%; padding:8px 12px; border-radius:12px; background:var(--other); color:var(--other-fg); align-self:flex-start; word-wrap:break-word; white-space:pre-wrap; }
+    .mjchat-msg { max-width:78%; padding:8px 12px 6px; border-radius:12px; background:var(--other); color:var(--other-fg); align-self:flex-start; word-wrap:break-word; white-space:pre-wrap; }
     .mjchat-msg.mine { background:var(--mine); color:var(--mine-fg); align-self:flex-end; }
-    .mjchat-meta { font-size:11px; opacity:.75; margin-bottom:2px; }
+    .mjchat-meta { font-size:11px; font-weight:700; opacity:.75; margin-bottom:2px; }
+    .mjchat-foot { display:flex; align-items:center; justify-content:flex-end; gap:2px; font-size:10px; line-height:1; opacity:.8; margin-top:4px; }
+    .mjchat-tick { width:16px; height:14px; display:none; color:#9ca3af; }
+    .mjchat-tick[data-status="read"] { color:#53bdeb; }
+    .mjchat-foot[data-status="sent"] .mjchat-tick[data-status="sent"],
+    .mjchat-foot[data-status="delivered"] .mjchat-tick[data-status="delivered"],
+    .mjchat-foot[data-status="read"] .mjchat-tick[data-status="read"] { display:inline; }
     .mjchat-msg img { display:block; max-width:220px; max-height:220px; border-radius:8px; margin-top:6px; }
     .mjchat-more, .mjchat-send { border:0; border-radius:8px; font-weight:700; cursor:pointer; }
     .mjchat-more { align-self:center; background:transparent; color:#818cf8; padding:4px 8px; }
@@ -77,6 +118,7 @@
 <script>
     (function () {
         const root = document.getElementById('mjchat-{{ $conversation->id }}');
+        const id = Number(root.dataset.conversationId || 0);
         const body = root.querySelector('.mjchat-body');
         const list = root.querySelector('.mjchat-list');
         const more = root.querySelector('.mjchat-more');
@@ -89,8 +131,23 @@
         const file = form.querySelector('input[type=file]');
         const fileName = form.querySelector('.mjchat-filename');
         const sendBtn = form.querySelector('.mjchat-send');
+        const presenceEl = root.querySelector('.mjchat-presence');
+        const presenceLabel = root.querySelector('.mjchat-presence-label');
+        const typingEl = root.querySelector('.mjchat-typing');
+        const tickTemplates = {
+            sent: root.querySelector('template[data-mjchat-tick="sent"]'),
+            delivered: root.querySelector('template[data-mjchat-tick="delivered"]'),
+            read: root.querySelector('template[data-mjchat-tick="read"]')
+        };
+        const deliveredUrl = root.dataset.deliveredUrl;
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || root.dataset.csrf;
+        const myId = Number(document.querySelector('meta[name="user-id"]')?.content || 0);
         const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
         let firstId = null, lastId = 0, timer = null;
+        let othersRead = 0, othersDelivered = 0;
+        let wsConnected = false, setupDone = false, channel = null;
+        let typingTimer = null, lastTypingWhisper = 0;
+        let ackMax = 0, ackTimer = null;
         const seen = new Set();
 
         function render(m) {
@@ -99,10 +156,13 @@
             const el = document.createElement('div');
             el.className = 'mjchat-msg' + (m.mine ? ' mine' : '');
             el.dataset.id = m.id;
-            const meta = document.createElement('div');
-            meta.className = 'mjchat-meta';
-            meta.textContent = (m.mine ? 'Anda' : m.sender + ' · ' + m.role) + ' · ' + m.time + (m.mine && m.read ? ' · Dibaca' : '');
-            el.appendChild(meta);
+            // Nama pengirim hanya untuk pesan orang lain (gaya WhatsApp)
+            if (!m.mine) {
+                const meta = document.createElement('div');
+                meta.className = 'mjchat-meta';
+                meta.textContent = m.sender + ' · ' + m.role;
+                el.appendChild(meta);
+            }
             if (m.body) el.appendChild(document.createTextNode(m.body));
             if (m.attachment_url) {
                 const a = document.createElement('a');
@@ -111,21 +171,70 @@
                 img.src = m.attachment_url; img.alt = 'Lampiran gambar'; img.loading = 'lazy';
                 a.appendChild(img); el.appendChild(a);
             }
+            const foot = document.createElement('div');
+            foot.className = 'mjchat-foot';
+            foot.dataset.status = m.mine ? (m.status || 'sent') : '';
+            const time = document.createElement('span');
+            time.textContent = m.time || '';
+            foot.appendChild(time);
+            if (m.mine) {
+                Object.keys(tickTemplates).forEach(status => {
+                    const tpl = tickTemplates[status];
+                    if (tpl) foot.appendChild(tpl.content.firstElementChild.cloneNode(true));
+                });
+            }
+            el.appendChild(foot);
             return el;
         }
 
         function append(messages) {
             const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
-            messages.forEach(m => { const el = render(m); if (el) list.appendChild(el); lastId = Math.max(lastId, m.id); if (firstId === null || m.id < firstId) firstId = m.id; });
+            messages.forEach(m => { const el = render(m); if (el) list.appendChild(el); lastId = Math.max(lastId, Number(m.id) || 0); if (firstId === null || m.id < firstId) firstId = m.id; });
             if (messages.length && nearBottom) body.scrollTop = body.scrollHeight;
             empty.hidden = list.children.length > 0;
         }
 
-        function markRead(othersRead) {
+        function updateTicks() {
             list.querySelectorAll('.mjchat-msg.mine').forEach(el => {
-                const meta = el.querySelector('.mjchat-meta');
-                if (Number(el.dataset.id) <= othersRead && !meta.textContent.endsWith('Dibaca')) meta.textContent += ' · Dibaca';
+                const msgId = Number(el.dataset.id);
+                const status = msgId <= othersRead ? 'read' : msgId <= othersDelivered ? 'delivered' : 'sent';
+                const foot = el.querySelector('.mjchat-foot');
+                if (foot) foot.dataset.status = status;
             });
+        }
+
+        function applyState(data) {
+            if (!data) return;
+            othersRead = Number(data.others_read) || 0;
+            othersDelivered = Math.max(othersRead, Number(data.others_delivered) || 0);
+            updateTicks();
+            if (data.presence && presenceEl) {
+                presenceEl.dataset.online = data.presence.online ? '1' : '0';
+                if (presenceLabel) presenceLabel.textContent = data.presence.label ?? '';
+            }
+        }
+
+        function showTyping() {
+            typingEl.hidden = false;
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(() => { typingEl.hidden = true; }, 3000);
+        }
+
+        function ackDelivered(messageId) {
+            ackMax = Math.max(ackMax, Number(messageId) || 0);
+            if (ackTimer) return;
+            ackTimer = setTimeout(() => {
+                ackTimer = null;
+                const maxId = ackMax;
+                ackMax = 0;
+                if (!maxId) return;
+                fetch(deliveredUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { ...headers, 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                    body: JSON.stringify({ message_id: maxId })
+                }).catch(() => { /* tanda sampai bukan hal yang fatal */ });
+            }, 300);
         }
 
         async function get(params) {
@@ -141,7 +250,7 @@
                 append(data.messages);
                 more.hidden = !data.has_more;
                 body.scrollTop = body.scrollHeight;
-                markRead(data.others_read);
+                applyState(data);
                 offline.hidden = true;
             } catch (e) {
                 loading.textContent = 'Gagal memuat pesan. Mencoba lagi…';
@@ -150,13 +259,14 @@
             schedule();
         }
 
-        async function poll() {
+        async function poll(options) {
             try {
-                // Mengambil pesan setelah id terakhir → pesan yang terlewat saat offline ikut termuat
-                const data = await get(lastId ? { after: lastId } : {});
+                // includeLast: pesan terakhir diambil lagi agar GET menandai dibaca (centang biru pengirim)
+                const back = options && options.includeLast ? 1 : 0;
+                const data = await get(lastId ? { after: Math.max(0, lastId - back) } : {});
                 loading.hidden = true;
                 append(data.messages);
-                markRead(data.others_read);
+                applyState(data);
                 offline.hidden = true;
             } catch (e) {
                 offline.hidden = false;
@@ -166,8 +276,51 @@
 
         function schedule() {
             clearTimeout(timer);
-            timer = setTimeout(poll, document.hidden ? 15000 : 4000);
+            const hidden = document.hidden;
+            const delay = wsConnected ? (hidden ? 60000 : 30000) : (hidden ? 15000 : 4000);
+            timer = setTimeout(() => poll(), delay);
         }
+
+        function setup() {
+            if (setupDone || !window.Echo) return;
+            setupDone = true;
+            channel = window.Echo.private('conversation.' + id);
+
+            channel.listen('.message.created', e => {
+                const m = { ...e.message, mine: Number(e.message.sender_id) === myId };
+                append([m]);
+                if (!m.mine) {
+                    ackDelivered(m.id);
+                    if (!document.hidden) setTimeout(() => poll({ includeLast: true }), 400);
+                }
+            });
+
+            channel.listen('.receipt.updated', e => {
+                if (Number(e.user_id) === myId) return;
+                const messageId = Number(e.message_id) || 0;
+                if (e.type === 'read') {
+                    othersRead = Math.max(othersRead, messageId);
+                    othersDelivered = Math.max(othersDelivered, messageId);
+                } else if (e.type === 'delivered') {
+                    othersDelivered = Math.max(othersDelivered, messageId);
+                } else {
+                    return;
+                }
+                updateTicks();
+            });
+
+            channel.listenForWhisper('typing', e => { if (Number(e.user_id) !== myId) showTyping(); });
+
+            const connection = window.Echo.connector?.pusher?.connection;
+            if (connection) {
+                wsConnected = connection.state === 'connected';
+                connection.bind('state_change', s => { wsConnected = s.current === 'connected'; schedule(); });
+            }
+            schedule();
+        }
+
+        if (window.Echo) setup();
+        else window.addEventListener('echo:ready', setup, { once: true });
 
         more.addEventListener('click', async () => {
             more.disabled = true;
@@ -184,6 +337,14 @@
         file.addEventListener('change', () => { fileName.textContent = file.files[0] ? file.files[0].name : ''; });
 
         input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+
+        input.addEventListener('input', () => {
+            if (!channel) return;
+            const now = Date.now();
+            if (now - lastTypingWhisper < 2500) return;
+            lastTypingWhisper = now;
+            try { channel.whisper('typing', { user_id: myId }); } catch (e) { /* WS putus: tetap bisa kirim */ }
+        });
 
         form.addEventListener('submit', async e => {
             e.preventDefault();
@@ -210,7 +371,8 @@
             input.focus();
         });
 
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+        // Kembali ke tab: ambil ulang pesan terakhir agar ditandai dibaca (pengirim dapat centang biru)
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) poll({ includeLast: true }); else schedule(); });
         loadInitial();
     })();
 </script>

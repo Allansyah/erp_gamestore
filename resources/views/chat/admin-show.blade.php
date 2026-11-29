@@ -8,5 +8,5 @@
         <span class="align-self-center text-muted">Pembeli: <strong>{{ $conversation->customer?->name }}</strong> ({{ $conversation->customer?->email }})</span>
     </div>
 
-    @include('chat.partials.thread', ['conversation' => $conversation, 'dark' => false, 'backUrl' => $backUrl])
+    @include('chat.partials.thread', ['conversation' => $conversation, 'dark' => false, 'backUrl' => $backUrl, 'presence' => $presence ?? null])
 @endsection

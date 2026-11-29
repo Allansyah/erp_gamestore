@@ -225,6 +225,22 @@
 
 
                 <!--end::Theme mode-->
+                {{-- Ikon chat: inbox pengelola chat --}}
+                @can('read cx/chat')
+                    @php
+                        $chatUnread = \App\Support\ChatUnread::total(auth()->user());
+                    @endphp
+                    <div class="app-navbar-item ms-1 ms-lg-3">
+                        <a href="{{ route('admin.chat.index') }}"
+                            class="btn btn-icon btn-custom btn-icon-muted btn-active-light btn-active-color-primary w-35px h-35px w-md-40px h-md-40px position-relative"
+                            title="Chat">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                            </svg>
+                            <span data-chat-total class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-success" @if(!$chatUnread) hidden @endif>{{ $chatUnread > 9 ? '9+' : $chatUnread }}</span>
+                        </a>
+                    </div>
+                @endcan
                 {{-- Lonceng notifikasi (indikasi pelanggaran penjoki, refund, dll.) --}}
                 @php
                     $unreadNotif = Auth::user()->unreadNotifications()->count();

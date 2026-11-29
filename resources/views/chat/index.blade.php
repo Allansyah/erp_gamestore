@@ -12,15 +12,15 @@
                     @endphp
                     @foreach ($items as $item)
                         @php
-                            $unread = $item->unreadCountFor(auth()->user());
+                            $count = $unread[$item->id] ?? 0;
                         @endphp
                         <a href="{{ route('chat.show', $item) }}"
                             class="block p-4 rounded-xl border {{ $item->id === $conversation->id ? 'bg-indigo-500/15 border-indigo-500/40' : 'bg-slate-800/40 border-white/10 hover:bg-white/5' }}">
                             <div class="flex justify-between gap-2">
-                                <span class="font-bold text-white text-sm">{{ $item->title() }}</span>
-                                @if ($unread)
-                                    <span class="px-2 rounded-full bg-red-500 text-white text-xs font-black">{{ $unread }}</span>
-                                @endif
+                                <span class="{{ $count ? 'font-bold' : 'font-medium' }} text-white text-sm">{{ $item->title() }}</span>
+                                <span data-conv-unread="{{ $item->id }}"
+                                    class="bg-emerald-500 text-white text-xs font-bold rounded-full min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center"
+                                    @if(!$count) hidden style="display:none" @endif>{{ $count }}</span>
                             </div>
                             <span class="text-xs text-slate-400">{{ $item->last_message_at?->format('d M Y H:i') ?? 'Belum ada pesan' }}</span>
                         </a>
@@ -29,7 +29,7 @@
                 </nav>
 
                 <div class="xl:col-span-2">
-                    @include('chat.partials.thread', ['conversation' => $conversation, 'dark' => true, 'backUrl' => $backUrl])
+                    @include('chat.partials.thread', ['conversation' => $conversation, 'dark' => true, 'backUrl' => $backUrl, 'presence' => $presence ?? null])
                 </div>
             </div>
 @endsection

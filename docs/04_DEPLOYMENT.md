@@ -88,3 +88,48 @@ Email yang gagal 3x masuk `failed_jobs` (terlihat di Finance › Laporan & KPI).
 
 ## 9. Rollback
 Kode: deploy ulang commit sebelumnya. Database: migration dirancang aditif; bila perlu kembalikan dari backup sebelum deploy (jangan `migrate:rollback` pada tabel yang sudah berisi data).
+
+## 10. Chat realtime (Laravel Reverb) — untuk tim server
+Ditambahkan 29-11-2026. Bila Reverb mati, chat **tetap jalan** (otomatis kembali ke polling 4 detik), tetapi tidak instan.
+
+**`.env` production** (nilai `REVERB_APP_*` sudah dibuat di lokal; untuk production buat nilai baru dengan `php artisan reverb:install` atau isi acak panjang):
+```
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=...            # rahasia
+REVERB_APP_KEY=...           # boleh terlihat di browser
+REVERB_APP_SECRET=...        # rahasia
+REVERB_HOST=domain-anda      # alamat publik WebSocket (sama dengan domain web)
+REVERB_PORT=443
+REVERB_SCHEME=https
+REVERB_SERVER_HOST=127.0.0.1 # Reverb mendengarkan lokal, Nginx yang meneruskan
+REVERB_SERVER_PORT=8080
+VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+VITE_REVERB_HOST="${REVERB_HOST}"
+VITE_REVERB_PORT="${REVERB_PORT}"
+VITE_REVERB_SCHEME="${REVERB_SCHEME}"
+```
+Setelah mengubah `VITE_*` wajib `npm run build` ulang.
+
+**Supervisor** (proses selalu hidup):
+```
+[program:mandors-reverb]
+command=php /path/app/artisan reverb:start --host=127.0.0.1 --port=8080
+autostart=true
+autorestart=true
+stdout_logfile=/path/app/storage/logs/reverb.log
+```
+Setelah deploy: `php artisan reverb:restart`.
+
+**Nginx** (di blok server HTTPS domain yang sama):
+```
+location /app {
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_read_timeout 120s;
+    proxy_pass http://127.0.0.1:8080;
+}
+```
+Satu server tidak butuh Redis. Bila nanti lebih dari satu server Reverb, aktifkan scaling Reverb + Redis.

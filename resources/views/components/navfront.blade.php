@@ -12,6 +12,11 @@
         ['label' => 'Ulasan', 'url' => route('reviews.index'), 'active' => request()->is('ulasan')],
     ];
 @endphp
+@auth
+    @php
+        $chatUnread = \App\Support\ChatUnread::total(Auth::user());
+    @endphp
+@endauth
 <nav x-data="{ open: false, userDropdown: false }" class="sticky top-0 z-50 bg-slate-950/85 backdrop-blur-md border-b border-white/5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16 md:h-20 items-center gap-4">
@@ -66,10 +71,11 @@
                             <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center">{{ $unreadNotif > 9 ? '9+' : $unreadNotif }}</span>
                         @endif
                     </a>
-                    <a href="{{ route('chat.index') }}" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Chat">
+                    <a href="{{ route('chat.index') }}" class="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Chat">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                         </svg>
+                        <span data-chat-total class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center" @if(!$chatUnread) hidden style="display:none" @endif>{{ $chatUnread > 9 ? '9+' : $chatUnread }}</span>
                     </a>
                     <!-- User Dropdown -->
                     <div class="relative">
@@ -181,9 +187,12 @@
     @auth
         <a href="{{ route('chat.index') }}" aria-label="Chat dengan admin"
             class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full bg-indigo-600 hover:bg-indigo-500 shadow-xl shadow-indigo-600/40 flex items-center justify-center text-white">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-            </svg>
+            <span class="relative">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                </svg>
+                <span data-chat-total class="absolute -top-1 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center" @if(!$chatUnread) hidden style="display:none" @endif>{{ $chatUnread > 9 ? '9+' : $chatUnread }}</span>
+            </span>
         </a>
     @else
         <a href="https://wa.me/{{ config('store.whatsapp') }}" target="_blank" rel="noopener" aria-label="Chat WhatsApp CS"
