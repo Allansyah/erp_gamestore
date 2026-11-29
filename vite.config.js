@@ -8,6 +8,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/realtime.js',
+                'resources/js/payment-qr.js',
             ],
             refresh: true,
         }),
