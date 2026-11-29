@@ -528,3 +528,13 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Verifikasi.** `php artisan test` → 261 lulus (1.955 assertion) di `mandor_test`; `npm run build` berhasil; 404 dirender lewat server lokal dan discreenshot pada lebar 390px (rapi, tanpa scroll horizontal).
 - **Langkah berikutnya.** UAT owner: buka kembali tagihan yang sudah lunas (harus muncul "Pesanan ini sudah dibayar"), buka URL asal-asalan (404).
 - **Rollback.** Hapus folder `resources/views/errors/` (Laravel kembali ke halaman bawaan); revert commit ini untuk perubahan pembayaran.
+
+## [2026-11-30] Audit lingkungan multi-AI + aturan bersama untuk semua AI
+
+- **Masalah.** Owner ingin Codex, OpenCode, GLM (Z.ai), dan Gemini ikut membantu Claude dengan aman dan hemat kuota.
+- **Temuan.** Codex (CLI di folder extension ChatGPT) dan OpenCode bisa diperintah Claude. Codex kena limit hingga 02.27 (30-11). GLM dan Gemini hanya terdaftar sebagai BYOK di Language Models VS Code; kuncinya ada di brankas VS Code (file hanya berisi `${...}`), jadi tidak bisa dipakai Claude dan belum diuji. Solusi: owner mendaftarkan kunci di OpenCode (`opencode auth login` → Z.AI / Google).
+- **Perubahan.** `AGENTS.md` (baru, aturan ringkas semua AI), `GEMINI.md` dan `.github/copilot-instructions.md` (penunjuk ke AGENTS/CLAUDE), `docs/08_MULTI_AI_WORKFLOW.md` (audit, peran, handoff, anti-konflik, hemat kuota, risiko).
+- **DB/config.** Tidak ada. Tidak ada kunci yang dibaca atau ditulis.
+- **Test.** Tidak relevan (dokumen saja). Uji koneksi: Codex → limit; OpenCode big-pickle → OK.
+- **Langkah berikutnya.** Owner menjalankan `opencode auth login` untuk Z.AI dan Google; Claude lalu menguji setiap model.
+- **Rollback.** Hapus keempat file tersebut.
