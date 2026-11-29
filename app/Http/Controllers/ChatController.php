@@ -99,11 +99,19 @@ class ChatController extends Controller
             $messages = $messages->take(self::PAGE)->reverse()->values();
         }
 
-        if ($messages->isNotEmpty() && $conversation->markReadBy($user, (int) $messages->max('id'))) {
-            // Centang biru realtime untuk pengirim
-            Realtime::send(new ReceiptUpdated($conversation->id, $user->id, 'read', (int) $messages->max('id')));
+        // ?peek=1: tab chat terbuka tapi tidak sedang dilihat → pesan hanya "sampai" (✓✓ abu), BUKAN dibaca
+        if ($request->boolean('peek')) {
+            $fromOthers = $messages->where('user_id', '!=', $user->id)->max('id');
+            if ($fromOthers) {
+                $this->recordDelivered($conversation, $user, (int) $fromOthers);
+            }
+        } else {
+            if ($messages->isNotEmpty() && $conversation->markReadBy($user, (int) $messages->max('id'))) {
+                // Centang biru realtime untuk pengirim
+                Realtime::send(new ReceiptUpdated($conversation->id, $user->id, 'read', (int) $messages->max('id')));
+            }
+            Notify::markRefRead($user, 'chat:' . $conversation->id);
         }
-        Notify::markRefRead($user, 'chat:' . $conversation->id);
 
         // Status: pesan saya "dibaca"/"sampai" bila penanda peserta lain ≥ id pesan
         $othersRead = (int) $conversation->reads()->where('user_id', '!=', $user->id)->max('last_read_message_id');
@@ -177,8 +185,13 @@ class ChatController extends Controller
         $user = $request->user();
         abort_unless($conversation->isParticipant($user), 403);
         $messageId = (int) $request->validate(['message_id' => ['required', 'integer', 'min:1']])['message_id'];
-        $messageId = min($messageId, (int) $conversation->messages()->max('id'));
+        $this->recordDelivered($conversation, $user, min($messageId, (int) $conversation->messages()->max('id')));
 
+        return response()->noContent();
+    }
+
+    private function recordDelivered(Conversation $conversation, User $user, int $messageId): void
+    {
         $key = 'chat:delivered:' . $conversation->id;
         $map = Cache::get($key, []);
         if ($messageId > ($map[$user->id] ?? 0)) {
@@ -186,8 +199,6 @@ class ChatController extends Controller
             Cache::put($key, $map, now()->addDays(7));
             Realtime::send(new ReceiptUpdated($conversation->id, $user->id, 'delivered', $messageId));
         }
-
-        return response()->noContent();
     }
 
     private function othersDelivered(Conversation $conversation, User $viewer): int

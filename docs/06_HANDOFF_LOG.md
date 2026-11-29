@@ -456,3 +456,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **A5:** temuan — pada DB baru, migration data memberi izin ke Administrator hanya bila role sudah ada (belum ada saat migrate), `UserRolePermissionSeeder` membuat admin bawaan, `DatabaseSeeder` membuat data palsu. Solusi: `php artisan store:export-access` (cetakan role/izin/menu ke `database/data/access.json`, tanpa data user) + `php artisan store:install --email=...` (pasang cetakan, satu owner Superuser dengan password acak `Str::password(20)` ditampilkan sekali; menolak bila sudah ada user). `DatabaseSeeder` melempar exception di production.
 - Verifikasi: DB uji baru `mandor_install_check` (dibuat lalu dihapus Claude): migrate → store:install → **243 pasangan role-izin & 27 menu identik dengan `fickry`, tanpa dobel**, semua tabel data 0, owner terverifikasi & aktif; jalankan ulang ditolak. Test `tests/Feature/Release/StoreInstallTest.php` (3). **227 test lulus.**
 - Dokumen: `04_DEPLOYMENT.md` §3a, status di `00_MULAI_DARI_SINI.md`.
+
+## [2026-11-29] Chat: centang biru palsu dari tab yang tidak dilihat
+- Bug: tab chat yang terbuka tapi tidak dilihat (tab lain aktif / HP terkunci) tetap polling `GET messages`, yang selalu menandai dibaca → pengirim mendapat ✓✓ biru padahal pesan belum dilihat.
+- Perbaikan: `ChatController@messages` mendukung `?peek=1` → hanya mencatat "sampai" (`recordDelivered`, ✓✓ abu, siaran `ReceiptUpdated delivered`), tidak menandai dibaca & tidak menghapus notifikasi. `thread.blade.php`: `loadInitial`/`poll` memakai `peek=1` bila `document.hidden`; saat tab dilihat lagi `poll({includeLast:true})` menandai dibaca (perbaikan sebelumnya, commit 65d535e, tetap).
+- Test baru `test_hidden_tab_peek_marks_delivered_not_read`. **228 test lulus.**

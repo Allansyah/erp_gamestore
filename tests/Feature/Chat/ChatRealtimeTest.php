@@ -78,6 +78,24 @@ class ChatRealtimeTest extends TestCase
         $this->actingAs($this->customer)->getJson(route('chat.messages', $this->support))->assertJsonPath('messages.0.status', 'read');
     }
 
+    public function test_hidden_tab_peek_marks_delivered_not_read(): void
+    {
+        Event::fake([MessageCreated::class, InboxUpdated::class, ReceiptUpdated::class]);
+        $id = $this->send($this->customer, 'Dikirim saat admin di tab lain')->json('message.id');
+
+        // Tab admin terbuka tapi tidak dilihat → hanya "sampai"
+        $this->actingAs($this->admin)->getJson(route('chat.messages', $this->support) . '?peek=1')->assertOk();
+        Event::assertDispatched(ReceiptUpdated::class, fn ($e) => $e->type === 'delivered' && $e->messageId === $id);
+        Event::assertNotDispatched(ReceiptUpdated::class, fn ($e) => $e->type === 'read');
+        $this->actingAs($this->customer)->getJson(route('chat.messages', $this->support))->assertJsonPath('messages.0.status', 'delivered');
+        $this->assertSame(1, ChatUnread::total($this->admin), 'Mengintip tidak boleh mengurangi angka belum dibaca');
+
+        // Admin kembali ke tab (dilihat) → baru dibaca (centang biru)
+        $this->actingAs($this->admin)->getJson(route('chat.messages', $this->support))->assertOk();
+        $this->actingAs($this->customer)->getJson(route('chat.messages', $this->support))->assertJsonPath('messages.0.status', 'read');
+        $this->assertSame(0, ChatUnread::total($this->admin));
+    }
+
     public function test_non_participant_cannot_mark_delivered(): void
     {
         $id = $this->send($this->customer, 'Rahasia')->json('message.id');

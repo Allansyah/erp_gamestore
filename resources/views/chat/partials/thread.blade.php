@@ -245,7 +245,7 @@
 
         async function loadInitial() {
             try {
-                const data = await get({});
+                const data = await get(document.hidden ? { peek: 1 } : {});
                 loading.hidden = true;
                 append(data.messages);
                 more.hidden = !data.has_more;
@@ -263,7 +263,10 @@
             try {
                 // includeLast: pesan terakhir diambil lagi agar GET menandai dibaca (centang biru pengirim)
                 const back = options && options.includeLast ? 1 : 0;
-                const data = await get(lastId ? { after: Math.max(0, lastId - back) } : {});
+                const params = lastId ? { after: Math.max(0, lastId - back) } : {};
+                // Tab tidak sedang dilihat: hanya "mengintip" → pengirim dapat ✓✓ abu (sampai), bukan biru
+                if (document.hidden) params.peek = 1;
+                const data = await get(params);
                 loading.hidden = true;
                 append(data.messages);
                 applyState(data);
