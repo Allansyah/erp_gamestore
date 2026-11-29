@@ -461,3 +461,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Bug: tab chat yang terbuka tapi tidak dilihat (tab lain aktif / HP terkunci) tetap polling `GET messages`, yang selalu menandai dibaca → pengirim mendapat ✓✓ biru padahal pesan belum dilihat.
 - Perbaikan: `ChatController@messages` mendukung `?peek=1` → hanya mencatat "sampai" (`recordDelivered`, ✓✓ abu, siaran `ReceiptUpdated delivered`), tidak menandai dibaca & tidak menghapus notifikasi. `thread.blade.php`: `loadInitial`/`poll` memakai `peek=1` bila `document.hidden`; saat tab dilihat lagi `poll({includeLast:true})` menandai dibaca (perbaikan sebelumnya, commit 65d535e, tetap).
 - Test baru `test_hidden_tab_peek_marks_delivered_not_read`. **228 test lulus.**
+
+## [2026-11-29] Perintah gabungan uji lokal `composer run lokal`
+- Permintaan owner: satu perintah untuk menyalakan semua proses lokal (cara manual tetap bisa).
+- `npm i -D concurrently` (khusus pengembangan); skrip composer `lokal`: `config:clear` → `npm run build` → `concurrently -k` web (`serve`), email (`queue:work --tries=3`), jadwal (`schedule:work`), chat (`reverb:start`). Ctrl+C mematikan semua. Diuji: web 200, Reverb listen 8080.
+- Catatan insiden: saat uji pertama, pembersihan `pkill -f` oleh Claude ikut mematikan proses `artisan serve/queue/schedule/reverb` yang mungkin sedang dijalankan owner (port 8080 sudah terpakai sebelumnya). Uji kedua hanya mematikan grup prosesnya sendiri. Dokumentasi di `00_MULAI_DARI_SINI.md` §7.

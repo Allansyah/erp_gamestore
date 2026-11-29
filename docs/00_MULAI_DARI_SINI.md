@@ -132,7 +132,9 @@ Langkah B1–B5 bisa diselipkan di langkah 3–6 bila waktunya ada.
 ---
 
 ## 7. Cara Anda menguji (checklist, centang yang berhasil)
-**Persiapan di komputer:** buka 3 terminal di folder project.
+**Persiapan di komputer (cara cepat, 1 terminal):** `composer run lokal` → otomatis `npm run build` lalu menyalakan web (http://127.0.0.1:8000), email (antrean), jadwal, dan chat realtime sekaligus. Tekan **Ctrl+C** sekali untuk mematikan semuanya. Jangan pakai `npm run dev` saat menguji (halaman bisa reload sendiri).
+
+**Cara manual (tetap bisa):** buka 3 terminal di folder project.
 1. Terminal 1: jalankan website seperti biasa (Herd / `php artisan serve` / ngrok sesuai `APP_URL`).
 2. Terminal 2: `php artisan queue:work`. Ini untuk email. Tanpa ini, email tidak terkirim.
 3. Terminal 3: `php artisan schedule:work`. Ini untuk tagihan kedaluwarsa dan auto-selesai. Tanpa ini, banyak hal terlihat seperti "bug".
