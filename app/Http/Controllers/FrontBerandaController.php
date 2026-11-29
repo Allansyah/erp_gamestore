@@ -12,13 +12,13 @@ class FrontBerandaController extends Controller
     public function index()
     {
         // Jumlah stok akun siap jual & layanan joki aktif per game (data asli, bukan angka hiasan)
-        $games = KategoriGame::where('is_active', 1)
+        $games = \Illuminate\Support\Facades\Cache::remember('storefront.home.games', 60, fn () => KategoriGame::where('is_active', 1)
             ->withCount([
                 'akunGame as ready_accounts_count' => fn ($q) => $q->where('status', 'ready'),
                 'jokiServices as joki_services_count' => fn ($q) => $q->where('is_active', 1)->where('status', 'ready'),
             ])
             ->orderBy('name')
-            ->get();
+            ->get());
 
         $featuredAccounts = AkunGame::forCatalog()
             ->latest()

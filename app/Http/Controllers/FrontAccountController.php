@@ -15,10 +15,7 @@ class FrontAccountController extends Controller
      */
     public function index()
     {
-        // Fallback: expire transaksi kedaluwarsa + lepas kunci akun saat halaman diakses
-        Transaction::expireStalePending();
-
-        $games = KategoriGame::where('is_active', 1)->get();
+        $games = KategoriGame::where('is_active', 1)->orderBy('name')->get(['id', 'name', 'code', 'image']);
 
         $accounts = AkunGame::forCatalog()
             ->latest()
