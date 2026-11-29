@@ -67,6 +67,23 @@ class AkunGame extends Model
     {
         return $this->hasMany(Transaction::class, 'akun_game_id');
     }
+    // Tagihan aktif (sedang dibayar seseorang) — hanya dipakai untuk menampilkan perkiraan kapan akun tersedia lagi
+    public function pendingTransaction()
+    {
+        return $this->hasOne(Transaction::class, 'akun_game_id')->where('status', 'pending')->latest('id');
+    }
+
+    /**
+     * Query katalog publik: akun siap jual + akun yang sedang dibayar (tampil dengan label "Sedang dibeli",
+     * keputusan owner 29-11-2026). Akun siap jual di urutan atas. Relasi dimuat sekaligus (tanpa N+1).
+     */
+    public function scopeForCatalog($query)
+    {
+        return $query->whereIn('status', ['ready', 'pending'])
+            ->with(['game', 'kategoriAkun', 'server', 'characters', 'pendingTransaction:id,akun_game_id,status,expired_at'])
+            ->orderByRaw("CASE WHEN status = 'ready' THEN 0 ELSE 1 END");
+    }
+
         public function isPurchasable(): bool
     {
         return $this->status === 'ready';

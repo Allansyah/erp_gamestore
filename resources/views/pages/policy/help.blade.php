@@ -9,7 +9,7 @@
 
     <h2 id="faq">Pertanyaan yang sering diajukan</h2>
     <h3 class="font-bold text-white mt-4">Berapa lama batas waktu pembayaran?</h3>
-    <p>10 menit sejak tagihan dibuat. Lewat dari itu tagihan kedaluwarsa dan Anda bisa memesan ulang.</p>
+    <p>Pembelian akun: {{ \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES }} menit sejak tagihan dibuat (akun dikunci khusus untuk Anda selama itu). Jasa joki: {{ \App\Models\JokiOrder::PAYMENT_TIMEOUT_MINUTES }} menit. Lewat dari itu tagihan kedaluwarsa dan Anda bisa memesan ulang. Batas waktu & hitung mundur tampil di detail pesanan.</p>
 
     <h3 class="font-bold text-white mt-4">Saya sudah bayar tapi status belum berubah.</h3>
     <p>Status diperbarui otomatis begitu pembayaran terverifikasi, biasanya beberapa detik. Jika lebih dari 15 menit, hubungi kami lewat chat dengan menyebut nomor pesanan.</p>

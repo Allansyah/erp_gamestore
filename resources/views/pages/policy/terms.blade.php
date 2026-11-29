@@ -11,7 +11,7 @@
 
     <h2>2. Pembayaran</h2>
     <ul>
-        <li>Pembayaran diproses oleh Xendit. Tagihan berlaku 10 menit; lewat dari itu tagihan kedaluwarsa otomatis.</li>
+        <li>Pembayaran diproses oleh Xendit. Tagihan pembelian akun berlaku {{ \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES }} menit dan tagihan jasa joki {{ \App\Models\JokiOrder::PAYMENT_TIMEOUT_MINUTES }} menit; lewat dari itu tagihan kedaluwarsa otomatis.</li>
         <li>Pesanan diproses hanya setelah pembayaran terverifikasi oleh sistem, bukan berdasarkan tangkapan layar.</li>
         <li>Harga yang dibayar adalah harga saat pesanan dibuat.</li>
     </ul>

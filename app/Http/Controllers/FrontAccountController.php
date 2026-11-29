@@ -20,8 +20,7 @@ class FrontAccountController extends Controller
 
         $games = KategoriGame::where('is_active', 1)->get();
 
-        $accounts = AkunGame::where('status', 'ready')
-            ->with(['game', 'kategoriAkun', 'server', 'characters'])
+        $accounts = AkunGame::forCatalog()
             ->latest()
             ->paginate(12);
 
@@ -40,8 +39,7 @@ class FrontAccountController extends Controller
             ->firstOrFail();
 
         $accounts = AkunGame::where('game_id', $game->id)
-            ->where('status', 'ready')
-            ->with(['game', 'kategoriAkun', 'server', 'characters'])
+            ->forCatalog()
             ->latest()
             ->paginate(12);
 
@@ -61,7 +59,7 @@ class FrontAccountController extends Controller
         $game = KategoriGame::where('code', $code)->firstOrFail();
 
         $query = AkunGame::where('game_id', $game->id)
-            ->where('status', 'ready');
+            ->forCatalog();
 
         // Filter by tipe akun
         if ($request->tipe_akun) {

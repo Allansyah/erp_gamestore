@@ -11,10 +11,13 @@
     $displayRank = $account->level ?? '-';
     $isReady = $account->status === 'ready';
     $isSold = $account->status === 'sold';
+    $isPending = $account->status === 'pending';
+    // Perkiraan kapan akun dilepas lagi bila tagihan pembeli lain tidak dibayar (tanpa data pembeli)
+    $freeAt = $isPending ? $account->pendingTransaction?->expired_at : null;
 @endphp
 
 <div
-    class="bg-[#161e2e] border border-[#1f2d45] rounded-2xl overflow-hidden flex flex-col h-full transition-all duration-300 hover:-translate-y-1 hover:border-[#5b6ef5] hover:shadow-[0_12px_32px_rgba(91,110,245,0.18)] group {{ $isSold ? 'opacity-60' : '' }}">
+    class="bg-[#161e2e] border border-[#1f2d45] rounded-2xl overflow-hidden flex flex-col h-full transition-all duration-300 hover:-translate-y-1 hover:border-[#5b6ef5] hover:shadow-[0_12px_32px_rgba(91,110,245,0.18)] group {{ $isSold || $isPending ? 'opacity-70' : '' }}">
 
     {{-- Image --}}
     <div class="relative aspect-[16/10] overflow-hidden bg-[#0d1420]">
@@ -45,6 +48,11 @@
             <span
                 class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#22c55e] text-white font-['Syne',sans-serif] text-[10px] font-bold tracking-wide uppercase">
                 Tersedia
+            </span>
+        @elseif ($isPending)
+            <span
+                class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-bold tracking-wide">
+                Sedang dibeli
             </span>
         @elseif ($isSold)
             <span
@@ -145,6 +153,15 @@
                 </svg>
                 {{ $isSold ? 'Terjual' : 'Sedang dibeli' }}
             </button>
+            @if ($isPending)
+                <p class="text-[11px] text-amber-300/90 text-center leading-snug">
+                    @if ($freeAt && $freeAt->isFuture())
+                        Tersedia lagi ±{{ $freeAt->format('H:i') }} jika tidak dibayar
+                    @else
+                        Segera tersedia lagi jika tidak dibayar
+                    @endif
+                </p>
+            @endif
         @endif
     </div>
 </div>

@@ -73,7 +73,7 @@
                                         <path d="M5 12h14M12 5l7 7-7 7"></path>
                                     </svg>
                                 </button>
-                                <p class="mt-3 text-xs text-[#6b7a99] text-center">Tagihan berlaku 10 menit. Komplain/refund maks. {{ config('store.account_complaint_days') }} hari sejak bayar —
+                                <p class="mt-3 text-xs text-[#6b7a99] text-center">Setelah klik, Anda punya <strong class="text-white">{{ \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES }} menit</strong> untuk membayar — selama itu akun dikunci khusus untuk Anda. Komplain/refund maks. {{ config('store.account_complaint_days') }} hari sejak bayar —
                                     <a href="{{ route('policy.refund') }}" target="_blank" class="underline">Kebijakan Refund</a> ·
                                     <a href="{{ route('policy.terms') }}" target="_blank" class="underline">Syarat &amp; Ketentuan</a></p>
                             </form>

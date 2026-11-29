@@ -48,7 +48,7 @@
                                 class="px-3 py-1 rounded-md bg-[#22c55e] text-white font-['Syne',sans-serif] text-[11px] font-bold uppercase tracking-wide">Ready</span>
                         @elseif ($account->status == 'pending')
                             <span
-                                class="px-3 py-1 rounded-md bg-amber-500 text-white font-['Syne',sans-serif] text-[11px] font-bold uppercase tracking-wide">Sedang Dipesan</span>
+                                class="px-3 py-1 rounded-md bg-amber-500 text-white font-['Syne',sans-serif] text-[11px] font-bold uppercase tracking-wide">Sedang Dibeli</span>
                         @else
                             <span
                                 class="px-3 py-1 rounded-md bg-[#ef4444] text-white font-['Syne',sans-serif] text-[11px] font-bold uppercase tracking-wide">Terjual</span>
@@ -146,8 +146,19 @@
                                 <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24">
                                     <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 10.59V7h-2v6.41l4.79 2.87 1-1.71z"/>
                                 </svg>
-                                Sedang Dipesan
+                                Sedang Dibeli Orang Lain
                             </button>
+                            @php
+                                $freeAt = $account->transactions()->where('status', 'pending')->latest('id')->value('expired_at');
+                            @endphp
+                            <p class="mb-3 text-xs text-amber-300 text-center">
+                                Akun ini sedang dalam proses pembayaran pembeli lain.
+                                @if ($freeAt && \Illuminate\Support\Carbon::parse($freeAt)->isFuture())
+                                    Jika tidak dibayar, akun tersedia lagi sekitar pukul {{ \Illuminate\Support\Carbon::parse($freeAt)->format('H:i') }}.
+                                @else
+                                    Jika tidak dibayar, akun segera tersedia lagi — muat ulang halaman ini.
+                                @endif
+                            </p>
                         @elseif($account->status == 'sold')
                             <button disabled 
                                     class="flex items-center justify-center gap-2 w-full px-4 py-3.5 bg-gray-500 rounded-xl font-['Syne',sans-serif] text-sm font-extrabold text-white tracking-wide cursor-not-allowed mb-3">

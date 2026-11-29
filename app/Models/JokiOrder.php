@@ -19,7 +19,7 @@ class JokiOrder extends Model
 {
     use LogsActivity;
 
-    public const PAYMENT_TIMEOUT_MINUTES = 10;
+    public const PAYMENT_TIMEOUT_MINUTES = 5; // keputusan owner 2026-11-29 (sebelumnya 10)
     public const AUTO_COMPLETE_DAYS = 3; // keputusan owner 2026-11-27
 
     // Pembayaran yang masih boleh diterima (pembayaran terlambat tetap dicatat & order diproses)

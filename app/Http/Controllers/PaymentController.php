@@ -14,7 +14,8 @@ use Xendit\Invoice\InvoiceApi;
 class PaymentController extends Controller
 {
     // Batas waktu pembayaran (menit)
-    public const PAYMENT_TIMEOUT_MINUTES = 10;
+    // Batas bayar akun (keputusan owner 29-11-2026: 5 menit). Joki punya batas sendiri (JokiOrder).
+    public const PAYMENT_TIMEOUT_MINUTES = 5;
 
     public function __construct()
     {

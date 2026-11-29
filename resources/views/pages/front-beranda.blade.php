@@ -161,7 +161,7 @@
             <div class="flex items-end justify-between gap-4 mb-6">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-bold">Akun Terbaru</h2>
-                    <p class="mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">Satu akun hanya untuk satu pembeli. Dikunci 10 menit saat kamu checkout.</p>
+                    <p class="mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">Satu akun hanya untuk satu pembeli. Dikunci {{ \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES }} menit saat kamu checkout.</p>
                 </div>
                 <a href="{{ route('accounts.index') }}" class="text-sm font-bold text-indigo-400 hover:text-indigo-300 shrink-0">Lihat semua →</a>
             </div>
@@ -217,13 +217,13 @@
                 $steps = [
                     'akun' => [
                         ['Pilih akun', 'Cari game, cek detail akun, lalu klik Beli. Wajib login & email terverifikasi.'],
-                        ['Bayar ≤ 10 menit', 'Bayar di halaman Xendit (VA, e-wallet, QRIS). Akun dikunci untukmu selama tagihan aktif.'],
+                        ['Bayar ≤ ' . \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES . ' menit', 'Bayar di halaman Xendit (VA, e-wallet, QRIS). Akun dikunci untukmu selama tagihan aktif.'],
                         ['Terima data akun', 'Setelah Xendit mengonfirmasi pembayaran, data login tampil di detail pesanan.'],
                         ['Ada masalah?', 'Ajukan komplain/refund maksimal ' . config('store.account_complaint_days') . ' hari sejak bayar. Refund 100%.'],
                     ],
                     'joki' => [
                         ['Pilih layanan', 'Isi ID/username game & catatan. Kami tidak pernah meminta password atau OTP.'],
-                        ['Bayar ≤ 10 menit', 'Setelah lunas, pesanan masuk antrean dan admin menugaskan penjoki.'],
+                        ['Bayar ≤ ' . \App\Models\JokiOrder::PAYMENT_TIMEOUT_MINUTES . ' menit', 'Setelah lunas, pesanan masuk antrean dan admin menugaskan penjoki.'],
                         ['Pantau progres', 'Lihat timeline, foto progres, dan chat langsung dengan admin & penjoki.'],
                         ['Konfirmasi', 'Cek bukti selesai lalu konfirmasi atau komplain. Otomatis selesai setelah 3 hari.'],
                     ],
@@ -303,7 +303,7 @@
             @php
                 $faq = [
                     ['Sudah bayar tapi status belum berubah?', 'Website menunggu konfirmasi resmi dari Xendit (biasanya beberapa detik). Muat ulang halaman pesanan dan jangan bayar dua kali. Bila lebih dari 15 menit, hubungi admin lewat chat.'],
-                    ['Kenapa harus bayar dalam 10 menit?', 'Selama tagihan aktif, akun dikunci khusus untukmu. Batas 10 menit mencegah akun tertahan terlalu lama sehingga pembeli lain tetap bisa membeli.'],
+                    ['Kenapa batas bayarnya singkat?', 'Selama tagihan aktif, akun dikunci khusus untukmu. Batas ' . \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES . ' menit mencegah akun tertahan terlalu lama sehingga pembeli lain tetap bisa membeli.'],
                     ['Apakah penjoki meminta password akun saya?', 'Tidak. Kami hanya meminta ID/username game dan catatan. Jangan pernah mengirim password, PIN, atau OTP — chat kami otomatis menolak pesan seperti itu.'],
                     ['Bagaimana cara refund?', 'Buka Pesanan Saya → Komplain/Refund, isi alasan dan rekening. Refund 100%: ditinjau maks. ' . config('store.refund_review_hours') . ' jam, dana dikirim maks. ' . config('store.refund_transfer_hours') . ' jam setelah disetujui dan rekening lengkap.'],
                 ];

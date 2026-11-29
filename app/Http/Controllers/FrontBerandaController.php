@@ -20,8 +20,7 @@ class FrontBerandaController extends Controller
             ->orderBy('name')
             ->get();
 
-        $featuredAccounts = AkunGame::where('status', 'ready')
-            ->with(['game', 'kategoriAkun', 'server', 'characters'])
+        $featuredAccounts = AkunGame::forCatalog()
             ->latest()
             ->take(8)
             ->get();

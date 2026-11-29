@@ -35,6 +35,9 @@
                             </div>
                             <div class="flex flex-wrap items-center gap-2 text-sm font-bold">
                                 @if ($order->status === 'pending' && $order->payment_link)
+                                    @if ($order->expired_at)
+                                        <span class="text-xs font-semibold text-amber-300">Bayar sebelum {{ $order->expired_at->format('H:i') }}</span>
+                                    @endif
                                     <a href="{{ $order->payment_link }}" class="px-3 py-2 rounded-lg bg-indigo-600 text-white">Lanjut Bayar</a>
                                 @endif
                                 @if ($order->status === 'paid')
