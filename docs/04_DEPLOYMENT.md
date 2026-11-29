@@ -39,6 +39,15 @@ php artisan up
 ```
 **Jangan** menjalankan `db:seed`, `migrate:fresh`, `key:generate` di environment yang berisi data.
 
+### 3a. Pemasangan PERTAMA server baru (database kosong)
+```bash
+php artisan key:generate                 # HANYA sekali di server baru, sebelum ada data
+php artisan migrate --force
+php artisan store:install --email=owner@domain-anda.com --name="Nama Owner"
+```
+`store:install` memasang role, izin & menu admin persis seperti yang diuji owner (`database/data/access.json`) dan membuat **satu** akun owner (Superuser) dengan password acak yang **ditampilkan sekali** — simpan, login, lalu ganti. Tidak ada data palsu (akun game/produk/admin bawaan). Perintah menolak berjalan bila database sudah berisi user. `php artisan db:seed` **diblokir** di production (seeder berisi data palsu). Setelah itu owner mengisi Master Game, stok akun, layanan joki dan membuat akun admin/penjoki lewat panel admin.
+Bila struktur akses di lokal berubah (role/izin/menu), perbarui cetakan dengan `php artisan store:export-access` lalu commit `database/data/access.json`.
+
 ## 4. Proses latar belakang
 Cron (sekali per menit):
 ```

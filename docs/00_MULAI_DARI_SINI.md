@@ -6,6 +6,11 @@
 
 ---
 
+## ⭐ Pembaruan status 29-11-2026
+- **Selesai sejak dokumen ini dibuat:** A3 (AI-01 detail pesanan), **A4 (AI-05 validasi form user)**, **A5 (prosedur database server baru: `php artisan store:install`, lihat `04_DEPLOYMENT.md` §3a)**, tampilan toko baru + Akun Saya, Profil & Keamanan, aturan password kuat, notifikasi toast, pencarian, nota, batas bayar 5 menit, optimasi katalog, **chat realtime seperti WhatsApp** (Reverb, lihat `04_DEPLOYMENT.md` §10). Semua di branch `phase-5-ui-front`, **227 test lulus**.
+- **Sisa sebelum online:** A1 uji ulang owner (skenario §7) → A2 perbaikan bug hasil uji → A6 gabung ke `main` (persetujuan owner) → A7–A12 (server, `.env`, Xendit live, Google, uji di server, hapus akun uji).
+- **Setelah online:** notifikasi panel admin diseragamkan, structured data rating + Google Business Profile, fitur V3.
+
 ## 1. Jawaban singkat
 - **Tujuan Anda (sejak awal):** menyelesaikan website **kecuali top-up**, lalu deploy ke server yang sedang disiapkan teman Anda.
 - **Posisi sekarang:** fitur untuk tujuan itu **sudah lengkap di kode**. Semua 179 test otomatis lulus.

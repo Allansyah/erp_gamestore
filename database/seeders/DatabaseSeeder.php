@@ -14,6 +14,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Seeder ini berisi DATA PALSU (akun game, produk, admin bawaan) — hanya untuk lokal/dev.
+        // Server baru: pakai `php artisan store:install --email=...` (lihat docs/04_DEPLOYMENT.md).
+        if (app()->environment('production')) {
+            throw new \RuntimeException('db:seed diblokir di production (berisi data palsu). Gunakan: php artisan store:install --email=...');
+        }
+
 
         $this->call([
             RoleSeeder::class,
