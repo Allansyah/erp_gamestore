@@ -58,9 +58,14 @@
                 @if ($transaction->payment_link)
                     <a href="{{ $transaction->payment_link }}" class="inline-flex justify-center items-center rounded-xl bg-teal-600 hover:bg-teal-500 px-5 py-3 font-bold text-white">Lanjutkan Pembayaran</a>
                 @endif
-                <form method="POST" action="{{ route('payment.cancel', $transaction->id) }}" onsubmit="return confirm('Batalkan tagihan ini? Akun akan dilepas ke katalog.')">
+                <form method="POST" action="{{ route('payment.cancel', $transaction->id) }}">
                     @csrf
-                    <button type="submit" class="w-full sm:w-auto rounded-xl border border-white/15 px-5 py-3 font-bold text-slate-200 hover:bg-white/5">Batalkan Tagihan</button>
+                    <x-confirm-dialog title="Batalkan tagihan ini?"
+                        message="Akun akan dilepas kembali ke katalog. Tidak ada dana yang ditarik."
+                        confirm="Ya, batalkan" cancel="Kembali" tone="danger">
+                        <button type="submit"
+                            class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/15 px-5 py-3 font-bold text-slate-200 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400 sm:w-auto">Batalkan Tagihan</button>
+                    </x-confirm-dialog>
                 </form>
             </div>
             <p class="mt-3 text-xs text-slate-400">Sudah membayar? Muat ulang halaman ini. Status lunas dicek langsung ke Xendit — jangan membayar dua kali.</p>

@@ -18,6 +18,11 @@
             $actionsByType[$payAction['type'] ?? ''] = $payAction;
         }
         $qrAction = $actionsByType['QR_STRING'] ?? null;
+        $ewalletTestHint = trim((string) ($ewalletTestHint ?? ''));
+        $deeplink = $actionsByType['DEEPLINK_URL'] ?? null;
+        $shopeeDeeplink = strtoupper((string) ($channel['code'] ?? '')) === 'SHOPEEPAY'
+            && $deeplink && ! preg_match('/^\s*(javascript|data|vbscript):/i', (string) ($deeplink['value'] ?? ''))
+            ? (string) $deeplink['value'] : null;
     @endphp
 
     <div class="space-y-5">
@@ -76,6 +81,19 @@
             </div>
 
             @if ($descriptor === 'QR_STRING')
+                @if ($shopeeDeeplink)
+                    <a href="{{ $shopeeDeeplink }}" target="_blank" rel="noopener"
+                        class="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-base font-extrabold text-white transition hover:bg-teal-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400">
+                        <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2h4"/>
+                        </svg>
+                        Buka ShopeePay
+                    </a>
+                    <p class="mt-2 text-center text-xs text-slate-400">Setujui permintaan pembayaran di aplikasi ShopeePay Anda.</p>
+                    <div class="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <span class="h-px flex-1 bg-white/10"></span> atau scan QR <span class="h-px flex-1 bg-white/10"></span>
+                    </div>
+                @endif
                 <div class="rounded-2xl bg-white p-4 shadow-lg sm:p-5">
                     <canvas data-qr-string="{{ $action['value'] }}" data-size="260" class="mx-auto block h-auto w-full max-w-[260px] rounded-lg bg-white"></canvas>
                 </div>
@@ -173,10 +191,14 @@
         <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <a href="{{ $otherMethodUrl }}"
                 class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-bold text-slate-200 transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400">Ganti metode</a>
-            <form method="POST" action="{{ $cancelUrl }}" onsubmit="return confirm('Batalkan tagihan ini dan pilih metode lain?')" class="sm:ml-auto">
+            <form method="POST" action="{{ $cancelUrl }}" class="sm:ml-auto">
                 @csrf
-                <button type="submit"
-                    class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-red-400/40 bg-red-500/10 px-5 py-3 text-sm font-bold text-red-300 transition hover:bg-red-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">Batalkan</button>
+                <x-confirm-dialog title="Batalkan tagihan ini?"
+                    message="Metode pembayaran ini dibatalkan dan Anda bisa memilih metode lain."
+                    confirm="Ya, batalkan" cancel="Kembali" tone="danger">
+                    <button type="submit"
+                        class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-red-400/40 bg-red-500/10 px-5 py-3 text-sm font-bold text-red-300 transition hover:bg-red-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">Batalkan</button>
+                </x-confirm-dialog>
             </form>
             <a href="https://wa.me/{{ config('store.whatsapp') }}" target="_blank" rel="noopener"
                 class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/15 px-5 py-3 text-sm font-bold text-teal-300 transition hover:bg-white/5 hover:text-teal-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400">Bantuan WhatsApp</a>
@@ -184,15 +206,20 @@
                 class="inline-flex min-h-[44px] items-center justify-center rounded-xl px-5 py-3 text-sm font-bold text-slate-400 transition hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400">Lihat detail pesanan</a>
         </div>
 
-        @if ($canSimulate)
+        @if ($ewalletTestHint || $canSimulate)
             <div class="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-5">
                 <p class="text-xs font-extrabold uppercase tracking-wider text-amber-300">MODE TEST</p>
-                <form method="POST" action="{{ $simulateUrl }}" class="mt-3">
-                    @csrf
-                    <button type="submit"
-                        class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-navy-950 transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Simulasikan pembayaran berhasil</button>
-                </form>
-                <p class="mt-3 text-xs text-amber-200/80">Hanya muncul di sandbox; tidak tampil di server production.</p>
+                @if ($ewalletTestHint)
+                    <p class="mt-2 text-sm leading-relaxed text-amber-100">{{ $ewalletTestHint }}</p>
+                @endif
+                @if ($canSimulate)
+                    <form method="POST" action="{{ $simulateUrl }}" class="mt-3">
+                        @csrf
+                        <button type="submit"
+                            class="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-navy-950 transition hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Simulasikan pembayaran berhasil</button>
+                    </form>
+                    <p class="mt-3 text-xs text-amber-200/80">Hanya muncul di sandbox; tidak tampil di server production.</p>
+                @endif
             </div>
         @endif
     </div>
