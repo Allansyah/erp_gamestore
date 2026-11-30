@@ -651,3 +651,13 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Verifikasi.** `php artisan test` di MySQL `mandor_test` lulus 298 tes (2.277 assertion) pada percobaan ulang setelah skema berubah saat percobaan pertama. `npm run build` berhasil dengan warning URL font Geist yang di-resolve saat runtime. Smoke test JS dengan DOM/Echo simulasi dan `git diff --check` lulus. Chrome headless berhenti saat startup di lingkungan ini.
 - **Langkah berikutnya.** Uji dari dua sesi browser dengan Reverb dev untuk melihat lonceng, toast, dan badge chat saat koneksi terputus lalu tersambung kembali.
 - **Rollback.** Kembalikan perubahan kode, view, route, dan tes dalam entri ini. Riwayat notifikasi database tetap kompatibel. Worktree `cx/realtime` tanpa commit atau push.
+## [2026-11-30] Desain ulang halaman pembayaran (OpenCode, worktree `oc/pay`)
+
+- **Masalah.** Alur bayar belum mobile-first dan belum memakai pola brand terbaru (kartu radio, progres, instruksi per kanal).
+- **Perubahan.** Checkout memakai ringkasan ringkas, kartu radio bermetode (QRIS/VA/e-wallet), tombol Bayar Sekarang sticky dengan total, dan catatan Xendit. Halaman bayar memakai header langkah, kode pesanan, hitung mundur dengan progress bar amber di bawah 1 menit, QR/VA/e-wallet per kanal (Salin → "Tersalin", accordion m-banking/ATM), status `aria-live`, aksi sekunder + bantuan WhatsApp. `already-paid` diselaraskan. Sumber kanal `payment-methods` kini `\App\Support\StoreSettings::enabledChannels()`; variabel, `name=`, route/action, `data-*`, `id`, dan skrip dipertahankan.
+- **File.** `resources/views/{payment/pay.blade.php,payment/checkout-simple.blade.php,payment/already-paid.blade.php,components/payment-methods.blade.php}`. Tanpa commit/push.
+- **DB/config.** Tidak ada perubahan. Test di `mandor_test` sesuai `phpunit.xml`; sandbox Xendit tidak dipanggil.
+- **Verifikasi.** `php artisan test --filter=Payment` → **56 lulus (366 assertion)**; `npm run build` sukses; `php artisan view:cache` lalu `view:clear` sukses; `git diff --check` bersih. Satu run awal gagal karena race skema DB bersama (1412/1054) saat worktree lain mengubah `mandor_test`; run ulang lulus.
+- **Catatan.** `App\Support\StoreSettings` belum ada di worktree ini (dibuat AI lain), sehingga render komponen akan gagal sementara sampai kelas itu tersedia. Tidak ada test `--filter=Payment` yang merender komponen tersebut.
+- **Langkah berikutnya.** Setelah `StoreSettings` masuk, jalankan UAT checkout (termasuk OVO dan fallback halaman Xendit) pada hasil integrasi.
+- **Rollback.** Kembalikan keempat view ke `HEAD` (`git checkout -- <file>`); tidak ada migration yang perlu dimundurkan.
