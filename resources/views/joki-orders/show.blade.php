@@ -26,6 +26,21 @@
                     @if ($order->service_snapshot['estimasi_waktu'] ?? null)
                         <p class="text-slate-400">Estimasi: <span class="text-white">{{ $order->service_snapshot['estimasi_waktu'] }}</span> <span class="text-xs">(perkiraan, bukan jaminan)</span></p>
                     @endif
+                    @if ($order->service_snapshot['package_requirement'] ?? null)
+                        <p class="text-slate-400">Syarat awal: <span class="text-white">{{ $order->service_snapshot['package_requirement'] }}</span></p>
+                    @endif
+                    @if ($target = $order->service_snapshot['package_target'] ?? null)
+                        <p class="text-slate-400">Target paket: <span class="text-white">{{ $target }}</span></p>
+                    @endif
+                    @if ($order->estimated_start_at || $order->estimated_finish_at || $order->canUpdateEstimate())
+                        @if ($order->status !== 'in_progress' || $order->estimated_start_at)
+                            <p class="text-slate-400">Perkiraan mulai: <span class="text-white">{{ $order->estimated_start_at?->format('d/m/Y H:i') ?? 'Belum ditentukan' }}</span></p>
+                        @endif
+                        <p class="text-slate-400">Perkiraan selesai: <span class="text-white">{{ $order->estimated_finish_at?->format('d/m/Y H:i') ?? 'Belum ditentukan' }}</span></p>
+                        @if ($order->estimated_start_at || $order->estimated_finish_at)
+                            <p class="text-xs text-slate-400">Zona waktu {{ config('app.timezone') }}</p>
+                        @endif
+                    @endif
                     <p class="text-slate-400">Penjoki: <span class="text-white">{{ $order->assignee?->name ?? 'Belum ditugaskan' }}</span></p>
                     @if ($order->notes)
                         <p class="text-slate-400">Catatan: <span class="text-white">{{ $order->notes }}</span></p>
@@ -108,7 +123,7 @@
                     <li class="p-4 rounded-xl bg-navy-800/50 border border-white/10 text-sm">
                         <div class="flex flex-wrap justify-between gap-2">
                             <span class="font-bold text-white">
-                                {{ $event->to_status ? (\App\Models\JokiOrder::STATUS_LABELS[$event->to_status] ?? $event->to_status) : ucfirst($event->type) }}
+                                {{ $event->type === 'estimate' ? 'Estimasi diperbarui' : ($event->to_status ? (\App\Models\JokiOrder::STATUS_LABELS[$event->to_status] ?? $event->to_status) : ucfirst($event->type)) }}
                             </span>
                             <span class="text-slate-400">{{ $event->created_at?->format('d M Y H:i') }}</span>
                         </div>
@@ -120,7 +135,12 @@
                         @endif
                         @if ($event->attachment_path)
                             <a href="{{ route('joki-orders.attachment', [$order, $event]) }}" target="_blank" rel="noopener"
-                                class="inline-block mt-2 text-teal-400 hover:text-teal-300 font-bold hover:underline">Lihat bukti</a>
+                                class="inline-block mt-2 text-teal-400 hover:text-teal-300 font-bold hover:underline">
+                                <img src="{{ route('joki-orders.attachment', [$order, $event]) }}" alt="Foto pembaruan pesanan"
+                                    loading="lazy" decoding="async" width="320" height="192"
+                                    class="mb-2 h-48 w-80 max-w-full rounded-lg bg-navy-900 object-contain">
+                                Lihat bukti ukuran penuh
+                            </a>
                         @endif
                     </li>
                 @endforeach

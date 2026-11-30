@@ -100,6 +100,17 @@
                                 </select>
                             </div>
 
+                            <div class="col-md-6 mb-3">
+                                <label for="package_requirement" class="form-label">Syarat awal paket</label>
+                                <input name="package_requirement" id="package_requirement" maxlength="255" class="form-control"
+                                    placeholder="Misalnya, mulai dari Epic V">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="package_target" class="form-label">Target atau hasil paket</label>
+                                <input name="package_target" id="package_target" maxlength="255" class="form-control"
+                                    placeholder="Misalnya, mencapai Legend V">
+                            </div>
+
                             {{-- Baris 4: Deskripsi --}}
                             <div class="col-md-12 mb-3">
                                 <label class="form-label">Deskripsi</label>
@@ -259,6 +270,8 @@
                     $('[name=judul]').val(res.judul);
                     $('[name=harga]').val(res.harga);
                     $('[name=estimasi_waktu]').val(res.estimasi_waktu);
+                    $('[name=package_requirement]').val(res.package_requirement);
+                    $('[name=package_target]').val(res.package_target);
                     $('[name=status]').val(res.status);
                     $('[name=deskripsi]').val(res.deskripsi);
 

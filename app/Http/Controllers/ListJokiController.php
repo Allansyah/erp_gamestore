@@ -22,17 +22,23 @@ class ListJokiController extends Controller
 
     public function store(Request $request)
     {
-        Gate::authorize('create joki/master-joki');
+        $creating = $request->input('mode_form') === 'Tambah';
+        Gate::authorize($creating ? 'create joki/master-joki' : 'update joki/master-joki');
 
-        $request->validate([
-            'game_id' => 'required',
+        $data = $request->validate([
+            'game_id' => 'required|integer|exists:kategori_game,id',
             'judul' => 'required|string|max:255',
-            'harga' => 'required|integer',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048', // Validasi gambar
+            'harga' => 'required|integer|min:0',
+            'estimasi_waktu' => 'nullable|string|max:255',
+            'package_requirement' => 'nullable|string|max:255',
+            'package_target' => 'nullable|string|max:255',
+            'deskripsi' => 'nullable|string',
+            'status' => 'sometimes|in:ready,proses,selesai,batal',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
-
-        $data = $request->except(['_token', 'mode_form', 'image']);
+        unset($data['image']);
         $data['is_active'] = $request->has('is_active');
+        $joki = $creating ? new ListJoki : ListJoki::findOrFail($request->input('id'));
 
         // Handle upload gambar
         if ($request->hasFile('image')) {
@@ -42,22 +48,16 @@ class ListJokiController extends Controller
             $data['image'] = $path;
         }
 
-        if ($request->mode_form === 'Tambah') {
-            ListJoki::create($data);
-            $msg = 'List Joki berhasil ditambahkan';
-        } else {
-            $joki = ListJoki::findOrFail($request->id);
-
-            // Hapus gambar lama jika upload gambar baru
-            if ($request->hasFile('image') && $joki->image) {
-                $joki->deleteImage();
-            }
-
-            $joki->update($data);
-            $msg = 'List Joki berhasil diupdate';
+        if (! $creating && $request->hasFile('image') && $joki->image) {
+            $joki->deleteImage();
         }
 
-        return response()->json(['success' => true, 'message' => $msg]);
+        $joki->fill($data)->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => $creating ? 'List Joki berhasil ditambahkan' : 'List Joki berhasil diupdate',
+        ]);
     }
 
     public function edit($id)

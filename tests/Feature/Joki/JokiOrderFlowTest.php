@@ -108,6 +108,13 @@ class JokiOrderFlowTest extends TestCase
     // JOK-01
     public function test_order_stores_snapshot_and_catalog_change_does_not_alter_it(): void
     {
+        DB::table('list_jokis')->where('id', $this->serviceId)->update([
+            'package_requirement' => 'Epic V',
+            'package_target' => 'Legend V',
+        ]);
+        $this->actingAs($this->customer)->get(route('joki.detail', $this->serviceId))
+            ->assertOk()->assertSee('Syarat awal')->assertSee('Target atau hasil paket')->assertSee('Legend V');
+
         $order = $this->order();
 
         $this->assertSame('waiting_payment', $order->status);
@@ -116,9 +123,71 @@ class JokiOrderFlowTest extends TestCase
         $this->assertSame('Joki Epic ke Legend', $order->service_snapshot['judul']);
         $this->assertStringStartsWith('JOKI-', $order->order_number);
 
-        DB::table('list_jokis')->where('id', $this->serviceId)->update(['harga' => 999999, 'judul' => 'Berubah']);
+        DB::table('list_jokis')->where('id', $this->serviceId)->update(['harga' => 999999, 'judul' => 'Berubah', 'package_target' => 'Mythic']);
         $this->assertSame(75000, $order->fresh()->amount);
         $this->assertSame('Joki Epic ke Legend', $order->fresh()->service_snapshot['judul']);
+        $this->assertSame('Epic V', $order->fresh()->service_snapshot['package_requirement']);
+        $this->assertSame('Legend V', $order->fresh()->service_snapshot['package_target']);
+    }
+
+    public function test_admin_sets_estimate_and_queue_flags_late_orders(): void
+    {
+        $this->freezeTime();
+        $order = $this->paidOrder();
+        $url = route('admin.joki-orders.estimate', $order);
+        $start = now()->addHour()->format('Y-m-d\TH:i');
+        $finish = now()->addHours(3)->format('Y-m-d\TH:i');
+        $data = [
+            'estimated_start_at' => $start,
+            'estimated_finish_at' => $finish,
+            'estimate_reason' => 'Penjoki tersedia setelah order sebelumnya.',
+        ];
+
+        $this->actingAs($this->joki)->patch($url, $data)->assertForbidden();
+        $this->actingAs($this->admin)->patch($url, array_replace($data, ['estimated_finish_at' => $start]))
+            ->assertSessionHas('error');
+        $this->assertNull($order->fresh()->estimated_finish_at);
+
+        $this->patch($url, $data)->assertSessionHas('success');
+        $order->refresh();
+        $this->assertSame($start, $order->estimated_start_at->format('Y-m-d\TH:i'));
+        $this->assertSame($finish, $order->estimated_finish_at->format('Y-m-d\TH:i'));
+        $this->assertDatabaseHas('joki_order_events', ['joki_order_id' => $order->id, 'type' => 'estimate']);
+        $this->patch($url, $data)->assertSessionHas('error');
+        $this->assertSame(1, $order->events()->where('type', 'estimate')->count());
+        $this->assertSame(1, $this->customer->notifications()
+            ->where('data->title', 'Estimasi pesanan diperbarui')->count());
+
+        $this->actingAs($this->customer)->get(route('joki-orders.show', $order))
+            ->assertOk()->assertSee('Perkiraan mulai')->assertSee('Perkiraan selesai')->assertSee($data['estimate_reason']);
+
+        $queue = route('admin.joki-orders.index', ['status' => 'overdue']);
+        $this->actingAs($this->admin)->get($queue)->assertOk()->assertDontSee($order->order_number);
+        $this->travel(2)->hours();
+        $this->get($queue)->assertOk()->assertSee($order->order_number);
+    }
+
+    public function test_estimate_notifies_worker_and_stays_visible_after_order_closes(): void
+    {
+        $this->freezeTime();
+        $order = $this->paidOrder();
+        $this->actingAs($this->admin)->post("/joki/orders/{$order->id}/assign", ['assigned_user_id' => $this->joki->id]);
+
+        $this->patch(route('admin.joki-orders.estimate', $order), [
+            'estimated_start_at' => now()->addHour()->format('Y-m-d\TH:i'),
+            'estimated_finish_at' => now()->addHours(2)->format('Y-m-d\TH:i'),
+            'estimate_reason' => 'Menunggu antrean penjoki.',
+        ])->assertSessionHas('success');
+
+        $this->assertSame(1, $this->joki->notifications()
+            ->where('data->title', 'Estimasi pesanan diperbarui')->count());
+
+        $finish = now()->addHours(2)->format('d/m/Y H:i');
+        $order->refresh()->update(['status' => 'completed', 'completed_at' => now()]);
+        $this->assertFalse($order->fresh()->canUpdateEstimate());
+
+        $this->actingAs($this->customer)->get(route('joki-orders.show', $order))
+            ->assertOk()->assertSee('Perkiraan selesai')->assertSee($finish);
     }
 
     public function test_two_buyers_of_same_service_have_independent_orders(): void

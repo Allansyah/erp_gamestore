@@ -2,7 +2,7 @@
 
 @section('content')
     @php
-        $filters = ['' => 'Semua', 'active' => 'Aktif', 'unassigned' => 'Belum ditugaskan'] + \App\Models\JokiOrder::STATUS_LABELS;
+        $filters = ['' => 'Semua', 'active' => 'Aktif', 'unassigned' => 'Belum ditugaskan', 'overdue' => 'Lewat estimasi'] + \App\Models\JokiOrder::STATUS_LABELS;
         unset($filters['waiting_payment']);
     @endphp
 
@@ -81,7 +81,12 @@
                                 <td>{{ $order->service_snapshot['judul'] ?? '-' }}<br><small class="text-muted">{{ $order->service_snapshot['game'] ?? '' }}</small></td>
                                 <td>{{ $order->user?->name }}</td>
                                 <td>{!! $order->assignee ? e($order->assignee->name) : '<span class="badge badge-light-warning">Belum ditugaskan</span>' !!}</td>
-                                <td><span class="badge badge-light-primary">{{ $order->statusLabel() }}</span></td>
+                                <td>
+                                    <span class="badge badge-light-primary">{{ $order->statusLabel() }}</span>
+                                    @if ($order->isEstimateOverdue())
+                                        <span class="badge badge-light-warning">Lewat estimasi</span>
+                                    @endif
+                                </td>
                                 <td><span class="badge badge-light">{{ $order->paymentLabel() }}</span></td>
                                 <td>Rp {{ number_format($order->amount, 0, ',', '.') }}</td>
                                 <td>{{ $order->created_at->format('d M Y H:i') }}</td>

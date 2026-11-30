@@ -59,6 +59,8 @@ class JokiOrderController extends Controller
                     'game' => $listJoki->game?->name,
                     'harga' => (int) $listJoki->harga,
                     'estimasi_waktu' => $listJoki->estimasi_waktu,
+                    'package_requirement' => $listJoki->package_requirement,
+                    'package_target' => $listJoki->package_target,
                 ],
                 'game_user_id' => $data['game_user_id'],
                 'notes' => $data['notes'] ?? null,

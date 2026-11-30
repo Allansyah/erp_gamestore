@@ -182,6 +182,7 @@ Route::middleware(['auth', 'staff'])->group(
             Route::get('/', 'index')->name('index');
             Route::get('/{order}', 'show')->name('show');
             Route::post('/{order}/assign', 'assign')->name('assign');
+            Route::patch('/{order}/estimate', 'updateEstimate')->name('estimate');
             Route::post('/{order}/start', 'start')->name('start');
             Route::post('/{order}/release', 'release')->name('release');
             Route::post('/{order}/progress', 'progress')->name('progress');

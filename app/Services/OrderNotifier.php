@@ -55,6 +55,12 @@ class OrderNotifier
                 $customer('Pembayaran joki diterima', "Pembayaran {$number} berhasil. Pesanan masuk antrean dan segera ditugaskan ke penjoki.", true),
                 $managers('Order joki baru', "{$number} sudah dibayar dan menunggu penugasan penjoki."),
             ],
+            $event->type === 'estimate' => [
+                $customer('Estimasi pesanan diperbarui', "Periksa perkiraan pengerjaan terbaru untuk {$number}."),
+                $order->assignee
+                    ? $worker('Estimasi pesanan diperbarui', "Admin memperbarui perkiraan pengerjaan {$number}.")
+                    : null,
+            ],
             $event->type === 'assign' => [
                 $worker('Order baru ditugaskan', "Anda ditugaskan mengerjakan {$number}."),
                 $customer('Penjoki ditugaskan', "Pesanan {$number} sudah ditugaskan ke penjoki."),
