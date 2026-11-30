@@ -29,19 +29,11 @@ class OrderNotifier
         }
     }
 
-    public static function transactionPaid(Transaction $tx, string $outcome): void
+    public static function transactionPaid(Transaction $tx): void
     {
         try {
-            $url = route('payment.success', $tx->id);
-            if ($outcome === 'paid') {
-                Notify::user($tx->user, new SystemNotification('payment', 'Pembayaran diterima',
-                    "Pembayaran {$tx->transaction_id} berhasil. Detail akun bisa dilihat di halaman pesanan.", $url, true));
-            } elseif ($outcome === 'exception') {
-                Notify::user($tx->user, new SystemNotification('payment', 'Pembayaran diterima — perlu ditinjau admin',
-                    "Pembayaran {$tx->transaction_id} masuk setelah akun tidak tersedia. Admin akan menghubungi Anda untuk penggantian atau refund.", route('payment.history'), true));
-                Notify::managers(new SystemNotification('payment_exception', 'Pembayaran perlu ditinjau',
-                    "Transaksi {$tx->transaction_id} dibayar tetapi akun sudah tidak tersedia (exception).", route('finance.index')));
-            }
+            Notify::user($tx->user, new SystemNotification('payment', 'Pembayaran diterima',
+                "Pembayaran {$tx->transaction_id} berhasil. Detail akun bisa dilihat di halaman pesanan.", route('payment.success', $tx), true));
         } catch (\Throwable $e) {
             Log::error('Gagal mengirim notifikasi pembayaran akun', ['transaction_id' => $tx->id, 'error' => $e->getMessage()]);
         }

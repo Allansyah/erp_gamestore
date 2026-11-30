@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Payments\XenditPayments;
+use App\Services\RefundService;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -171,6 +172,11 @@ class JokiOrder extends Model
         DB::transaction(function () use ($to, $actor, $note, $changes, $type, $attachment, &$event) {
             $fresh = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
 
+            $canManageRefundCancellation = $to === 'cancelled' && $actor?->can('update finance/refunds');
+            if ((! $actor || ! $fresh->isManagedBy($actor)) && ! $canManageRefundCancellation && RefundService::openFor($fresh, lock: true)) {
+                throw new DomainException('Pesanan sedang dalam proses refund');
+            }
+
             if (! $fresh->canTransitionTo($to)) {
                 throw new DomainException("Status order tidak bisa diubah dari {$fresh->statusLabel()} ke " . (self::STATUS_LABELS[$to] ?? $to) . '.');
             }
@@ -192,15 +198,16 @@ class JokiOrder extends Model
             ]);
         });
 
-        // Di luar transaksi: kegagalan notifikasi tidak membatalkan perubahan status
-        try {
-            \App\Services\JokiViolationMonitor::check($event);
-        } catch (\Throwable $e) {
-            \Log::error('Gagal memeriksa indikator pelanggaran penjoki', ['order_id' => $this->id, 'error' => $e->getMessage()]);
-        }
-
         $this->refresh();
-        \App\Services\OrderNotifier::jokiEvent($this, $event);
+        DB::afterCommit(function () use ($event) {
+            try {
+                \App\Services\JokiViolationMonitor::check($event);
+            } catch (\Throwable $e) {
+                \Log::error('Gagal memeriksa indikator pelanggaran penjoki', ['order_id' => $this->id, 'error' => $e->getMessage()]);
+            }
+
+            \App\Services\OrderNotifier::jokiEvent($this, $event);
+        });
 
         return $this;
     }

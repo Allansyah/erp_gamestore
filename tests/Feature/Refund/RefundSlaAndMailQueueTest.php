@@ -59,7 +59,12 @@ class RefundSlaAndMailQueueTest extends TestCase
         $this->assertFalse($requested->isOverdue());
 
         // Disetujui tanpa rekening → belum ada batas transfer
-        $noBank = $this->refund(['status' => 'approved', 'reviewed_at' => now()->subDays(5)]);
+        $otherTransaction = $this->tx->replicate();
+        $otherTransaction->transaction_id = 'INV-SLA-NO-BANK';
+        $otherTransaction->save();
+        $noBank = $this->refund([
+            'refundable_id' => $otherTransaction->id, 'status' => 'approved', 'reviewed_at' => now()->subDays(5),
+        ]);
         $this->assertNull($noBank->deadline());
 
         // Rekening dilengkapi belakangan → batas 48 jam dihitung dari rekening lengkap

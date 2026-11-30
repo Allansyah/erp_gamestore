@@ -9,7 +9,7 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- * Pengajuan refund untuk order joki atau pembelian akun (keputusan owner: refund 100%).
+ * Pengajuan refund untuk order joki atau pembelian akun.
  * Alur: requested → approved → completed, atau requested → rejected.
  * Pembatalan oleh admin langsung dibuat 'approved' (customer tinggal melengkapi rekening).
  */
@@ -17,11 +17,18 @@ class RefundRequest extends Model
 {
     use LogsActivity;
 
-    public const OPEN = ['requested', 'approved'];
+    public const OPEN = ['requested', 'approved', 'transferring'];
+
+    public const REASONS = [
+        'login_failed' => 'Tidak bisa login',
+        'not_as_described' => 'Isi akun tidak sesuai deskripsi',
+        'hackback' => 'Akun ditarik pemilik lama',
+    ];
 
     public const STATUS_LABELS = [
         'requested' => 'Diajukan',
         'approved' => 'Disetujui — menunggu transfer',
+        'transferring' => 'Sedang ditransfer',
         'rejected' => 'Ditolak',
         'completed' => 'Selesai — dana dikirim',
     ];
@@ -29,12 +36,16 @@ class RefundRequest extends Model
     protected $fillable = [
         'user_id', 'refundable_type', 'refundable_id', 'amount', 'initiated_by', 'status', 'reason',
         'bank_name', 'account_number', 'account_holder', 'bank_completed_at', 'reviewed_by', 'reviewed_at', 'admin_note',
+        'reason_code', 'evidence_paths', 'store_fault', 'claimed_by', 'claimed_at', 'open_key',
         'transfer_reference', 'transfer_proof_path', 'completed_by', 'completed_at',
     ];
 
     protected $hidden = ['account_number'];
 
     protected $casts = [
+        'evidence_paths' => 'array',
+        'store_fault' => 'boolean',
+        'claimed_at' => 'datetime',
         'amount' => 'integer',
         'account_number' => 'encrypted',
         'reviewed_at' => 'datetime',
@@ -42,11 +53,30 @@ class RefundRequest extends Model
         'completed_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (self $refund) {
+            $refund->open_key = $refund->isOpen()
+                ? $refund->refundable_type . ':' . $refund->refundable_id
+                : null;
+        });
+    }
+
+    public function reasonLabel(): ?string
+    {
+        return self::REASONS[$this->reason_code] ?? null;
+    }
+
+    public function claimer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'claimed_by');
+    }
+
     // Nomor rekening tidak dicatat di activity log
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('refund')
-            ->logOnly(['status', 'amount', 'transfer_reference', 'reviewed_by', 'completed_by'])
+            ->logOnly(['status', 'amount', 'transfer_reference', 'reviewed_by', 'completed_by', 'store_fault', 'claimed_by'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 

@@ -15,7 +15,6 @@ use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
- * Keputusan owner 2026-11-27: refund 100%, alur sama untuk joki & pembelian akun.
  * Customer ajukan (alasan + rekening) → admin setujui/tolak → admin transfer + bukti → selesai.
  */
 class RefundRequestFlowTest extends TestCase
@@ -124,6 +123,8 @@ class RefundRequestFlowTest extends TestCase
         $this->assertSame('refund_pending', $this->order->fresh()->payment_status);
         $this->assertSame(1, $this->customer->notifications()->count());
 
+        $this->actingAs($this->admin)->post(route('admin.refunds.claim', $refund))->assertSessionHas('success');
+
         // Bukti transfer wajib
         $this->actingAs($this->admin)->post("/finance/refunds/{$refund->id}/complete", ['transfer_reference' => 'TRF-9'])->assertSessionHasErrors('proof');
         $this->actingAs($this->admin)->post("/finance/refunds/{$refund->id}/complete", [
@@ -168,7 +169,7 @@ class RefundRequestFlowTest extends TestCase
 
     public function test_account_purchase_refund_follows_same_flow(): void
     {
-        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", ['reason' => 'Akun tidak bisa login sama sekali', 'agree' => '1'] + self::BANK)
+        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $this->accountRequest())
             ->assertRedirect(route('refunds.index'));
         $refund = RefundRequest::firstOrFail();
         $this->assertSame(50000, $refund->amount);
@@ -177,6 +178,7 @@ class RefundRequestFlowTest extends TestCase
         $this->assertSame('refund_pending', $this->tx->fresh()->status);
         $this->assertSame('paid', $this->tx->fresh()->status_before_refund);
 
+        $this->actingAs($this->admin)->post(route('admin.refunds.claim', $refund))->assertSessionHas('success');
         $this->actingAs($this->admin)->post("/finance/refunds/{$refund->id}/complete", [
             'transfer_reference' => 'TRF-AKUN', 'proof' => UploadedFile::fake()->image('b.png'),
         ])->assertSessionHas('success');
@@ -192,31 +194,35 @@ class RefundRequestFlowTest extends TestCase
             ->assertSessionHas('error');
 
         $this->tx->update(['status' => 'pending']);
-        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", ['reason' => 'Belum bayar tapi refund', 'agree' => '1'] + self::BANK)
+        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $this->accountRequest())
             ->assertSessionHas('error');
 
         $this->assertSame(0, RefundRequest::count());
     }
 
     // Keputusan owner: komplain/refund pembelian akun maksimal 3 hari sejak dibayar
-    public function test_account_refund_window_is_three_days_except_exception_status(): void
+    public function test_paid_account_refund_window_is_three_days(): void
     {
-        $data = ['reason' => 'Akun tidak bisa login sama sekali', 'agree' => '1'] + self::BANK;
+        $data = $this->accountRequest();
 
         $this->tx->update(['paid_at' => now()->subDays(3)->subHour()]);
         $this->actingAs($this->customer)->get("/refund/ajukan/akun/{$this->tx->id}")->assertOk()->assertSee('3 hari');
         $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $data)->assertSessionHas('error');
         $this->assertSame(0, RefundRequest::count());
 
-        // Kesalahan toko (akun tidak tersedia setelah bayar) tetap boleh walau lewat 3 hari
-        $this->tx->update(['status' => 'exception']);
-        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $data)->assertRedirect(route('refunds.index'));
+        $this->tx->update(['paid_at' => now()->subDays(2)]);
+        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $this->accountRequest())->assertRedirect(route('refunds.index'));
+        $this->assertSame(1, RefundRequest::count());
+    }
 
-        // Masih dalam 3 hari → boleh
-        $this->tx->update(['status' => 'paid', 'paid_at' => now()->subDays(2)]);
-        RefundRequest::query()->update(['status' => 'rejected']);
-        $this->actingAs($this->customer)->post("/refund/ajukan/akun/{$this->tx->id}", $data)->assertRedirect(route('refunds.index'));
-        $this->assertSame(2, RefundRequest::count());
+    private function accountRequest(): array
+    {
+        return [
+            'reason' => 'Akun tidak bisa login sama sekali',
+            'reason_code' => 'login_failed',
+            'evidence' => [UploadedFile::fake()->image('login.png')],
+            'agree' => '1',
+        ] + self::BANK;
     }
 
     public function test_only_refund_managers_can_access_admin_pages(): void

@@ -31,8 +31,11 @@
                             </div>
                         </div>
 
+                        @if ($refund->reason_code)
+                            <p class="text-slate-300 mt-3">Alasan: {{ $refund->reasonLabel() }}</p>
+                        @endif
                         @if ($refund->reason)
-                            <p class="text-slate-300 mt-3">Alasan: {{ $refund->reason }}</p>
+                            <p class="text-slate-300 mt-3">{{ $refund->reason_code ? 'Keterangan' : 'Alasan' }}: {{ $refund->reason }}</p>
                         @endif
                         @if ($refund->status === 'rejected' && $refund->admin_note)
                             <p class="text-red-300 mt-2">Alasan penolakan: {{ $refund->admin_note }}</p>

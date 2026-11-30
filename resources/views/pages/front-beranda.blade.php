@@ -50,7 +50,7 @@
                 </div>
                 <div class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm text-slate-400">
                     <span class="flex items-center gap-2"><svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>Pembayaran otomatis</span>
-                    <span class="flex items-center gap-2"><svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>Refund 100%</span>
+                    <span class="flex items-center gap-2"><svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>Refund jelas &amp; adil</span>
                     <span class="flex items-center gap-2"><svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>Tanpa minta password/OTP</span>
                 </div>
             </div>
@@ -184,7 +184,7 @@
             <div class="flex items-end justify-between gap-4 mb-6">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-bold">Jasa Joki</h2>
-                    <p class="mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">Harga tetap sesuai katalog. Bisa refund 100% selama pesanan belum selesai.</p>
+                    <p class="mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">Harga tetap sesuai katalog. Refund mengikuti progres: belum mulai 100%, sudah mulai {{ config('store.joki_refund_started_percent', 50) }}%, selesai → pengerjaan ulang.</p>
                 </div>
                 <a href="{{ route('joki.index') }}" class="text-sm font-bold text-teal-400 hover:text-teal-300 shrink-0">Semua layanan →</a>
             </div>
@@ -219,7 +219,7 @@
                         ['Pilih akun', 'Cari game, cek detail akun, lalu klik Beli. Wajib login & email terverifikasi.'],
                         ['Bayar ≤ ' . \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES . ' menit', 'Bayar di halaman Xendit (VA, e-wallet, QRIS). Akun dikunci untukmu selama tagihan aktif.'],
                         ['Terima data akun', 'Setelah Xendit mengonfirmasi pembayaran, data login tampil di detail pesanan.'],
-                        ['Ada masalah?', 'Ajukan komplain/refund maksimal ' . config('store.account_complaint_days') . ' hari sejak bayar. Refund 100%.'],
+                        ['Ada masalah?', 'Ajukan komplain/refund maksimal ' . config('store.account_complaint_days') . ' hari sejak bayar dengan alasan dan bukti screenshot.'],
                     ],
                     'joki' => [
                         ['Pilih layanan', 'Isi ID/username game & catatan. Kami tidak pernah meminta password atau OTP.'],
@@ -251,7 +251,7 @@
                 $trust = [
                     ['Pembayaran diverifikasi', 'Status lunas hanya dari konfirmasi resmi Xendit, bukan dari screenshot.', 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'],
                     ['Data akun dienkripsi', 'Data login akun disimpan terenkripsi dan hanya bisa dibuka pembelinya.', 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'],
-                    ['Refund 100%', 'Ditinjau maks. ' . config('store.refund_review_hours') . ' jam, dana dikirim maks. ' . config('store.refund_transfer_hours') . ' jam setelah disetujui.', 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'],
+                    ['Refund Jelas & Adil', 'Alasan dan bukti diverifikasi maks. ' . config('store.refund_review_hours') . ' jam, dana dikirim maks. ' . config('store.refund_transfer_hours') . ' jam setelah disetujui dan rekening lengkap.', 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'],
                     ['Admin ' . config('store.chat_hours'), 'Chat per pesanan dengan admin & penjoki, plus WhatsApp CS.', 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z'],
                 ];
             @endphp
@@ -306,7 +306,7 @@
                     ['Kenapa batas bayarnya singkat?', 'Selama tagihan aktif, akun dikunci khusus untukmu. Batas ' . \App\Http\Controllers\PaymentController::PAYMENT_TIMEOUT_MINUTES . ' menit mencegah akun tertahan terlalu lama sehingga pembeli lain tetap bisa membeli.'],
                     ['Apakah penjoki meminta password akun saya?', 'Tidak. Kami hanya meminta ID/username game dan catatan. Jangan pernah mengirim password, PIN, atau OTP — chat kami otomatis menolak pesan seperti itu.'],
                     ['Saya lupa password, bagaimana?', 'Di halaman masuk klik "Lupa Password" lalu buka link yang dikirim ke email Anda. Bila masih login, buka Profil & Keamanan dan klik "Kirim link reset ke email saya".'],
-                    ['Bagaimana cara refund?', 'Buka Pesanan Saya → Komplain/Refund, isi alasan dan rekening. Refund 100%: ditinjau maks. ' . config('store.refund_review_hours') . ' jam, dana dikirim maks. ' . config('store.refund_transfer_hours') . ' jam setelah disetujui dan rekening lengkap.'],
+                    ['Bagaimana cara refund?', 'Buka Pesanan Saya → Komplain/Refund, pilih alasan, unggah bukti (wajib untuk akun), lalu isi rekening. Ditinjau maks. ' . config('store.refund_review_hours') . ' jam, dana dikirim maks. ' . config('store.refund_transfer_hours') . ' jam setelah disetujui dan rekening lengkap.'],
                 ];
             @endphp
             <div class="space-y-3">

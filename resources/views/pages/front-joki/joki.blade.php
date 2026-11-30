@@ -14,7 +14,7 @@
                 </div>
                 <h1 class="text-4xl md:text-6xl font-extrabold mb-4">Layanan Joki Game</h1>
                 <p class="text-slate-400 text-lg max-w-xl mx-auto">Cukup ID/username game, tanpa password atau OTP.
-                    Pantau progres & bukti selesai di Pesanan Saya, refund 100% selama pesanan belum selesai.</p>
+                    Pantau progres &amp; bukti selesai di Pesanan Saya. Refund mengikuti progres: belum mulai 100%, sudah mulai {{ config('store.joki_refund_started_percent', 50) }}%, selesai → pengerjaan ulang.</p>
             </div>
 
             {{-- Grid Game Categories --}}

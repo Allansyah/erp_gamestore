@@ -10,6 +10,7 @@ use App\Services\RefundService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Phase 3 — sisi admin & penjoki (JOK-03/04/05).
@@ -132,7 +133,7 @@ class JokiOrderAdminController extends Controller
 
         $path = $this->storeAttachment($request, $order);
 
-        return $this->run(fn () => $order->transition('in_progress', $request->user(), $data['note'], [], 'progress', $path), 'Progres dicatat.');
+        return $this->run(fn () => $order->transition('in_progress', $request->user(), $data['note'], [], 'progress', $path), 'Progres dicatat.', $path);
     }
 
     // Kirim bukti selesai → menunggu konfirmasi pembeli (auto-selesai setelah AUTO_COMPLETE_DAYS hari)
@@ -150,7 +151,7 @@ class JokiOrderAdminController extends Controller
 
         $path = $this->storeAttachment($request, $order);
 
-        return $this->run(fn () => $order->transition('awaiting_confirmation', $request->user(), $data['note'], ['dispute_reason' => null], 'status', $path), 'Bukti terkirim. Menunggu konfirmasi pembeli.');
+        return $this->run(fn () => $order->transition('awaiting_confirmation', $request->user(), $data['note'], ['dispute_reason' => null], 'status', $path), 'Bukti terkirim. Menunggu konfirmasi pembeli.', $path);
     }
 
     // Admin: kerjakan ulang (dari menunggu konfirmasi/komplain)
@@ -192,12 +193,8 @@ class JokiOrderAdminController extends Controller
 
         // Order yang sudah dibayar → pengajuan refund 'disetujui' dibuat otomatis (100%, keputusan owner);
         // transfer diproses di menu Finance > Refund setelah rekening pembeli lengkap.
-        return $this->run(function () use ($order, $request, $data) {
-            $order->cancelByAdmin($request->user(), $data['reason']);
-            if ($order->fresh()->payment_status === 'refund_pending') {
-                RefundService::adminInitiated($order, $request->user(), $data['reason']);
-            }
-        }, 'Order dibatalkan. Refund 100% diproses di menu Finance › Refund.');
+        return $this->run(fn () => RefundService::adminInitiated($order, $request->user(), $data['reason']),
+            'Order dibatalkan. Refund 100% diproses di menu Finance › Refund.');
     }
 
     // Yang bisa ditugaskan: role Joki, Administrator, Superuser (owner tunggal bisa mengerjakan sendiri); penjoki yang di-ban dikecualikan
@@ -213,11 +210,15 @@ class JokiOrderAdminController extends Controller
         return $request->hasFile('attachment') ? $request->file('attachment')->store('joki-proofs/' . $order->id, 'local') : null;
     }
 
-    private function run(callable $action, string $message)
+    private function run(callable $action, string $message, ?string $attachment = null)
     {
         try {
             $action();
         } catch (DomainException $e) {
+            if ($attachment) {
+                Storage::disk('local')->delete($attachment);
+            }
+
             return back()->with('error', $e->getMessage());
         }
 

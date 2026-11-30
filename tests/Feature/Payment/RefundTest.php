@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Payment;
 
+use App\Models\RefundRequest;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -39,65 +42,64 @@ class RefundTest extends TestCase
 
     public function test_full_refund_flow_requires_reference_and_is_logged(): void
     {
-        $this->actingAs($this->owner)->postJson("/finance/refund/{$this->tx->id}/request", [
-            'refund_amount' => 50000, 'refund_reason' => 'Akun ditarik pemilik lama',
+        Storage::fake('local');
+        $this->actingAs($this->owner)->postJson(route('admin.refunds.initiate', $this->tx), [
+            'reason' => 'Akun ditarik pemilik lama',
         ])->assertOk();
         $this->assertSame('refund_pending', $this->tx->fresh()->status);
 
-        // Tidak bisa refunded tanpa referensi bukti
-        $this->actingAs($this->owner)->postJson("/finance/refund/{$this->tx->id}/confirm", [])->assertStatus(422);
+        $refund = RefundRequest::firstOrFail();
+        $this->post(route('admin.refunds.bank', $refund), [
+            'bank_name' => 'BCA', 'account_number' => '1234567890', 'account_holder' => 'Pembeli',
+        ])->assertSessionHas('success');
+        $this->post(route('admin.refunds.claim', $refund))->assertSessionHas('success');
+        $this->postJson(route('admin.refunds.complete', $refund), [])->assertUnprocessable()
+            ->assertJsonValidationErrors(['transfer_reference', 'proof']);
         $this->assertSame('refund_pending', $this->tx->fresh()->status);
 
-        $this->actingAs($this->owner)->postJson("/finance/refund/{$this->tx->id}/confirm", ['refund_reference' => 'TRF-123'])->assertOk();
+        $this->post(route('admin.refunds.complete', $refund), [
+            'transfer_reference' => 'TRF-123', 'proof' => UploadedFile::fake()->image('transfer.png'),
+        ])->assertSessionHas('success');
 
         $tx = $this->tx->fresh();
         $this->assertSame('refunded', $tx->status);
         $this->assertSame('TRF-123', $tx->refund_reference);
         $this->assertSame($this->owner->id, $tx->refunded_by);
-        $this->assertSame(2, DB::table('activity_log')->where('log_name', 'refund')->where('subject_type', Transaction::class)->count());
-
-        // Jalur Finance lama ikut mencatat & menutup pengajuan refund (menu Finance › Refund)
-        $request = \App\Models\RefundRequest::firstOrFail();
-        $this->assertSame('completed', $request->status);
-        $this->assertSame('TRF-123', $request->transfer_reference);
+        $this->assertDatabaseHas('activity_log', [
+            'log_name' => 'refund', 'subject_type' => RefundRequest::class, 'subject_id' => $refund->id, 'event' => 'updated',
+        ]);
+        $this->assertSame('completed', $refund->fresh()->status);
+        $this->assertSame('TRF-123', $refund->fresh()->transfer_reference);
     }
 
-    public function test_refund_amount_cannot_exceed_paid_amount(): void
+    public function test_refund_initiation_validates_reason_and_uses_paid_amount(): void
     {
-        $this->actingAs($this->owner)->postJson("/finance/refund/{$this->tx->id}/request", [
-            'refund_amount' => 999999, 'refund_reason' => 'x',
-        ])->assertStatus(422);
-
+        $url = route('admin.refunds.initiate', $this->tx);
+        $this->actingAs($this->owner)->postJson($url, ['reason' => 'pendek'])
+            ->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->assertSame('paid', $this->tx->fresh()->status);
-    }
 
-    public function test_cancelled_refund_returns_to_review(): void
-    {
-        $this->actingAs($this->owner)->postJson("/finance/refund/{$this->tx->id}/request", ['refund_amount' => 1000, 'refund_reason' => 'x']);
-        $this->actingAs($this->owner)->postJson("/finance/refund/{$this->tx->id}/cancel")->assertOk();
-
-        $this->assertSame('exception', $this->tx->fresh()->status);
+        $this->postJson($url, ['reason' => 'Akun tidak bisa digunakan', 'refund_amount' => 999999])->assertOk();
+        $this->assertSame(50000, $this->tx->fresh()->refund_amount);
     }
 
     public function test_cannot_refund_unpaid_transaction(): void
     {
         $this->tx->update(['status' => 'expired']);
 
-        $this->actingAs($this->owner)->postJson("/finance/refund/{$this->tx->id}/request", ['refund_amount' => 1000, 'refund_reason' => 'x'])
-            ->assertStatus(422);
+        $this->actingAs($this->owner)->postJson(route('admin.refunds.initiate', $this->tx), ['reason' => 'Alasan refund cukup panjang'])
+            ->assertUnprocessable();
     }
 
-    public function test_staff_without_update_finance_and_customers_are_forbidden(): void
+    public function test_staff_with_legacy_update_finance_permission_and_customers_are_forbidden(): void
     {
         $admin = User::factory()->create();
         $admin->assignRole('Administrator');
-        $admin->givePermissionTo('read finance');
+        $admin->givePermissionTo(Permission::findOrCreate('update finance', 'web'));
 
-        $this->actingAs($admin)->postJson("/finance/refund/{$this->tx->id}/request", ['refund_amount' => 1000, 'refund_reason' => 'x'])
-            ->assertForbidden();
-        $this->actingAs(User::factory()->create())->postJson("/finance/refund/{$this->tx->id}/confirm", ['refund_reference' => 'x'])
-            ->assertForbidden();
-
+        $url = route('admin.refunds.initiate', $this->tx);
+        $this->actingAs($admin)->postJson($url, ['reason' => 'Alasan refund cukup panjang'])->assertForbidden();
+        $this->actingAs(User::factory()->create())->postJson($url, ['reason' => 'Alasan refund cukup panjang'])->assertForbidden();
         $this->assertSame('paid', $this->tx->fresh()->status);
     }
 
@@ -106,6 +108,14 @@ class RefundTest extends TestCase
         $this->tx->update(['status' => 'refunded']);
 
         $this->assertSame(0, (int) Transaction::where('status', 'paid')->sum('amount'));
+    }
+
+    public function test_finance_page_links_to_the_refund_module_and_uses_the_new_form_route(): void
+    {
+        $this->actingAs($this->owner)->get(route('finance.index'))
+            ->assertOk()->assertSee(route('admin.refunds.index'), false)
+            ->assertSee(route('admin.refunds.initiate', '__ID__'), false)
+            ->assertDontSee('refund-action', false);
     }
 
     public function test_finance_list_escapes_customer_name(): void

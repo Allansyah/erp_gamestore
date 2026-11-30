@@ -147,7 +147,7 @@ class AccountPaymentFlowTest extends TestCase
         $this->assertSame('expired', $other->fresh()->status);
     }
 
-    public function test_late_payment_after_account_sold_becomes_exception_without_credentials(): void
+    public function test_late_payment_after_account_sold_enters_refund_without_credentials(): void
     {
         $winner = User::factory()->create();
         $late = User::factory()->create();
@@ -157,7 +157,8 @@ class AccountPaymentFlowTest extends TestCase
 
         $this->webhook()->assertOk()->assertJson(['status' => 'exception']);
 
-        $this->assertSame('exception', $lateTx->fresh()->status);
+        $this->assertSame('refund_pending', $lateTx->fresh()->status);
+        $this->assertSame('exception', $lateTx->fresh()->status_before_refund);
         $this->assertSame(1, Transaction::where('status', 'paid')->count());
 
         // Pembeli terlambat tidak melihat kredensial

@@ -11,7 +11,9 @@ use App\Services\RefundService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
+use Throwable;
 
 /**
  * Pengelolaan refund (Superuser/Administrator): tinjau, setujui/tolak, transfer + bukti.
@@ -54,7 +56,7 @@ class RefundAdminController extends Controller
     public function show(RefundRequest $refund)
     {
         Gate::authorize('read finance/refunds');
-        $refund->load(['user', 'refundable', 'reviewer', 'completer']);
+        $refund->load(['user', 'refundable', 'reviewer', 'completer', 'claimer']);
         $title = 'Refund ' . $refund->referenceNumber();
         $history = Activity::where('subject_type', RefundRequest::class)->where('subject_id', $refund->id)->with('causer')->oldest('id')->get();
 
@@ -64,9 +66,12 @@ class RefundAdminController extends Controller
     public function approve(Request $request, RefundRequest $refund)
     {
         Gate::authorize('update finance/refunds');
-        $data = $request->validate(['note' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:1000'],
+            'store_fault' => ['sometimes', 'boolean'],
+        ]);
 
-        return $this->run(fn () => RefundService::approve($refund, $request->user(), $data['note'] ?? null), 'Refund disetujui. Pesanan dibatalkan; lanjutkan transfer.');
+        return $this->run(fn () => RefundService::approve($refund, $request->user(), $data['note'] ?? null, $request->boolean('store_fault')), 'Refund disetujui. Pesanan dibatalkan; lanjutkan transfer.');
     }
 
     public function reject(Request $request, RefundRequest $refund)
@@ -86,6 +91,55 @@ class RefundAdminController extends Controller
         return $this->run(fn () => RefundService::updateBank($refund, $data, $request->user()), 'Data rekening disimpan.');
     }
 
+    public function initiate(Request $request, Transaction $transaction)
+    {
+        Gate::authorize('update finance/refunds');
+        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:1000']]);
+
+        try {
+            $refund = RefundService::adminInitiated($transaction, $request->user(), $data['reason']);
+        } catch (DomainException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['url' => route('admin.refunds.show', $refund)]);
+        }
+
+        return redirect()->route('admin.refunds.show', $refund)->with('success', 'Pengajuan refund oleh admin diproses.');
+    }
+
+    public function claim(Request $request, RefundRequest $refund)
+    {
+        Gate::authorize('update finance/refunds');
+
+        return $this->run(fn () => RefundService::claim($refund, $request->user()), 'Tugas transfer diambil.');
+    }
+
+    public function release(Request $request, RefundRequest $refund)
+    {
+        Gate::authorize('update finance/refunds');
+
+        return $this->run(fn () => RefundService::release($refund, $request->user()), 'Tugas transfer dilepas.');
+    }
+
+    public function secure(Request $request, RefundRequest $refund)
+    {
+        Gate::authorize('update finance/refunds');
+        $data = $request->validate([
+            'password_changed' => ['accepted'],
+            'email_changed' => ['accepted'],
+            'recovery_checked' => ['accepted'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        return $this->run(fn () => RefundService::secure($refund, $request->user(), $data['note'] ?? null), 'Akun diamankan dan kembali ke katalog.');
+    }
+
     public function complete(Request $request, RefundRequest $refund)
     {
         Gate::authorize('update finance/refunds');
@@ -94,14 +148,19 @@ class RefundAdminController extends Controller
             'proof' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        if ($refund->status !== 'approved' || ! $refund->hasBankDetails()) {
-            return back()->with('error', 'Refund harus disetujui dan data rekening lengkap sebelum ditandai selesai.');
+        $path = $request->file('proof')->store('refund-proofs/' . $refund->id, 'local');
+        if ($path === false) {
+            return back()->with('error', 'Bukti transfer gagal disimpan.');
         }
 
-        // Disk 'local' = privat; dibuka lewat route berotorisasi
-        $path = $request->file('proof')->store('refund-proofs/' . $refund->id, 'local');
-
-        return $this->run(fn () => RefundService::complete($refund, $request->user(), $data['transfer_reference'], $path), 'Refund ditandai selesai. Pembeli sudah dinotifikasi.');
+        return $this->run(function () use ($refund, $request, $data, $path) {
+            try {
+                RefundService::complete($refund, $request->user(), $data['transfer_reference'], $path);
+            } catch (Throwable $e) {
+                Storage::disk('local')->delete($path);
+                throw $e;
+            }
+        }, 'Refund ditandai selesai. Pembeli sudah dinotifikasi.');
     }
 
     private function run(callable $action, string $message)

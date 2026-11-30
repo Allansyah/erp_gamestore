@@ -20,7 +20,7 @@ class AkunGame extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('stok')
-            ->logOnly(['judul', 'harga_beli', 'harga_jual', 'status', 'is_active'])
+            ->logOnly(['judul', 'harga_beli', 'harga_jual', 'status', 'is_active', 'quarantined_at', 'secured_at', 'secured_by'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 
@@ -42,7 +42,7 @@ class AkunGame extends Model
         'harga_beli',
         'harga_jual',
         'status',
-        'sold_at',
+        'sold_at', 'quarantined_at', 'secured_at', 'secured_by',
         'is_rated',
         'tanggal_beli',
         'deskripsi',
@@ -54,6 +54,8 @@ class AkunGame extends Model
         'is_active' => 'boolean',
         'is_rated' => 'boolean',
         'sold_at' => 'datetime',
+        'quarantined_at' => 'datetime',
+        'secured_at' => 'datetime',
         // SEC-03: kredensial akun game terenkripsi di database (butuh APP_KEY yang sama)
         'email' => 'encrypted',
         'password' => 'encrypted',

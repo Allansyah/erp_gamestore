@@ -319,7 +319,7 @@ class PaymentController extends Controller
 
     public function success($transactionId)
     {
-        $transaction = Transaction::with('akunGame')->findOrFail($transactionId);
+        $transaction = Transaction::findOrFail($transactionId);
 
         if ($transaction->user_id !== auth()->id()) {
             abort(403);
@@ -333,14 +333,23 @@ class PaymentController extends Controller
             }
         }
 
-        $akun = $transaction->akunGame;
+        [$transaction, $akun] = DB::transaction(function () use ($transaction) {
+            $fresh = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+            $akun = $fresh->akunGame;
 
-        // ACC-03: kredensial hanya tampil bila paid (lihat view) — catat aksesnya tanpa nilai rahasia
-        if ($transaction->status === 'paid' && $akun) {
-            activity('kredensial')->performedOn($akun)->causedBy(auth()->user())
-                ->withProperties(['transaction_id' => $transaction->transaction_id])
-                ->log('pembeli membuka kredensial');
-        }
+            // ACC-03: view hanya menampilkan kredensial untuk transaksi paid.
+            if ($fresh->isPaid() && $akun) {
+                if ($fresh->credentials_viewed_at === null) {
+                    $fresh->update(['credentials_viewed_at' => now()]);
+                }
+
+                activity('kredensial')->performedOn($akun)->causedBy(auth()->user())
+                    ->withProperties(['transaction_id' => $fresh->transaction_id])
+                    ->log('pembeli membuka kredensial');
+            }
+
+            return [$fresh, $akun];
+        });
 
         return view('payment.success', compact('transaction', 'akun'));
     }

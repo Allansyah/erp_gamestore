@@ -449,22 +449,19 @@
                                     <div class="detail-value">${esc(data.refund.reference || '-')}</div>
                                     <div style="font-size:12px; color:#a1a5b7;">Diajukan ${esc(data.refund.requested_at || '-')} · Selesai ${esc(data.refund.refunded_at || '-')}</div></div>`;
                         }
+                        @can('read finance/refunds')
+                            html += '<div class="col-12"><a class="btn btn-sm btn-light-primary" href="{{ route('admin.refunds.index') }}">Buka Pengelolaan Refund</a></div>';
+                        @endcan
                         if (data.can_manage_refund && ['paid', 'exception'].includes(data.status)) {
+                            const initiateUrl = {{ \Illuminate\Support\Js::from(route('admin.refunds.initiate', ['transaction' => '__ID__']), JSON_UNESCAPED_SLASHES) }};
                             html += `<div class="col-12"><hr class="my-0"></div>
-                                <div class="col-12"><div class="detail-label">Ajukan Refund</div>
-                                    <div class="row g-2 mt-1">
-                                        <div class="col-md-4"><input type="number" min="1" class="form-control form-control-sm" id="refund_amount" value="${esc(data.amount_raw)}" aria-label="Nominal refund"></div>
-                                        <div class="col-md-8"><input type="text" maxlength="1000" class="form-control form-control-sm" id="refund_reason" placeholder="Alasan refund" aria-label="Alasan refund"></div>
-                                    </div>
-                                    <button class="btn btn-sm btn-light-warning mt-2 refund-action" data-action="request" data-id="${esc(data.id)}">Ajukan Refund</button>
-                                    <div class="text-muted fs-8 mt-1">Status menjadi "Refund Diproses". Kembalikan dana di luar sistem, lalu konfirmasi dengan referensi bukti.</div></div>`;
-                        }
-                        if (data.can_manage_refund && data.status === 'refund_pending') {
-                            html += `<div class="col-12"><hr class="my-0"></div>
-                                <div class="col-12"><div class="detail-label">Konfirmasi Refund</div>
-                                    <input type="text" maxlength="255" class="form-control form-control-sm mt-1" id="refund_reference" placeholder="Referensi bukti transfer refund" aria-label="Referensi bukti refund">
-                                    <button class="btn btn-sm btn-light-success mt-2 refund-action" data-action="confirm" data-id="${esc(data.id)}">Dana Sudah Dikembalikan</button>
-                                    <button class="btn btn-sm btn-light-danger mt-2 refund-action" data-action="cancel" data-id="${esc(data.id)}">Batalkan Refund</button></div>`;
+                                <div class="col-12">
+                                    <form class="refund-initiate" action="${esc(initiateUrl.replace('__ID__', data.id))}" method="post">
+                                        <label for="refund_reason" class="detail-label">Alasan refund</label>
+                                        <input id="refund_reason" name="reason" type="text" class="form-control form-control-sm" required minlength="10" maxlength="1000">
+                                        <button type="submit" class="btn btn-sm btn-light-warning mt-2">Ajukan Refund oleh Admin</button>
+                                    </form>
+                                </div>`;
                         }
 
                         html += '</div>';
@@ -476,30 +473,22 @@
                 });
             });
 
-            // Aksi refund (request / confirm / cancel)
-            $(document).on('click', '.refund-action', function () {
-                var id = $(this).data('id');
-                var action = $(this).data('action');
-                var payload = {};
-                if (action === 'request') {
-                    payload = { refund_amount: $('#refund_amount').val(), refund_reason: $('#refund_reason').val() };
-                } else if (action === 'confirm') {
-                    payload = { refund_reference: $('#refund_reference').val() };
-                }
-                if (!confirm('Lanjutkan aksi refund ini?')) return;
+            $(document).on('submit', '.refund-initiate', function (event) {
+                event.preventDefault();
+                const form = $(this);
+                const submit = form.find('button[type="submit"]').prop('disabled', true);
 
                 $.ajax({
-                    url: '{{ url("finance/refund") }}/' + id + '/' + action,
+                    url: form.attr('action'),
                     method: 'POST',
-                    data: payload,
-                    headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
-                    success: function () {
-                        $('#detailModal').modal('hide');
-                        table.ajax.reload(null, false);
+                    data: form.serialize(),
+                    headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'), 'Accept': 'application/json' },
+                    success: function (data) {
+                        window.location.assign(data.url);
                     },
                     error: function (xhr) {
-                        var msg = (xhr.responseJSON && (xhr.responseJSON.message)) || 'Gagal memproses refund.';
-                        alert(msg);
+                        alert(xhr.responseJSON?.message || 'Gagal mengajukan refund.');
+                        submit.prop('disabled', false);
                     }
                 });
             });

@@ -4,6 +4,7 @@
     @php
         $item = $refund->refundable;
         $isJoki = $item instanceof \App\Models\JokiOrder;
+        $akun = optional(optional($refund->refundable)->akunGame);
         $canManage = auth()->user()->can('update finance/refunds');
     @endphp
 
@@ -39,9 +40,22 @@
                         </td></tr>
                         <tr><th>Status pesanan</th><td>{{ $isJoki ? $item->statusLabel() . ' · ' . $item->paymentLabel() : strtoupper($item?->status ?? '-') }}</td></tr>
                         <tr><th>Pembeli</th><td>{{ $refund->user?->name }} ({{ $refund->user?->email }})</td></tr>
-                        <tr><th>Nominal refund</th><td class="fw-bold">Rp {{ number_format($refund->amount, 0, ',', '.') }} <small class="text-muted">(100% dari yang dibayar)</small></td></tr>
+                        <tr><th>Nominal refund</th><td class="fw-bold">Rp {{ number_format($refund->amount, 0, ',', '.') }} <small class="text-muted">(sesuai aturan refund)</small></td></tr>
                         <tr><th>Asal</th><td>{{ $refund->initiated_by === 'customer' ? 'Diajukan pembeli' : 'Dibatalkan admin' }} · {{ $refund->created_at->format('d M Y H:i') }}</td></tr>
-                        <tr><th>Alasan</th><td>{{ $refund->reason ?: '-' }}</td></tr>
+                        <tr><th>Alasan</th><td>
+                            @if ($refund->reason_code)
+                                Alasan: {{ $refund->reasonLabel() }}
+                            @else
+                                {{ $refund->reason ?: '-' }}
+                            @endif
+                        </td></tr>
+                        @if (! empty($refund->evidence_paths))
+                            <tr><th>Bukti pembeli</th><td>
+                                @foreach ($refund->evidence_paths ?? [] as $i => $p)
+                                    <a href="{{ route('refunds.evidence', [$refund, $i]) }}" target="_blank" rel="noopener" class="d-block">Bukti #{{ $i + 1 }}</a>
+                                @endforeach
+                            </td></tr>
+                        @endif
                         @if ($refund->reviewer)
                             <tr><th>Ditinjau</th><td>{{ $refund->reviewer->name }} · {{ $refund->reviewed_at?->format('d M Y H:i') }}</td></tr>
                         @endif
@@ -75,6 +89,13 @@
                     <h5 class="text-success">1. Setujui</h5>
                     <div class="form-text mb-3">Pesanan dibatalkan dan dana Rp {{ number_format($refund->amount, 0, ',', '.') }} wajib dikembalikan.
                         @unless ($isJoki) Untuk pembelian akun, pastikan akses akun sudah diamankan/diambil kembali sebelum menyetujui. @endunless</div>
+                    @if ($isJoki)
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="store_fault" value="1" id="store_fault">
+                            <label class="form-check-label" for="store_fault">Kesalahan toko — refund 100%</label>
+                        </div>
+                        <div class="form-text mb-3">Tanpa centangan, nominal joki mengikuti progres: belum mulai 100%, sudah mulai {{ config('store.joki_refund_started_percent', 50) }}%, selesai tidak direfund.</div>
+                    @endif
                     <textarea name="note" class="form-control mb-3" rows="2" maxlength="1000" placeholder="Catatan (opsional, terlihat pembeli)"></textarea>
                     <button class="btn btn-success">Setujui Refund</button>
                 </form>
@@ -99,18 +120,68 @@
             @endif
 
             @if ($canManage && $refund->status === 'approved')
-                <form method="POST" action="{{ route('admin.refunds.complete', $refund) }}" enctype="multipart/form-data" class="card card-body mb-5">
-                    @csrf
-                    <h5 class="text-primary">2. Tandai Sudah Ditransfer</h5>
-                    @if (! $refund->hasBankDetails())
-                        <div class="alert alert-warning">Data rekening belum lengkap.</div>
+                @if (! $refund->claimed_by)
+                    <form method="POST" action="{{ route('admin.refunds.claim', $refund) }}" class="card card-body mb-5">
+                        @csrf
+                        <h5 class="text-primary">2. Ambil tugas transfer</h5>
+                        <div class="form-text mb-3">Ambil tugas ini sebelum mentransfer dana. Form transfer hanya tersedia untuk admin yang mengambil tugas.</div>
+                        <button class="btn btn-light-primary">Ambil tugas transfer</button>
+                    </form>
+                @elseif ($refund->claimed_by === auth()->id())
+                    <div class="alert alert-info">Anda mengambil tugas transfer sejak {{ $refund->claimed_at?->format('d M Y H:i') }}.</div>
+                    <form method="POST" action="{{ route('admin.refunds.complete', $refund) }}" enctype="multipart/form-data" class="card card-body mb-5">
+                        @csrf
+                        <h5 class="text-primary">3. Tandai Sudah Ditransfer</h5>
+                        @if (! $refund->hasBankDetails())
+                            <div class="alert alert-warning">Data rekening belum lengkap.</div>
+                        @endif
+                        <div class="form-text mb-3">Transfer Rp {{ number_format($refund->amount, 0, ',', '.') }} secara manual, lalu catat no. referensi dan unggah bukti.</div>
+                        <input type="text" name="transfer_reference" class="form-control mb-3" required maxlength="255" placeholder="No. referensi transfer">
+                        <input type="file" name="proof" accept="image/jpeg,image/png,image/webp" class="form-control mb-1" required>
+                        <div class="form-text mb-3">Bukti transfer (JPG/PNG/WEBP, maks. 5 MB). Hanya terlihat pembeli dan pengelola refund.</div>
+                        <button class="btn btn-primary" @disabled(! $refund->hasBankDetails())>Refund Selesai</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.refunds.release', $refund) }}" class="card card-body mb-5"
+                        onsubmit="return confirm('Lepas tugas transfer ini? Admin lain akan bisa mengambilnya.')">
+                        @csrf
+                        <h5>Lepas tugas</h5>
+                        <div class="form-text mb-3">Lepaskan tugas bila transfer belum bisa dilakukan.</div>
+                        <button class="btn btn-light">Lepas tugas</button>
+                    </form>
+                @else
+                    <div class="alert alert-warning">Sedang ditangani {{ $refund->claimer?->name }} sejak {{ $refund->claimed_at?->format('d M Y H:i') }}.</div>
+                @endif
+            @endif
+
+            @if (! $isJoki && $refund->status === 'completed' && $akun->quarantined_at)
+                <div class="card card-body border border-warning mb-5">
+                    <h5 class="text-warning">Akun dikarantina — jangan dijual sebelum diamankan</h5>
+                    <div class="form-text mb-3">Refund pembelian akun sudah selesai. Pastikan pengamanan akun selesai sebelum akun dikembalikan ke katalog.</div>
+                    @if ($akun->secured_at)
+                        <div class="alert alert-success mb-0">Akun sudah diamankan {{ $akun->secured_at->format('d M Y H:i') }}.</div>
+                    @elseif ($canManage)
+                        <form method="POST" action="{{ route('admin.refunds.secure', $refund) }}"
+                            onsubmit="return confirm('Tandai akun sudah aman dan kembalikan ke katalog?')">
+                            @csrf
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="password_changed" value="1" id="password_changed" required>
+                                <label class="form-check-label" for="password_changed">Password akun game sudah diganti</label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="email_changed" value="1" id="email_changed" required>
+                                <label class="form-check-label" for="email_changed">Email/akun login sudah diganti</label>
+                            </div>
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="recovery_checked" value="1" id="recovery_checked" required>
+                                <label class="form-check-label" for="recovery_checked">Nomor/email pemulihan &amp; 2FA sudah dicek</label>
+                            </div>
+                            <textarea name="note" class="form-control mb-3" rows="2" maxlength="1000" placeholder="Catatan (opsional)"></textarea>
+                            <button class="btn btn-warning">Tandai aman &amp; kembalikan ke katalog</button>
+                        </form>
                     @endif
-                    <div class="form-text mb-3">Transfer Rp {{ number_format($refund->amount, 0, ',', '.') }} secara manual, lalu catat no. referensi dan unggah bukti.</div>
-                    <input type="text" name="transfer_reference" class="form-control mb-3" required maxlength="255" placeholder="No. referensi transfer">
-                    <input type="file" name="proof" accept="image/jpeg,image/png,image/webp" class="form-control mb-1" required>
-                    <div class="form-text mb-3">Bukti transfer (JPG/PNG/WEBP, maks. 5 MB). Hanya terlihat pembeli dan pengelola refund.</div>
-                    <button class="btn btn-primary" @disabled(! $refund->hasBankDetails())>Refund Selesai</button>
-                </form>
+                </div>
+            @elseif (! $isJoki && $akun->secured_at)
+                <div class="alert alert-success mb-5">Akun sudah diamankan {{ $akun->secured_at->format('d M Y H:i') }}.</div>
             @endif
 
             <div class="card">

@@ -375,6 +375,7 @@ class JokiOrderFlowTest extends TestCase
         // Rekening belum ada → belum bisa diselesaikan
         $this->actingAs($this->admin)->post("/finance/refunds/{$refund->id}/complete", ['transfer_reference' => 'TRF-1', 'proof' => $proof])->assertSessionHas('error');
         $this->actingAs($this->customer)->post("/refund/{$refund->id}/rekening", ['bank_name' => 'BCA', 'account_number' => '1234567890', 'account_holder' => 'Budi'])->assertSessionHas('success');
+        $this->actingAs($this->admin)->post(route('admin.refunds.claim', $refund))->assertSessionHas('success');
         $this->actingAs($this->admin)->post("/finance/refunds/{$refund->id}/complete", ['transfer_reference' => 'TRF-1', 'proof' => $proof])->assertSessionHas('success');
 
         $this->assertSame('refunded', $order->fresh()->payment_status);

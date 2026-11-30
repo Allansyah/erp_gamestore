@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Payments\XenditPayments;
+use App\Services\RefundService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,7 @@ class Transaction extends Model
         'payment_method',
         'payment_link',
         'paid_at',
+        'credentials_viewed_at',
         'payment_details',
         'expired_at',
         'xendit_invoice_id',
@@ -58,6 +60,7 @@ class Transaction extends Model
         'payment_action' => 'array',
         'price_snapshot' => 'array',
         'paid_at' => 'datetime',
+        'credentials_viewed_at' => 'datetime',
         'expired_at' => 'datetime',
         'amount' => 'integer',
         'paid_amount' => 'integer',
@@ -132,7 +135,7 @@ class Transaction extends Model
      * Catat pembayaran terverifikasi (PAY-04/05). Atomik + idempotent.
      *
      * $payment: data tervalidasi dari webhook/API (paid_amount, currency, payment_method, paid_at, payment_details).
-     * Return: 'paid' | 'already_paid' | 'exception' (akun sudah terjual → review manual) | 'ignored'.
+     * Return: 'paid' | 'already_paid' | 'exception' (akun sudah terjual → refund otomatis) | 'ignored'.
      */
     public function markPaid(array $payment = []): string
     {
@@ -146,6 +149,13 @@ class Transaction extends Model
             }
             if ($fresh->status === 'paid') {
                 $outcome = 'already_paid';
+                return;
+            }
+            if ($fresh->status === 'exception') {
+                // Pengiriman ulang webhook dapat melanjutkan refund jika proses sebelumnya terhenti.
+                DB::afterCommit(fn () => RefundService::autoApproveException($fresh));
+                $outcome = 'exception';
+
                 return;
             }
             if (! in_array($fresh->status, self::PAYABLE_STATUSES, true)) {
@@ -166,14 +176,17 @@ class Transaction extends Model
 
             $akun = AkunGame::whereKey($fresh->akun_game_id)->lockForUpdate()->first();
 
-            // Akun sudah terjual/hilang → jangan serahkan; tandai exception untuk refund/penggantian manual
-            if (! $akun || $akun->status === 'sold') {
+            // Akun tidak tersedia. Catat pembayaran sebelum menjalankan refund otomatis.
+            $fromPreviousSale = $akun?->secured_at && $fresh->created_at?->lt($akun->secured_at);
+            if (! $akun || $akun->status === 'sold' || $akun->quarantined_at || $fromPreviousSale) {
                 $fresh->update($updates + ['status' => 'exception']);
                 \Log::warning('Pembayaran terlambat: akun tidak tersedia → exception', [
                     'transaction_id' => $fresh->transaction_id,
                     'akun_id' => $fresh->akun_game_id,
                 ]);
+                DB::afterCommit(fn () => RefundService::autoApproveException($fresh));
                 $outcome = 'exception';
+
                 return;
             }
 
@@ -199,8 +212,8 @@ class Transaction extends Model
 
         $this->refresh();
 
-        if (in_array($outcome, ['paid', 'exception'], true)) {
-            \App\Services\OrderNotifier::transactionPaid($this, $outcome);
+        if ($outcome === 'paid') {
+            DB::afterCommit(fn () => \App\Services\OrderNotifier::transactionPaid($this));
         }
 
         return $outcome;

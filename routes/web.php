@@ -188,10 +188,6 @@ Route::middleware(['auth', 'staff'])->group(
             Route::get('/report', [\App\Http\Controllers\FinanceReportController::class, 'index'])->name('report');
             Route::get('/report/export', [\App\Http\Controllers\FinanceReportController::class, 'export'])->name('report.export');
             Route::get('/detail/{transaction}', [FinanceController::class, 'detail'])->name('detail');
-            // Refund manual (PAY-06) — butuh permission 'update finance'
-            Route::post('/refund/{transaction}/request', [FinanceController::class, 'refundRequest'])->name('refund.request');
-            Route::post('/refund/{transaction}/confirm', [FinanceController::class, 'refundConfirm'])->name('refund.confirm');
-            Route::post('/refund/{transaction}/cancel', [FinanceController::class, 'refundCancel'])->name('refund.cancel');
         });
 
         // REFUND (pengajuan customer & pembatalan admin) — joki dan pembelian akun
@@ -202,6 +198,13 @@ Route::middleware(['auth', 'staff'])->group(
             Route::post('/{refund}/reject', 'reject')->name('reject');
             Route::post('/{refund}/bank', 'updateBank')->name('bank');
             Route::post('/{refund}/complete', 'complete')->name('complete');
+        });
+
+        Route::prefix('finance/refunds')->name('admin.refunds.')->controller(RefundAdminController::class)->group(function () {
+            Route::post('/initiate/akun/{transaction}', 'initiate')->name('initiate');
+            Route::post('/{refund}/claim', 'claim')->name('claim');
+            Route::post('/{refund}/release', 'release')->name('release');
+            Route::post('/{refund}/secure', 'secure')->name('secure');
         });
 
         // DITUSI ADMIN ROUTES
@@ -270,6 +273,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/ajukan/{kind}/{id}', 'store')->whereIn('kind', ['joki', 'akun'])->whereNumber('id')->middleware('throttle:10,1')->name('store');
         Route::post('/{refund}/rekening', 'updateBank')->name('bank');
         Route::get('/{refund}/bukti', 'proof')->name('proof');
+        Route::get('/{refund}/bukti-pembeli/{index}', 'evidence')->whereNumber('index')->name('evidence');
     });
 
     // CHAT (Phase 4): customer, penjoki (order yang ditugaskan) & admin; keanggotaan dicek di controller

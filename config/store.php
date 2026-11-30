@@ -11,6 +11,8 @@ return [
     // Batas komplain/refund pembelian akun: N hari sejak pembayaran
     'account_complaint_days' => (int) env('STORE_ACCOUNT_COMPLAINT_DAYS', 3),
 
+    'joki_refund_started_percent' => (int) env('STORE_JOKI_REFUND_STARTED_PERCENT', 50),
+
     // SLA refund (keputusan owner): admin meninjau maks. 24 jam; dana ditransfer maks. 48 jam (2×24 jam)
     // setelah disetujui DAN rekening lengkap. Lewat batas → ditandai merah di admin.
     'refund_review_hours' => (int) env('STORE_REFUND_REVIEW_HOURS', 24),

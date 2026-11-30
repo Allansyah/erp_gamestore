@@ -7,6 +7,7 @@ use App\Services\RefundService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 /**
  * Sisi customer: ajukan pembatalan & refund (joki / pembelian akun), lengkapi rekening, pantau status.
@@ -36,7 +37,11 @@ class RefundController extends Controller
         $error = RefundService::eligibilityError($item, $request->user());
         $amount = RefundService::paidAmount($item);
 
-        return view('refunds.create', compact('item', 'kind', 'error', 'amount'));
+        $reasonCodes = $kind === 'akun' ? RefundRequest::REASONS : [];
+        $refundAmount = RefundService::refundAmount($item);
+        $refundPercent = RefundService::refundPercent($item);
+
+        return view('refunds.create', compact('item', 'kind', 'error', 'amount', 'reasonCodes', 'refundAmount', 'refundPercent'));
     }
 
     public function store(Request $request, string $kind, int $id)
@@ -44,7 +49,14 @@ class RefundController extends Controller
         $item = RefundService::resolve($kind, $id);
         abort_unless((int) $item->user_id === $request->user()->id, 403);
 
-        $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:1000'], 'agree' => ['accepted']] + self::BANK_RULES, self::BANK_MESSAGES);
+        $required = $kind === 'akun' ? 'required' : 'nullable';
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+            'reason_code' => [$required, 'string', Rule::in(array_keys(RefundRequest::REASONS))],
+            'evidence' => [$required, 'array', 'list', 'min:1', 'max:3'],
+            'evidence.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'agree' => ['accepted'],
+        ] + self::BANK_RULES, self::BANK_MESSAGES);
 
         try {
             RefundService::request($item, $request->user(), $data);
@@ -67,6 +79,15 @@ class RefundController extends Controller
         }
 
         return back()->with('success', 'Data rekening disimpan.');
+    }
+
+    public function evidence(Request $request, RefundRequest $refund, string $index)
+    {
+        abort_unless($refund->user_id === $request->user()->id || $request->user()->can('read finance/refunds'), 403);
+        $path = $refund->evidence_paths[$index] ?? null;
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path);
     }
 
     // Bukti transfer refund: hanya pemilik pengajuan dan pengelola refund

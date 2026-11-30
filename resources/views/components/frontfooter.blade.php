@@ -6,7 +6,7 @@
                 <img src="/brand/logo-horizontal-white.png" srcset="/brand/logo-horizontal-white.png 1x, /brand/logo-horizontal-white@2x.png 2x" width="200" height="36" alt="{{ config('store.name') }}" class="w-[200px] h-auto mb-5">
                 <p class="text-slate-400 text-sm leading-relaxed">
                     Toko akun game siap pakai dan jasa joki game. Pembayaran diverifikasi otomatis, data akun dienkripsi,
-                    dan refund 100% bila pesanan bermasalah.
+                    dan refund sesuai kebijakan untuk masalah yang dapat dibuktikan.
                 </p>
             </div>
 
