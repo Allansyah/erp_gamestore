@@ -570,3 +570,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 ## [2026-11-30] Rangkuman rencana untuk owner
 
 - `docs/09_RANGKUMAN_RENCANA_30-11.md`: rangkuman semua yang sudah selesai, siap dikerjakan, menunggu keputusan, dan ditunda (finance, fee Xendit, refund, tim AI). Tidak ada perubahan kode.
+
+## [2026-11-30] Keputusan owner: refund joki opsi C
+
+- Belum mulai dikerjakan = 100%; sudah mulai = 50% (diatur di config); selesai = 0% + pengerjaan ulang; kesalahan toko = 100%. **Ini mengubah keputusan 27-11** (sebelumnya refund 100% termasuk joki yang sudah dikerjakan sebagian). Saat dieksekusi, halaman `/kebijakan-refund` dan teks di halaman joki harus diperbarui. Belum ada perubahan kode.

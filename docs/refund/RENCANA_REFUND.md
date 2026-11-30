@@ -5,7 +5,7 @@ Sumber: `BRIEF_DISKUSI.md`, `DISKUSI_CODEX.md`, `DISKUSI_OPENCODE.md`, dan audit
 ## Keputusan owner (30-11-2026)
 1. **Akun:** refund hanya untuk masalah yang terbukti: gagal login, isi tidak sesuai deskripsi, atau hackback dalam masa garansi 3 hari. "Berubah pikiran" setelah data login tampil tidak bisa direfund. Pembeli memilih alasan dan mengunggah bukti; admin memverifikasi.
 2. **Tidak** menawarkan akun pengganti sebelum refund.
-3. **Joki yang sudah dikerjakan sebagian:** MENUNGGU (A tetap 100% / B proporsional / C bertahap per status, rekomendasi C).
+3. **Joki — DIPUTUSKAN opsi C (bertahap per status):** belum mulai dikerjakan (antre/sudah ditugaskan) = 100%; sudah mulai dikerjakan = 50% (persentase diatur di config); selesai = 0%, keluhan diselesaikan dengan pengerjaan ulang. Kesalahan toko (pelanggaran penjoki, akun pembeli kena ban, pembatalan oleh admin) = 100%. Halaman `/kebijakan-refund` wajib diperbarui saat dieksekusi.
 - Tetap berlaku: refund manual lewat transfer bank; SLA tinjau ≤24 jam, transfer ≤48 jam; toko menanggung fee Xendit; transaksi `exception` selalu 100%.
 
 ## P0 — sebelum toko online

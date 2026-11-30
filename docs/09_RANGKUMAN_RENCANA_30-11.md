@@ -57,7 +57,7 @@ Status: ✅ sudah selesai · 🟢 siap dikerjakan (tanpa keputusan lagi) · 🟡
 |---|---|---|
 | 1 | Refund akun **hanya untuk masalah terbukti** (gagal login, isi tidak sesuai, hackback dalam 3 hari). "Berubah pikiran" tidak bisa | ✅ Setuju |
 | 2 | Menawarkan akun pengganti sebelum refund | ✅ **Tidak** |
-| 3 | Joki yang sudah dikerjakan sebagian: A 100% / B proporsional / C bertahap (belum mulai 100%, sedang dikerjakan 50%, selesai 0% + pengerjaan ulang) | 🟡 **Menunggu pilihan Bapak** (saran: C) |
+| 3 | Joki yang sudah dikerjakan sebagian: A 100% / B proporsional / C bertahap (belum mulai 100%, sedang dikerjakan 50%, selesai 0% + pengerjaan ulang) | ✅ **Opsi C** (50% bisa diatur) |
 | — | Pembayaran telat untuk akun yang sudah terjual ke orang lain | ✅ Selalu 100%, diproses paling cepat |
 | — | Cara refund | ✅ Transfer manual dari rekening toko + bukti |
 
@@ -72,7 +72,7 @@ Status: ✅ sudah selesai · 🟢 siap dikerjakan (tanpa keputusan lagi) · 🟡
 | 6 | Batas waktu SLA **tidak mundur** saat rekening diedit | SLA jujur |
 | 7 | Nominal refund dihitung sistem dari pembayaran asli | Tidak ada salah ketik nominal |
 | 8 | Status pesanan, refund, dan log tersimpan **bersamaan** | Data tidak setengah jadi kalau terjadi error |
-| 9 | Joki: pengerjaan dijeda saat refund diajukan; akses penjoki dicabut saat disetujui | 🟡 Nominal mengikuti keputusan no. 3 |
+| 9 | Joki: pengerjaan dijeda saat refund diajukan; akses penjoki dicabut saat disetujui; nominal opsi C + halaman kebijakan refund diperbarui | Aturan jelas, tidak ada debat |
 | 10 | Refund otomatis untuk pembayaran telat (exception) | Kesalahan toko, bukan pembeli |
 | 11 | Test lengkap: klik dobel, dua admin bersamaan, batas 3 hari | Kualitas |
 
@@ -98,7 +98,7 @@ Refund otomatis lewat Xendit (pertimbangkan kalau refund lebih dari ±10 per bul
 
 ## F. Yang ditunggu dari Bapak
 
-1. 🟡 Pilihan refund joki yang sudah dikerjakan sebagian: **A / B / C**.
+1. ✅ Refund joki: **opsi C** (diputuskan 30-11).
 2. 🟡 Izin mulai eksekusi **Finance B1** + **Refund D2** (urutan yang saya sarankan: Refund D2 dulu karena menyangkut uang keluar, lalu Finance B1).
 3. 🟡 Tarif resmi Xendit dari dashboard.
 4. 🟡 (Opsional) `opencode auth login` untuk GLM dan Gemini.
