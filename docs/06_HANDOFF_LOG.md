@@ -613,3 +613,10 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Test.** `php artisan test` → 292 lulus; `npm run build` OK.
 - **Belum.** Fee Xendit (tunggu tarif resmi), rekonsiliasi dana, biaya operasional manual (ditunda).
 - **Rollback.** Revert commit `332587b`; `php artisan migrate:rollback --step=1` setelah backup.
+
+## [2026-11-30] Perbaikan pasca-merge Finance: test bergantung `.env` laptop
+
+- **Masalah.** Setelah merge, 3 test Finance gagal di salinan utama (lulus di worktree): `.env` laptop berisi `APP_TIMEZONE=UTC` (bawaan `config/app.php` = `Asia/Jakarta`) dan `APP_DEBUG=true` membuat query log sudah aktif sehingga test pengukuran query membaca sisa query sebelumnya.
+- **Perubahan.** `phpunit.xml` menetapkan `APP_TIMEZONE=Asia/Jakarta` untuk test; `FinanceMetricsTest` mengosongkan query log setelah `enableQueryLog()`; `.env.example` → `APP_TIMEZONE=Asia/Jakarta`.
+- **Perlu keputusan owner.** `.env` laptop masih `UTC`, sehingga panel "Hari ini" dihitung per hari UTC (selisih 7 jam). Untuk server produksi gunakan `APP_TIMEZONE=Asia/Jakarta` sejak awal, sebelum ada data nyata.
+- **Test.** `php artisan test` → 292 lulus.

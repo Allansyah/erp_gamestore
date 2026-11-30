@@ -160,6 +160,7 @@ class FinanceMetricsTest extends TestCase
         ]);
 
         DB::enableQueryLog();
+        DB::flushQueryLog();
         try {
             $report = $this->metrics->summary(Carbon::parse('2026-10-01'), Carbon::parse('2026-10-31'));
             $this->assertLessThanOrEqual(8, count(DB::getQueryLog()));
@@ -233,6 +234,7 @@ class FinanceMetricsTest extends TestCase
         $this->assertEqualsCanonicalizing([$first->transaction_id, $second->transaction_id], array_column($table->json('data'), 'transaction_id'));
 
         DB::enableQueryLog();
+        DB::flushQueryLog();
         try {
             $response = $this->get('/finance/export?' . $filters)->assertOk();
             $this->assertFalse(collect(DB::getQueryLog())->contains(fn (array $query) => str_contains($query['query'], 'from `transactions`')));
