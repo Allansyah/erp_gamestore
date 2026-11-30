@@ -27,7 +27,7 @@ Sumber: diskusi Claude (lead) + Codex + OpenCode, 30-11-2026 (`BRIEF_DISKUSI.md`
 ### P0 — sebelum online
 1. **Keamanan input stok:** FormRequest + daftar field eksplisit; harga beli ≥ 0, harga jual > 0 (rupiah bulat), jenis akun/server/karakter harus milik game yang sama, `unique_code` & `sold_at` & status dibuat sistem (status hanya berubah lewat transaksi/refund/karantina).
 2. **Kredensial di admin disamarkan** + tombol "Lihat" yang dicatat di Log Aktivitas (siapa, kapan, akun mana — tanpa nilai). Edit hanya mengganti bila diisi.
-3. **Impor CSV/Excel stok** (dinaikkan ke P0 atas permintaan owner, walau Codex/OpenCode menilainya P2 untuk 27 akun): unduh template (dropdown game/jenis/server) → unggah → pratinjau per baris (valid/galat + alasan, deteksi duplikat dengan stok & dalam file) → simpan baris valid → unduh baris gagal. Kredensial terenkripsi, file tidak disimpan, log impor tanpa isi rahasia. Menunggu contoh kolom catatan lama dari owner.
+3. **Impor CSV/Excel stok** (dinaikkan ke P0 atas permintaan owner, walau Codex/OpenCode menilainya P2 untuk 27 akun): unduh template (dropdown game/jenis/server) → unggah → pratinjau per baris (valid/galat + alasan, deteksi duplikat dengan stok & dalam file) → simpan baris valid → unduh baris gagal. Kredensial terenkripsi, file tidak disimpan, log impor tanpa isi rahasia. **Diputuskan owner 30-11: pakai template rancangan Claude dulu.** Kolom: judul, game (dropdown), jenis akun (dropdown), server (dropdown), level, gender, harga beli, harga jual, email login, password, password email, karakter (dipisah koma), lokasi penyimpanan, tanggal beli, deskripsi publik, catatan internal.
 4. **Admin = Owner untuk semua fitur** dengan pagar kecil (disarankan Codex & OpenCode): Admin TIDAK bisa menurunkan/menonaktifkan/menghapus Owner, tidak bisa mengubah perannya sendiri, tidak bisa reset 2FA Owner; Owner aktif terakhir dilindungi; log aktivitas tidak bisa dihapus siapa pun. Diatur lewat permission/policy eksplisit, bukan `Gate::before` untuk Admin.
 5. **Bersihkan legacy:** hapus ±20 permission ERP lama + route/menu `master/produk`, `master/kategori-produk` (backup + migration dengan `down`).
 
@@ -44,6 +44,6 @@ Galeri multi-gambar (sampul + urutan), label/tag ringan, SEO per akun (cukup URL
 
 ## Menunggu keputusan owner
 1. Setuju Admin = Owner dengan pagar kecil di atas?
-2. Contoh kolom catatan stok lama untuk template impor (data login disamarkan).
+2. ~~Contoh kolom catatan lama~~ → ✅ pakai template rancangan Claude (30-11).
 3. Setuju hapus permission & route legacy ERP?
 4. Galeri multi-gambar: P2 (nanti) atau dinaikkan?

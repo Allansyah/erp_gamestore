@@ -732,3 +732,4 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Codex astra medium (±16,5 ribu token) + OpenCode plan. Hasil & keputusan lead: `docs/master/RENCANA_MASTER_AKSES.md` (arti 5 halaman Configuration, P0/P1/P2, urutan eksekusi). Owner minta: Admin = Owner semua akses; impor stok CSV/Excel (dinaikkan ke P0).
 - Temuan diverifikasi Claude: `AkunGameController::store` mass-assign via `except()`; `edit` mengirim kredensial asli ke browser tanpa log; ±20 permission ERP lama; route `/master/produk` & `/master/kategori-produk` tanpa tabel. Tidak ada perubahan kode.
 - Menunggu: keputusan 4 poin di akhir rencana.
+- [2026-11-30] Owner: impor stok pakai template rancangan Claude dulu (kolom dicatat di `docs/master/RENCANA_MASTER_AKSES.md` P0.3).
