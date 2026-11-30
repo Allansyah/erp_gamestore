@@ -38,7 +38,7 @@ class RefundUpgradeTest extends TestCase
         Storage::fake('local');
         Http::preventStrayRequests();
 
-        $permissions = ['read finance/refunds', 'update finance/refunds', 'create jual/my-account'];
+        $permissions = ['read finance/refunds', 'update finance/refunds', 'update jual/my-account'];
         foreach ($permissions as $permission) {
             Permission::findOrCreate($permission, 'web');
         }
@@ -285,10 +285,9 @@ class RefundUpgradeTest extends TestCase
         $this->assertNotNull($this->account->quarantined_at);
         $this->assertNull($this->account->secured_at);
 
-        $this->postJson(route('my-account.store'), [
-            'id' => $this->account->id, 'mode_form' => 'Edit', 'game_id' => $this->account->game_id,
+        $this->patchJson(route('my-account.update', $this->account), [
             'harga_jual' => 75000, 'status' => 'ready', 'quarantined_at' => null,
-        ])->assertUnprocessable()->assertJsonValidationErrors('status');
+        ])->assertUnprocessable()->assertJsonValidationErrors('harga_jual');
         $this->assertSame('sold', $this->account->fresh()->status);
         $this->post(route('admin.refunds.secure', $refund), ['password_changed' => '1'])
             ->assertSessionHasErrors(['email_changed', 'recovery_checked']);

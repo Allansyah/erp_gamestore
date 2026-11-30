@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountDetailController;
 use App\Http\Controllers\AksesRoleController;
 use App\Http\Controllers\AkunGameController;
+use App\Http\Controllers\StockImportController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomersController;
@@ -154,10 +155,20 @@ Route::middleware(['auth', 'staff'])->group(
         Route::resource('/game/master-character', MasterCharacterController::class);
         Route::resource('/game/master-profile-chrome', MasterSimpanController::class);
 
-        // Route utama resource
-        Route::resource('/jual/my-account', AkunGameController::class);
-        Route::get('/jual/my-account/get-details/{game_id}', [AkunGameController::class, 'getGameDetails'])->name('my-account.get-details');
-        Route::post('/jual/my-account/sold/{id}', [AkunGameController::class, 'updateStatusSold'])->name('my-account.sold');
+        Route::resource('/jual/my-account', AkunGameController::class)
+            ->only(['index', 'store', 'edit', 'update', 'destroy'])->parameters(['my-account' => 'akun']);
+        Route::prefix('stok')->name('stock.')->controller(AkunGameController::class)->group(function () {
+            Route::get('opsi/{game}', 'options')->name('options');
+            Route::post('{akun}/kredensial', 'credentials')->middleware('throttle:20,1')->name('credentials');
+            Route::post('{akun}/duplikat', 'duplicate')->name('duplicate');
+        });
+        Route::prefix('stok/impor')->name('stock.import.')->controller(StockImportController::class)->middleware('can:create jual/my-account')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('template', 'template')->name('template');
+            Route::post('pratinjau', 'preview')->name('preview');
+            Route::post('simpan', 'store')->name('store');
+            Route::get('gagal', 'failed')->name('failed');
+        });
 
         // /joki/master-joki
         Route::get('/joki/master-joki/get-details/{gameId}', [ListJokiController::class, 'getGameDetails'])->name('joki.getDetails');
