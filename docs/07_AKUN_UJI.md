@@ -1,5 +1,7 @@
 # Akun Uji — Semua Role (database lokal `fickry`)
 
+> **Update 30-11-2026:** Owner & Admin wajib 2FA saat login (aplikasi authenticator + 8 kode pemulihan). Darurat: `php artisan two-factor:reset {email}`. Untuk uji lokal tanpa 2FA: `STORE_STAFF_2FA_REQUIRED=false` di `.env`.
+
 > **Password tidak ditulis di sini** (file ini ikut ke GitHub). Password ada di `docs/07_AKUN_UJI_PASSWORD.local.md`, yang **hanya ada di komputer lokal** (diabaikan git lewat `.gitignore`: `docs/*.local.*`). Jangan kirim file itu ke chat/AI/orang lain.
 > Semua akun uji: status aktif, email sudah terverifikasi, dibuat 28-11-2026.
 > Email memakai alias Gmail `kerupuklan+…@gmail.com` → **semua email notifikasi akun uji masuk ke inbox kerupuklan@gmail.com** (lihat penerima "to" untuk mengetahui akun mana).
@@ -9,14 +11,14 @@
 ## Akun uji baru
 | Role | Nama | Email (login) | Username | Untuk menguji |
 |---|---|---|---|---|
-| Superuser | Uji Superuser | kerupuklan+superuser@gmail.com | uji_superuser | Semua menu; satu-satunya yang bisa memberi role Superuser |
-| Administrator | Uji Administrator | kerupuklan+admin@gmail.com | uji_admin | Semua menu admin (sementara disamakan dengan Superuser, keputusan owner 28-11-2026) |
+| Superuser (tampil: **Owner**) | Uji Superuser | kerupuklan+superuser@gmail.com | uji_superuser | Semua fitur toko + Pengaturan Toko + Kelola Staf. Halaman teknis (Role/Permissions/Menu/Akses Role) perlu `php artisan dev:grant-tools {email}` |
+| Administrator (tampil: **Admin**) | Uji Administrator | kerupuklan+admin@gmail.com | uji_admin | Menu operasional admin (order, refund, chat, stok, finance); tanpa Pengaturan Toko & Kelola Staf |
 | Joki | Uji Penjoki Satu | kerupuklan+joki1@gmail.com | uji_joki1 | Order yang ditugaskan, mulai/progres/bukti/lepas, chat order |
 | Joki | Uji Penjoki Dua | kerupuklan+joki2@gmail.com | uji_joki2 | Memastikan penjoki tidak bisa melihat order penjoki lain; uji ban |
 | Customer | Uji Pembeli Satu | kerupuklan+pembeli1@gmail.com | uji_pembeli1 | Beli akun, pesan joki, refund, chat, ulasan |
 | Customer | Uji Pembeli Dua | kerupuklan+pembeli2@gmail.com | uji_pembeli2 | Memastikan pembeli tidak bisa melihat pesanan pembeli lain; rebutan akun yang sama |
-| Manager | Uji Manager | kerupuklan+manager@gmail.com | uji_manager | Role lama (lihat catatan) |
-| Sales | Uji Sales | kerupuklan+sales@gmail.com | uji_sales | Role lama (lihat catatan) |
+| ~~Manager~~ | Uji Manager | kerupuklan+manager@gmail.com | uji_manager | **Dinonaktifkan 30-11-2026** — role Manager dihapus (keputusan owner) |
+| ~~Sales~~ | Uji Sales | kerupuklan+sales@gmail.com | uji_sales | **Dinonaktifkan 30-11-2026** — role Sales dihapus (keputusan owner) |
 
 ## Akun lama yang sudah ada di `fickry`
 | ID | Email | Role | Catatan |
