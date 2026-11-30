@@ -4,6 +4,8 @@ namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -42,6 +44,27 @@ class SystemNotification extends Notification implements ShouldQueue
     public function toArray(object $notifiable): array
     {
         return ['kind' => $this->kind, 'title' => $this->title, 'message' => $this->message, 'url' => $this->url, 'ref' => $this->ref];
+    }
+
+    public function toBroadcast(object $notifiable): BroadcastMessage
+    {
+        $stored = $notifiable->notifications()->findOrFail($this->id);
+
+        return (new BroadcastMessage(self::summaryItem($stored) + [
+            'unread_count' => $notifiable->unreadNotifications()->count(),
+        ]))->onConnection('sync');
+    }
+
+    public static function summaryItem(DatabaseNotification $notification): array
+    {
+        return [
+            'id' => $notification->id,
+            'title' => $notification->data['title'] ?? 'Notifikasi',
+            'body' => $notification->data['message'] ?? $notification->data['body'] ?? '',
+            'url' => $notification->data['url'] ?? null,
+            'created_at' => $notification->created_at->toISOString(),
+            'read' => $notification->read(),
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

@@ -15,6 +15,7 @@
 @auth
     @php
         $chatUnread = \App\Support\ChatUnread::total(Auth::user());
+        $unreadNotif = Auth::user()->unreadNotifications()->count();
     @endphp
 @endauth
 <nav x-data="{ open: false, userDropdown: false }" class="sticky top-0 z-50 bg-navy-950/85 backdrop-blur-md border-b border-white/5">
@@ -57,15 +58,12 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
                 </a>
                 @auth
-                    @php($unreadNotif = Auth::user()->unreadNotifications()->count())
-                    <a href="{{ route('notifications.index') }}" class="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Notifikasi ({{ $unreadNotif }} belum dibaca)">
+                    <a href="{{ route('notifications.index') }}" data-notif-trigger aria-controls="storefront-notifications" class="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Notifikasi">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                         </svg>
-                        @if ($unreadNotif)
-                            <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center">{{ $unreadNotif > 9 ? '9+' : $unreadNotif }}</span>
-                        @endif
+                        <span data-notif-count class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center" @if(!$unreadNotif) hidden style="display:none" @endif>{{ $unreadNotif > 99 ? '99+' : $unreadNotif }}</span>
                     </a>
                     <a href="{{ route('chat.index') }}" class="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Chat">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -121,12 +119,9 @@
                     </svg>
                 </a>
                 @auth
-                    @php($unreadNotifM = Auth::user()->unreadNotifications()->count())
-                    <a href="{{ route('notifications.index') }}" class="relative px-1.5 py-2 min-[432px]:px-2 text-slate-300" aria-label="Notifikasi">
+                    <a href="{{ route('notifications.index') }}" data-notif-trigger aria-controls="storefront-notifications" class="relative px-1.5 py-2 min-[432px]:px-2 text-slate-300" aria-label="Notifikasi">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
-                        @if ($unreadNotifM)
-                            <span class="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center">{{ $unreadNotifM > 9 ? '9+' : $unreadNotifM }}</span>
-                        @endif
+                        <span data-notif-count class="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center" @if(!$unreadNotif) hidden style="display:none" @endif>{{ $unreadNotif > 99 ? '99+' : $unreadNotif }}</span>
                     </a>
                     {{-- Ikon profil: langsung ke Profil & Keamanan --}}
                     <a href="{{ route('profile.edit') }}" class="px-0.5 py-1.5 min-[432px]:px-1.5" aria-label="Profil & Keamanan">
@@ -181,6 +176,12 @@
             @endauth
         </div>
     </div>
+    @auth
+        <div id="storefront-notifications" popover hidden class="m-0 rounded-lg border border-white/10 bg-navy-950 p-3 text-sm text-slate-100 shadow-lg">
+            <ul data-notif-list class="m-0 list-none divide-y divide-white/10 p-0"></ul>
+            <a href="{{ route('notifications.index') }}" class="mt-2 inline-block text-teal-300">Semua notifikasi</a>
+        </div>
+    @endauth
 </nav>
 
 {{-- Tombol chat melayang: pembeli login → chat admin; tamu → WhatsApp CS --}}

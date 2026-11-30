@@ -309,6 +309,7 @@ Route::middleware(['auth', StoreMaintenance::class])->group(function () {
     Route::prefix('notifikasi')->name('notifications.')->controller(NotificationController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/jumlah', 'unreadCount')->name('count');
+        Route::get('/ringkas', 'summary')->middleware('throttle:30,1')->name('summary');
         Route::post('/baca-semua', 'readAll')->name('read-all');
         Route::get('/{id}', 'open')->name('open');
     });

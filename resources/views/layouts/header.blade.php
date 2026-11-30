@@ -232,7 +232,7 @@
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                             </svg>
-                            <span data-chat-total class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-success" @if(!$chatUnread) hidden @endif>{{ $chatUnread > 9 ? '9+' : $chatUnread }}</span>
+                            <span data-chat-total class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-success" @if(!$chatUnread) hidden style="display:none" @endif>{{ $chatUnread > 9 ? '9+' : $chatUnread }}</span>
                         </a>
                     </div>
                 @endcan
@@ -242,13 +242,16 @@
                 @endphp
                 <div class="app-navbar-item ms-1 ms-lg-3">
                     <a href="{{ route('notifications.index') }}"
+                        data-notif-trigger aria-controls="admin-notifications"
                         class="btn btn-icon btn-custom btn-icon-muted btn-active-light btn-active-color-primary w-35px h-35px w-md-40px h-md-40px position-relative"
                         title="Notifikasi">
                         <i class="fas fa-bell fs-3"></i>
-                        @if ($unreadNotif)
-                            <span class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-danger">{{ $unreadNotif > 9 ? '9+' : $unreadNotif }}</span>
-                        @endif
+                        <span data-notif-count class="position-absolute top-0 start-100 translate-middle badge badge-circle badge-danger" @if(!$unreadNotif) hidden style="display:none" @endif>{{ $unreadNotif > 99 ? '99+' : $unreadNotif }}</span>
                     </a>
+                    <div id="admin-notifications" popover hidden class="m-0 rounded border bg-body p-3 text-body shadow">
+                        <ul data-notif-list class="m-0 list-unstyled p-0"></ul>
+                        <a href="{{ route('notifications.index') }}" class="mt-2 d-inline-block">Semua notifikasi</a>
+                    </div>
                 </div>
                 <div class="app-navbar-item ms-1 ms-lg-3" id="kt_header_user_menu_toggle">
 
