@@ -8,7 +8,9 @@ use App\Models\User;
 use App\Services\JokiViolationMonitor;
 use App\Services\RefundService;
 use DomainException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
@@ -31,10 +33,15 @@ class JokiOrderAdminController extends Controller
             // Penjoki yang di-ban tidak melihat order apa pun
             $user->isJokiBanned() ? $query->whereRaw('1 = 0') : $query->where('assigned_user_id', $user->id);
         }
+        if ($user->can('update joki/orders') && $request->filled('assignee')) {
+            $query->where('assigned_user_id', $request->integer('assignee'));
+        }
         if ($request->filled('status')) {
-            $request->status === 'unassigned'
-                ? $query->whereNull('assigned_user_id')->whereIn('status', ['queued', 'assigned', 'in_progress', 'disputed'])
-                : $query->where('status', $request->status);
+            match ($request->status) {
+                'active' => $query->whereIn('status', JokiOrder::ACTIVE_ASSIGNMENT_STATUSES),
+                'unassigned' => $query->whereNull('assigned_user_id')->whereIn('status', ['queued', 'assigned', 'in_progress', 'disputed']),
+                default => $query->where('status', $request->status),
+            };
         }
 
         $orders = $query->latest('id')->paginate(20)->withQueryString();
@@ -93,19 +100,21 @@ class JokiOrderAdminController extends Controller
         $this->authorizeManage();
         $data = $request->validate(['assigned_user_id' => ['required', 'integer']]);
 
-        $worker = $this->assignableUsers()->firstWhere('id', (int) $data['assigned_user_id']);
-        if (! $worker) {
-            return back()->with('error', 'User tersebut tidak bisa ditugaskan mengerjakan joki.');
-        }
-        if ($order->assigned_user_id === $worker->id) {
-            return back()->with('error', 'Order sudah ditugaskan ke ' . $worker->name . '.');
-        }
+        return DB::transaction(function () use ($data, $order, $request) {
+            $worker = $this->assignableUserQuery()->whereKey($data['assigned_user_id'])->lockForUpdate()->first();
+            if (! $worker) {
+                return back()->with('error', 'User tersebut tidak bisa ditugaskan mengerjakan joki.');
+            }
+            if ($order->assigned_user_id === $worker->id) {
+                return back()->with('error', 'Order sudah ditugaskan ke ' . $worker->name . '.');
+            }
 
-        // Antrean → assigned; bila sudah berjalan, status tetap (hanya ganti penjoki)
-        $to = $order->status === 'queued' ? 'assigned' : $order->status;
-        $note = 'Ditugaskan ke ' . $worker->name . ($order->assignee ? ' (sebelumnya ' . $order->assignee->name . ')' : '') . '.';
+            // Antrean → assigned; bila sudah berjalan, status tetap (hanya ganti penjoki)
+            $to = $order->status === 'queued' ? 'assigned' : $order->status;
+            $note = 'Ditugaskan ke ' . $worker->name . ($order->assignee ? ' (sebelumnya ' . $order->assignee->name . ')' : '') . '.';
 
-        return $this->run(fn () => $order->transition($to, $request->user(), $note, ['assigned_user_id' => $worker->id], 'assign'), 'Penjoki ditugaskan.');
+            return $this->run(fn () => $order->transition($to, $request->user(), $note, ['assigned_user_id' => $worker->id], 'assign'), 'Penjoki ditugaskan.');
+        });
     }
 
     public function start(Request $request, JokiOrder $order)
@@ -200,8 +209,13 @@ class JokiOrderAdminController extends Controller
     // Yang bisa ditugaskan: role Joki, Administrator, Superuser (owner tunggal bisa mengerjakan sendiri); penjoki yang di-ban dikecualikan
     private function assignableUsers()
     {
-        return User::role(['Joki', 'Administrator', 'Superuser'])->where('status', 'active')->whereNull('joki_banned_at')
-            ->orderBy('name')->get(['id', 'name', 'email']);
+        return $this->assignableUserQuery()->orderBy('name')->get(['id', 'name', 'email']);
+    }
+
+    private function assignableUserQuery(): Builder
+    {
+        return User::whereHas('roles', fn ($roles) => $roles->whereIn('name', ['Joki', 'Administrator', 'Superuser']))
+            ->active()->whereNull('joki_banned_at');
     }
 
     private function storeAttachment(Request $request, JokiOrder $order): ?string

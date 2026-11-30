@@ -49,6 +49,8 @@ use App\Http\Controllers\Admin\DitusiGameController;
 use App\Http\Controllers\Admin\DitusiProductController;
 use App\Http\Controllers\Admin\DitusiTransactionController;
 use App\Http\Controllers\Admin\StoreSettingsController;
+use App\Http\Middleware\EnsureDeveloperTools;
+use App\Http\Middleware\EnsureStaffOwner;
 use App\Http\Middleware\EnsureStoreSettingsOwner;
 use App\Http\Middleware\StoreMaintenance;
 use App\Services\DitusiService;
@@ -113,6 +115,16 @@ Route::middleware(['auth', StoreMaintenance::class])->group(function () {
 });
 require __DIR__ . '/auth.php';
 
+Route::middleware(['auth', EnsureDeveloperTools::class])->group(function () {
+    Route::prefix('konfigurasi')->group(function () {
+        Route::resource('/role', RoleController::class);
+        Route::resource('/permissions', PermissionController::class);
+        Route::resource('/menu', MenuController::class);
+        Route::resource('/akses-role', AksesRoleController::class);
+    });
+    Route::post('role/store', [RoleController::class, 'store']);
+});
+
 // AREA ADMIN: hanya staf (role selain Customer). Hak per aksi dicek Gate di controller.
 Route::middleware(['auth', 'staff'])->group(
     function () {
@@ -121,13 +133,18 @@ Route::middleware(['auth', 'staff'])->group(
                 Route::get('/pengaturan-toko', 'edit')->name('settings.edit');
                 Route::put('/pengaturan-toko', 'update')->middleware('password.confirm')->name('settings.update');
             });
-            Route::resource('/role', RoleController::class);
-            Route::resource('/permissions', PermissionController::class);
-            Route::resource('/menu', MenuController::class);
-            Route::resource('/akses-role', AksesRoleController::class);
-            Route::resource('/user', UserController::class);
+            Route::prefix('user')->name('user.')->controller(UserController::class)
+                ->middleware(EnsureStaffOwner::class)->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::middleware('password.confirm')->group(function () {
+                        Route::get('konfirmasi', 'confirm')->name('confirm');
+                        Route::post('/', 'store')->name('store');
+                        Route::post('{user}/reset-password', 'sendResetLink')->name('reset-password');
+                        Route::patch('{user}/status', 'updateStatus')->name('status');
+                        Route::post('{user}/reset-2fa', 'resetTwoFactor')->name('reset-two-factor');
+                    });
+                });
         });
-        Route::post('role/store', [RoleController::class, 'store']);
         Route::resource('/master/produk', ProdukController::class);
         Route::resource('/master/kategori-produk', KategoriController::class);
         //neww

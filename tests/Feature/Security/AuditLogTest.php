@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -23,8 +24,8 @@ class AuditLogTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        foreach (['Superuser', 'Sales', 'Customer'] as $r) {
-            Role::create(['name' => $r, 'guard_name' => 'web']);
+        foreach (['Superuser', 'Joki', 'Customer'] as $r) {
+            Role::findOrCreate($r, 'web');
         }
         $this->owner = User::factory()->create();
         $this->owner->assignRole('Superuser');
@@ -59,36 +60,35 @@ class AuditLogTest extends TestCase
         $this->assertStringContainsString('expired', $this->logs('transaksi')->last()->properties);
     }
 
-    public function test_role_change_is_logged_with_actor(): void
+    public function test_role_granted_by_staff_invite_is_logged_with_actor(): void
     {
-        $target = User::factory()->create();
-        $target->assignRole('Customer');
+        Notification::fake();
 
-        $this->actingAs($this->owner)->post('/konfigurasi/user', [
-            'mode_form' => 'Ubah', 'id_user' => $target->id, 'nama' => $target->name,
-            'email' => $target->email, 'toggle' => 'active', 'userRole' => Role::findByName('Sales')->id,
-        ])->assertOk();
+        $this->actingAs($this->owner)->withSession(['auth.password_confirmed_at' => time()])
+            ->post('/konfigurasi/user', ['name' => 'Penjoki', 'email' => 'joki.audit@example.test', 'role' => 'Joki'])
+            ->assertRedirect(route('user.index'));
 
         $log = $this->logs('akses')->last();
-        $this->assertSame('role diubah', $log->description);
+        $this->assertSame('role diberikan', $log->description);
         $this->assertSame($this->owner->id, (int) $log->causer_id);
-        $this->assertTrue($target->fresh()->hasRole('Sales'));
+        $this->assertTrue(User::find($log->subject_id)->hasRole('Joki'));
     }
 
     public function test_role_access_grant_takes_effect_immediately_and_is_logged(): void
     {
         $perm = Permission::create(['name' => 'read finance', 'guard_name' => 'web']);
-        $sales = User::factory()->create();
-        $sales->assignRole('Sales');
+        $joki = User::factory()->create();
+        $joki->assignRole('Joki');
 
         // Isi cache permission dulu (kondisi nyata), lalu beri akses lewat menu Role Access
-        $this->actingAs($sales)->get('/finance/export')->assertForbidden();
+        $this->actingAs($joki)->get('/finance/export')->assertForbidden();
 
-        $this->actingAs($this->owner)->post('/konfigurasi/akses-role', [
-            'id_role' => Role::findByName('Sales')->id, 'permit' => $perm->id,
+        $this->artisan('dev:grant-tools', ['email' => $this->owner->email])->assertSuccessful();
+        $this->actingAs($this->owner->fresh())->post('/konfigurasi/akses-role', [
+            'id_role' => Role::findByName('Joki')->id, 'permit' => $perm->id,
         ])->assertOk();
 
-        $this->actingAs($sales->fresh())->get('/finance/export')->assertOk();
+        $this->actingAs($joki->fresh())->get('/finance/export')->assertOk();
         $this->assertSame('permission diberikan ke role', $this->logs('akses')->last()->description);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -37,22 +38,30 @@ class LoginRequest extends FormRequest
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): User
     {
         $this->ensureIsNotRateLimited();
 
-        // Hanya user aktif
-        $credentials = $this->only('email', 'password') + ['status' => 'active'];
+        $guard = Auth::guard('web');
+        $credentials = $this->only('email', 'password');
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        if (! $guard->validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
 
-            throw ValidationException::withMessages([
-                'email' => 'Invalid credentials or your account is inactive.',
-            ]);
+            throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
+        $user = $guard->getLastAttempted();
+        if (! $user->isActive()) {
+            throw ValidationException::withMessages(['email' => User::INACTIVE_MESSAGE]);
+        }
+
+        if (config('hashing.rehash_on_login', true)) {
+            $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
+        }
         RateLimiter::clear($this->throttleKey());
+
+        return $user;
     }
 
     /**

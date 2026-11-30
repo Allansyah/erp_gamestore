@@ -50,7 +50,7 @@ class Notify
     // Superuser & Administrator aktif (keputusan owner: notifikasi pelanggaran/refund ke dua role ini)
     public static function managers(SystemNotification $notification, ?User $except = null): void
     {
-        User::whereHas('roles', fn ($q) => $q->whereIn('name', ['Superuser', 'Administrator']))->where('status', 'active')
+        User::whereHas('roles', fn ($q) => $q->whereIn('name', ['Superuser', 'Administrator']))->active()
             ->when($except, fn ($q) => $q->whereKeyNot($except->id))
             ->get()
             ->each(fn (User $user) => self::user($user, $notification));

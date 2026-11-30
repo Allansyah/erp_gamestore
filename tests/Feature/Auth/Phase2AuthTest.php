@@ -229,8 +229,9 @@ class Phase2AuthTest extends TestCase
             ->assertRedirect(url('/payment/history'));
     }
 
-    public function test_staff_keeps_intended_admin_url_after_login(): void
+    public function test_staff_keeps_intended_admin_url_when_two_factor_is_disabled(): void
     {
+        config(['store.staff_2fa_required' => false]);
         $user = User::factory()->create();
         $user->assignRole('Superuser');
 
@@ -261,7 +262,7 @@ class Phase2AuthTest extends TestCase
         $user = User::factory()->create();
 
         $this->followingRedirects()->from('/login')->post('/login', ['email' => $user->email, 'password' => 'salah'])
-            ->assertSee('Invalid credentials or your account is inactive.');
+            ->assertSee(__('auth.failed'));
     }
 
     public function test_registration_is_throttled(): void

@@ -55,7 +55,8 @@ class AksesRoleController extends Controller
         $error = "";
         $data['role_id'] = (string) $request->input('id_role', '');
         $data['permission_id'] = (string) $request->input('permit', '');
-        $this->akses->CheckData($data['role_id'], $data['permission_id']);
+        abort_if(DB::table('permissions')->where('id', $data['permission_id'])
+            ->where('name', 'manage developer-tools')->exists(), 403);
         if ($this->akses->CheckData($data['role_id'], $data['permission_id']) == 0) {
 
             DB::table('role_has_permissions')->insert($data);

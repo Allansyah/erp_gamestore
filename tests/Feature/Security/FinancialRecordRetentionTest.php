@@ -44,9 +44,9 @@ class FinancialRecordRetentionTest extends TestCase
         DB::table('users')->where('id', $this->buyer->id)->delete();
     }
 
-    public function test_admin_cannot_delete_user_with_transactions(): void
+    public function test_staff_management_has_no_user_delete_endpoint(): void
     {
-        $this->actingAs($this->owner)->deleteJson("/konfigurasi/user/{$this->buyer->id}")->assertStatus(422);
+        $this->actingAs($this->owner)->deleteJson("/konfigurasi/user/{$this->buyer->id}")->assertNotFound();
         $this->assertNotNull($this->buyer->fresh());
     }
 
@@ -67,11 +67,11 @@ class FinancialRecordRetentionTest extends TestCase
         $this->assertTrue(DB::table('akun_game')->where('id', $this->akunId)->exists());
     }
 
-    public function test_user_without_transactions_can_still_be_deleted(): void
+    public function test_customer_without_transactions_can_still_delete_own_account(): void
     {
         $other = User::factory()->create();
 
-        $this->actingAs($this->owner)->deleteJson("/konfigurasi/user/{$other->id}")->assertOk();
+        $this->actingAs($other)->delete('/profile', ['password' => 'password'])->assertRedirect('/');
         $this->assertNull($other->fresh());
     }
 }

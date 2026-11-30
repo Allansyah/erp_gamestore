@@ -2,7 +2,7 @@
 
 @section('content')
     @php
-        $filters = ['' => 'Semua', 'unassigned' => 'Belum ditugaskan'] + \App\Models\JokiOrder::STATUS_LABELS;
+        $filters = ['' => 'Semua', 'active' => 'Aktif', 'unassigned' => 'Belum ditugaskan'] + \App\Models\JokiOrder::STATUS_LABELS;
         unset($filters['waiting_payment']);
     @endphp
 
@@ -49,9 +49,12 @@
 
     <div class="card">
         <div class="card-body">
+            @if (request()->filled('assignee') && auth()->user()->can('update joki/orders'))
+                <a href="{{ route('admin.joki-orders.index') }}" class="d-inline-block mb-4">Lihat order semua penjoki</a>
+            @endif
             <div class="d-flex flex-wrap gap-2 mb-5">
                 @foreach ($filters as $value => $label)
-                    <a href="{{ route('admin.joki-orders.index', array_filter(['status' => $value])) }}"
+                    <a href="{{ route('admin.joki-orders.index', array_filter(['status' => $value, 'assignee' => request()->integer('assignee')])) }}"
                         class="btn btn-sm {{ (string) request('status') === (string) $value ? 'btn-primary' : 'btn-light' }}">{{ $label }}</a>
                 @endforeach
             </div>

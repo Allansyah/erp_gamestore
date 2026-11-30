@@ -96,7 +96,7 @@
             <div class="card h-100">
                 <div class="card-body">
                     <h4 class="mb-1">Aturan Indikasi Pelanggaran</h4>
-                    <div class="text-muted mb-4">Bila ambang tercapai, sistem mencatat pelanggaran dan mengirim notifikasi ke Superuser &amp; Administrator (tanpa ban otomatis).</div>
+                    <div class="text-muted mb-4">Bila ambang tercapai, sistem mencatat pelanggaran dan mengirim notifikasi ke Owner &amp; Admin (tanpa ban otomatis).</div>
                     @foreach ($rules as $rule)
                         @if ($canManage)
                             <form method="POST" action="{{ route('admin.joki-violations.rules.update', $rule) }}" class="row g-2 align-items-center border-bottom pb-3 mb-3">

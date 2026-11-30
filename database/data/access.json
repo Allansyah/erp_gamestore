@@ -49,6 +49,7 @@
         "delete purchasing/invoice",
         "delete purchasing/order",
         "destroy master/warehouse",
+        "manage developer-tools",
         "read cx",
         "read cx/chat",
         "read cx/reviews",
@@ -246,7 +247,6 @@
             "create konfigurasi/menu",
             "create konfigurasi/permissions",
             "create konfigurasi/role",
-            "create konfigurasi/user",
             "create master/branch",
             "create master/company",
             "create master/customer",
@@ -269,7 +269,6 @@
             "delete konfigurasi/menu",
             "delete konfigurasi/permissions",
             "delete konfigurasi/role",
-            "delete konfigurasi/user",
             "delete master/branch",
             "delete master/company",
             "delete master/customer",
@@ -308,7 +307,6 @@
             "read konfigurasi/menu",
             "read konfigurasi/permissions",
             "read konfigurasi/role",
-            "read konfigurasi/user",
             "read master",
             "read master/branch",
             "read master/company",
@@ -340,7 +338,6 @@
             "update konfigurasi/menu",
             "update konfigurasi/permissions",
             "update konfigurasi/role",
-            "update konfigurasi/user",
             "update master/branch",
             "update master/company",
             "update master/customer",
@@ -353,26 +350,6 @@
             "update master/warehouse",
             "update purchasing/invoice",
             "update purchasing/order"
-        ],
-        "Manager": [
-            "read dashboard",
-            "read master",
-            "read master/branch",
-            "read master/company",
-            "read master/customer",
-            "read master/customers",
-            "read master/driver",
-            "read master/kategori-produk",
-            "read master/produk",
-            "read master/sales",
-            "read master/supplier",
-            "read master/vehicle",
-            "read master/warehouse"
-        ],
-        "Sales": [
-            "read dashboard",
-            "read master/kategori-produk",
-            "read master/produk"
         ],
         "Customer": [],
         "Joki": [
@@ -449,17 +426,6 @@
             }
         },
         {
-            "name": "Roles",
-            "url": "konfigurasi/role",
-            "icon": "fas fa-user-shield",
-            "sort": 1,
-            "menu_heading": "CONFIGURATION",
-            "parent": {
-                "name": "Configuration",
-                "url": "konfigurasi"
-            }
-        },
-        {
             "name": "Game Category",
             "url": "game/kategori-game",
             "icon": "fas fa-list",
@@ -501,17 +467,6 @@
             "parent": {
                 "name": "Layanan Pelanggan",
                 "url": "cx"
-            }
-        },
-        {
-            "name": "Permissions",
-            "url": "konfigurasi/permissions",
-            "icon": "fas fa-key",
-            "sort": 2,
-            "menu_heading": "CONFIGURATION",
-            "parent": {
-                "name": "Configuration",
-                "url": "konfigurasi"
             }
         },
         {
@@ -559,17 +514,6 @@
             }
         },
         {
-            "name": "Menu",
-            "url": "konfigurasi/menu",
-            "icon": "fas fa-list",
-            "sort": 3,
-            "menu_heading": "CONFIGURATION",
-            "parent": {
-                "name": "Configuration",
-                "url": "konfigurasi"
-            }
-        },
-        {
             "name": "Server",
             "url": "game/master-server",
             "icon": "fas fa-gamepad",
@@ -603,17 +547,6 @@
             }
         },
         {
-            "name": "Role Access",
-            "url": "konfigurasi/akses-role",
-            "icon": "fas fa-user-lock",
-            "sort": 4,
-            "menu_heading": "CONFIGURATION",
-            "parent": {
-                "name": "Configuration",
-                "url": "konfigurasi"
-            }
-        },
-        {
             "name": "Character",
             "url": "game/master-character",
             "icon": "fas fa-gamepad",
@@ -625,7 +558,7 @@
             }
         },
         {
-            "name": "Users",
+            "name": "Kelola Staf",
             "url": "konfigurasi/user",
             "icon": "fas fa-users",
             "sort": 5,

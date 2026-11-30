@@ -3,95 +3,80 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Permission;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
-/** AI-05: form tambah/ubah user admin wajib tervalidasi; password mengikuti aturan kekuatan per role. */
 class UserManagementValidationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
-    private Role $adminRole;
-    private Role $jokiRole;
+    private User $owner;
 
     protected function setUp(): void
     {
         parent::setUp();
-        foreach (['create konfigurasi/user', 'update konfigurasi/user'] as $p) {
-            Permission::findOrCreate($p, 'web');
-        }
-        $this->adminRole = Role::findOrCreate('Administrator', 'web');
-        $this->adminRole->givePermissionTo(['create konfigurasi/user', 'update konfigurasi/user']);
-        $this->jokiRole = Role::findOrCreate('Joki', 'web');
-        Role::findOrCreate('Superuser', 'web');
-        $this->admin = User::factory()->create();
-        $this->admin->assignRole('Administrator');
+        Notification::fake();
+        $this->owner = User::factory()->create()->assignRole(Role::findOrCreate('Superuser', 'web'));
     }
 
-    private function create(array $override = [])
+    private function invite(array $override = [])
     {
-        return $this->actingAs($this->admin)->postJson('/konfigurasi/user', array_merge([
-            'mode_form' => 'Tambah', 'nama' => 'Penjoki Baru', 'email' => 'joki.baru@test.com',
-            'password' => 'rahasia123', 'userRole' => $this->jokiRole->id, 'toggle' => 'active',
-        ], $override));
+        return $this->actingAs($this->owner)->withSession(['auth.password_confirmed_at' => time()])
+            ->postJson(route('user.store'), array_merge([
+                'name' => 'Penjoki Baru', 'email' => 'joki.baru@example.test', 'role' => 'Joki',
+            ], $override));
     }
 
-    public function test_valid_joki_account_is_created_with_role(): void
-    {
-        $this->create()->assertJson(['success' => true]);
-        $user = User::where('email', 'joki.baru@test.com')->first();
-        $this->assertTrue($user->hasRole('Joki'));
-        $this->assertTrue(Hash::check('rahasia123', $user->password));
-    }
-
-    public function test_invalid_inputs_are_rejected_and_nothing_is_created(): void
+    public function test_invalid_inputs_and_roles_are_rejected(): void
     {
         foreach ([
-            ['email' => 'bukan-email'],
-            ['nama' => ''],
-            ['password' => '123'],
-            ['password' => ''],
-            ['userRole' => 99999],
-            ['userRole' => null],
-            ['phone' => 'abc'],
-            ['username' => 'spasi tidak boleh'],
-            ['mode_form' => 'Hapus'],
-        ] as $bad) {
-            $this->create($bad)->assertJson(['success' => false]);
+            'email' => 'bukan-email',
+            'name' => '',
+            'password' => Str::random(20),
+        ] as $field => $value) {
+            $this->invite([$field => $value])->assertUnprocessable()->assertJsonValidationErrors($field);
         }
-        $this->assertDatabaseMissing('users', ['email' => 'joki.baru@test.com']);
+
+        foreach (['Customer', 'Manager', 'Sales', 'Superuser', null] as $role) {
+            $this->invite(['role' => $role])->assertUnprocessable()->assertJsonValidationErrors('role');
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => 'joki.baru@example.test']);
     }
 
-    public function test_admin_role_requires_strong_password(): void
+    public function test_duplicate_email_is_rejected(): void
     {
-        $this->create(['email' => 'admin2@test.com', 'userRole' => $this->adminRole->id, 'password' => 'biasa123'])
-            ->assertJson(['success' => false]);
-        $this->create(['email' => 'admin2@test.com', 'userRole' => $this->adminRole->id, 'password' => 'Mandor#Jawa-2026!'])
-            ->assertJson(['success' => true]);
+        $this->invite()->assertRedirect(route('user.index'));
+        $this->invite()->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertSame(1, User::where('email', 'joki.baru@example.test')->count());
     }
 
-    public function test_duplicate_email_rejected_but_update_keeps_own_email_and_password(): void
+    public function test_invited_admin_sets_a_strong_password_and_verifies_email_using_the_link(): void
     {
-        $this->create()->assertJson(['success' => true]);
-        $this->create(['nama' => 'Lain'])->assertJson(['success' => false]);
+        $this->invite(['role' => 'Administrator'])->assertRedirect(route('user.index'));
+        $admin = User::where('email', 'joki.baru@example.test')->firstOrFail();
+        $this->assertNull($admin->password);
+        $this->assertNull($admin->email_verified_at);
+        $data = [
+            'email' => $admin->email,
+            'token' => Notification::sent($admin, ResetPassword::class)->sole()->token,
+        ];
 
-        $user = User::where('email', 'joki.baru@test.com')->first();
-        $this->actingAs($this->admin)->postJson('/konfigurasi/user', [
-            'mode_form' => 'Ubah', 'id_user' => $user->id, 'nama' => 'Nama Diubah',
-            'email' => 'joki.baru@test.com', 'toggle' => 'active',
-        ])->assertJson(['success' => true]);
+        $this->post(route('logout'));
+        $weak = Str::lower(Str::random(8)).'1';
+        $this->post(route('password.store'), $data + ['password' => $weak, 'password_confirmation' => $weak])
+            ->assertSessionHasErrors('password');
 
-        $user->refresh();
-        $this->assertSame('Nama Diubah', $user->name);
-        $this->assertTrue(Hash::check('rahasia123', $user->password), 'Password tidak berubah bila dikosongkan saat ubah');
-    }
-
-    public function test_non_superuser_cannot_grant_superuser(): void
-    {
-        $this->create(['userRole' => Role::findByName('Superuser')->id, 'password' => 'Mandor#Jawa-2026!'])->assertForbidden();
+        $strong = 'Aa1!'.Str::random(16);
+        $this->post(route('password.store'), $data + ['password' => $strong, 'password_confirmation' => $strong])
+            ->assertRedirect(route('login'));
+        $admin->refresh();
+        $this->assertTrue(Hash::check($strong, $admin->password));
+        $this->assertTrue($admin->hasVerifiedEmail());
     }
 }

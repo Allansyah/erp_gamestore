@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Activitylog\LogOptions;
@@ -14,6 +16,38 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable, HasRoles, LogsActivity;
+
+    protected $attributes = ['is_active' => true, 'status' => 'active', 'staff_session_version' => 0];
+
+    public const INACTIVE_MESSAGE = 'Akun Anda tidak aktif. Hubungi Owner untuk mengaktifkannya kembali.';
+
+    public const BUILT_IN_ROLES = ['Superuser', 'Administrator', 'Joki', 'Customer'];
+
+    public const STAFF_INVITE_ROLES = ['Administrator', 'Joki'];
+
+    public static function roleLabel(string $role): string
+    {
+        return match ($role) {
+            'Superuser' => 'Owner',
+            'Administrator' => 'Admin',
+            default => $role,
+        };
+    }
+
+    public function isActive(): bool
+    {
+        return $this->is_active && $this->status === 'active';
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('is_active', true)->where('status', 'active');
+    }
+
+    public function requiresTwoFactor(): bool
+    {
+        return config('store.staff_2fa_required') && $this->hasAnyRole(\App\Support\PasswordRules::ADMIN_ROLES);
+    }
 
     // Audit perubahan data akun (tanpa password/token)
     public function getActivitylogOptions(): LogOptions
@@ -43,6 +77,8 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     // Kegagalan SMTP (kuota/konfigurasi) tidak boleh menggagalkan registrasi / reset — cukup dicatat; user bisa kirim ulang
@@ -62,6 +98,12 @@ class User extends Authenticatable implements MustVerifyEmail
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Gagal mengirim email reset password', ['user_id' => $this->id, 'error' => $e->getMessage()]);
         }
+    }
+
+    public function activeJokiOrders(): HasMany
+    {
+        return $this->hasMany(JokiOrder::class, 'assigned_user_id')
+            ->where('payment_status', '!=', 'pending')->whereIn('status', JokiOrder::ACTIVE_ASSIGNMENT_STATUSES);
     }
 
     // Staf = punya role selain Customer (area admin)
@@ -114,6 +156,12 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'joki_banned_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'is_active' => 'boolean',
+            'staff_session_version' => 'integer',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 }

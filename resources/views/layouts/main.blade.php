@@ -234,6 +234,9 @@
                         <div id="kt_app_content" class="app-content flex-column-fluid">
                             <!--begin::Content container-->
                             <div id="kt_app_content_container" class="app-container container-fluid">
+                                @if (session('two_factor_notice'))
+                                    <div class="alert alert-info" role="status">{{ session('two_factor_notice') }}</div>
+                                @endif
                                 @yield('content')
 
                             </div>

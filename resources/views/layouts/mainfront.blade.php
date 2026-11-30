@@ -49,6 +49,10 @@
         </div>
     @endif
 
+    @if (session('two_factor_notice'))
+        <div class="bg-navy-800 px-4 py-2 text-center text-sm text-teal-200" role="status">{{ session('two_factor_notice') }}</div>
+    @endif
+
     <main class="min-h-screen">
         @yield('content')
     </main>
