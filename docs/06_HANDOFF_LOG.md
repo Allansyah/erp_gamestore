@@ -733,3 +733,4 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Temuan diverifikasi Claude: `AkunGameController::store` mass-assign via `except()`; `edit` mengirim kredensial asli ke browser tanpa log; ±20 permission ERP lama; route `/master/produk` & `/master/kategori-produk` tanpa tabel. Tidak ada perubahan kode.
 - Menunggu: keputusan 4 poin di akhir rencana.
 - [2026-11-30] Owner: impor stok pakai template rancangan Claude dulu (kolom dicatat di `docs/master/RENCANA_MASTER_AKSES.md` P0.3).
+- [2026-11-30] Owner (diskusi putaran 2): setuju hapus permission legacy, Role Access matriks lengkap + ringkasan, Permissions tombol+manual+panduan, Menu seret-lepas+manual+panduan, Admin=Owner dengan pagar (tombol nonaktif+gembok). Detail: `docs/master/RENCANA_MASTER_AKSES.md`.

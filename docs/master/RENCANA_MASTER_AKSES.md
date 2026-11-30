@@ -47,3 +47,12 @@ Galeri multi-gambar (sampul + urutan), label/tag ringan, SEO per akun (cukup URL
 2. ~~Contoh kolom catatan lama~~ → ✅ pakai template rancangan Claude (30-11).
 3. Setuju hapus permission & route legacy ERP?
 4. Galeri multi-gambar: P2 (nanti) atau dinaikkan?
+
+## Keputusan owner (30-11-2026, putaran 2 — masih tahap diskusi)
+1. ✅ **Hapus permission legacy ERP** (±20; proyek lama) + route/menu `master/produk`, `master/kategori-produk`.
+2. ✅ **Role Access** jadi matriks per modul berlabel Indonesia, centang Lihat/Tambah/Ubah/Hapus, **lengkap untuk semua modul**, dengan ringkasan perubahan sebelum simpan.
+3. ✅ **Permissions**: dua cara — tombol (buat otomatis/sinkron dari modul) **dan** ketik manual tetap bisa. Wajib ada **panduan penggunaan di halaman** (bahasa awam). Claude menjelaskan ke owner setelah diperbarui.
+4. ✅ **Menu**: seret-lepas **dan** isian manual (nama, ikon, urutan, induk). Wajib ada **panduan penggunaan di halaman**.
+5. ✅ **Admin = Owner** dengan pagar kecil. Bentuk UI (usulan Claude): tombol tetap terlihat tapi **nonaktif + ikon gembok + keterangan** "Hanya Owner yang dapat …" saat Admin menargetkan akun Owner / dirinya sendiri; backend juga menolak (bukan sekadar disembunyikan).
+6. Input stok: **dua jalur** — form satuan (dipercepat: Simpan & tambah lagi, Duplikat, pilihan tersaring per game) **dan** impor CSV/Excel massal dengan template.
+- Belum diputuskan: galeri multi-gambar (default P2).
