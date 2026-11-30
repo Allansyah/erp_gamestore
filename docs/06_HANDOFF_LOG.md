@@ -620,3 +620,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Perubahan.** `phpunit.xml` menetapkan `APP_TIMEZONE=Asia/Jakarta` untuk test; `FinanceMetricsTest` mengosongkan query log setelah `enableQueryLog()`; `.env.example` → `APP_TIMEZONE=Asia/Jakarta`.
 - **Perlu keputusan owner.** `.env` laptop masih `UTC`, sehingga panel "Hari ini" dihitung per hari UTC (selisih 7 jam). Untuk server produksi gunakan `APP_TIMEZONE=Asia/Jakarta` sejak awal, sebelum ada data nyata.
 - **Test.** `php artisan test` → 292 lulus.
+
+## [2026-11-30] Remote kedua: repo pribadi owner
+
+- Remote `pribadi` = `https://github.com/Allansyah/erp_gamestore.git`. Owner meminta setiap push dikirim juga ke `pribadi` branch `main` (`git push pribadi phase-5-ui-front:main`), sambil tetap push `origin phase-5-ui-front`. Riwayat dipindai dulu: tidak ada secret, `.env`, atau dump SQL. `AGENTS.md` diperbarui.
