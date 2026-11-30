@@ -34,7 +34,7 @@ Belum online (production). Semua pengujian di lokal dengan data dummy dan Xendit
 | 5 | Kesiapan rilis: laporan & KPI, kebijakan, SEO, antrean email, SLA refund, dokumen deploy | Selesai di kode; go/no-go owner tertunda |
 | 6 | Aktivasi top-up | **Belum** — butuh supplier & persetujuan live |
 
-Kode ada di branch `phase-1` … `phase-5` (berurutan), belum ada yang di-merge ke `main`. Test otomatis: **369 lulus** (3.266 assertion, dicek 01-12-2026 di `mandor_test`).
+Kode ada di branch `phase-1` … `phase-5` (berurutan), belum ada yang di-merge ke `main`. Test otomatis: **377 lulus** (3.306 assertion, dicek 01-12-2026 di `mandor_test`).
 
 ## 4. Role & hak akses
 | Role | Bisa | Tidak bisa |
@@ -71,9 +71,9 @@ Angka-angka di atas bisa diubah lewat `config/store.php` / `.env` tanpa ubah kod
 ## 6. Fitur yang sudah ada
 **Pembeli (storefront):** katalog akun per game, detail akun (**galeri sampai 8 foto + perbesar**), checkout Xendit, katalog & pemesanan joki (**syarat awal + target paket tampil sebelum bayar**, **estimasi mulai/selesai per pesanan**), **Pesanan Saya** (akun + joki, filter), detail & timeline order joki (**progres persen + bilah progres**, konfirmasi/komplain, pratinjau foto bukti), **Refund Saya**, **Chat** (bantuan + per pesanan, lampiran gambar), **Notifikasi** (lonceng), **Ulasan Saya**, halaman ulasan publik (filter bintang), halaman Bantuan/FAQ, S&K, Privasi, Kebijakan Refund, login Google/email, lupa password.
 
-**Admin:** Dashboard (akun + joki), Finance (transaksi akun, ekspor CSV, refund lama), **Laporan & KPI** (omzet/refund/bersih per lini, estimasi margin akun, konversi, penyelesaian joki, waktu balas chat, email gagal, ekspor CSV), **Refund** (setuju/tolak/transfer + bukti, SLA), **Order Joki** (antrean, **filter lewat estimasi**, tugaskan/ganti **dengan beban order aktif tiap penjoki**, **atur estimasi mulai/selesai + alasan**, **catat progres persen**, kerjakan ulang, tutup, batalkan, **rekap kinerja: tepat/lewat estimasi + rata-rata jam selesai**), **Pelanggaran Penjoki** (indikator, aturan, catat manual, ban/cabut), **Inbox Chat**, **Ulasan** (balas/moderasi), **Log Aktivitas** (filter lengkap), master data game/jenis akun/server/character/stok akun (**galeri maks 8 foto, sampul katalog, urutan seret-lepas**)/master joki (**syarat awal & target paket**), Users/Roles/Permissions/Menu, menu Ditusi (top-up, read-only/diblokir).
+**Admin:** Dashboard (akun + joki), Finance (transaksi akun, ekspor CSV, refund lama), **Laporan & KPI** (omzet/refund/bersih per lini, estimasi margin akun, konversi, penyelesaian joki, waktu balas chat, email gagal, ekspor CSV), **Refund** (setuju/tolak/transfer + bukti, SLA), **Order Joki** (antrean, **filter lewat estimasi**, tugaskan/ganti **dengan beban order aktif tiap penjoki**, **atur estimasi mulai/selesai + alasan**, **catat progres persen**, kerjakan ulang, tutup, batalkan, **rekap kinerja: tepat/lewat estimasi + rata-rata jam selesai**), **Pelanggaran Penjoki** (indikator, aturan, catat manual, ban/cabut), **Inbox Chat**, **Ulasan** (balas/moderasi), **Log Aktivitas** (filter lengkap), **Status Sistem** (kesehatan database/antrean/cron/penyimpanan/email + backup manual & retensi), master data game/jenis akun/server/character/stok akun (**galeri maks 8 foto, sampul katalog, urutan seret-lepas**)/master joki (**syarat awal & target paket**), Users/Roles/Permissions/Menu, menu Ditusi (top-up, read-only/diblokir).
 
-**Otomatis (scheduler):** kedaluwarsakan tagihan (tiap menit), auto-selesai joki 3 hari (tiap jam), pengingat refund lewat batas (tiap jam).
+**Otomatis (scheduler):** kedaluwarsakan tagihan (tiap menit), auto-selesai joki 3 hari (tiap jam), pengingat refund lewat batas (tiap jam), denyut status sistem (tiap menit), backup database harian 02.00 WIB dengan retensi.
 
 ## 7. Data utama (tabel)
 - `users` (+ ban penjoki), role/permission Spatie, `navigations` (menu admin), `activity_log`, `notifications`.

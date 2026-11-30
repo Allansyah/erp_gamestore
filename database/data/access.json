@@ -23,6 +23,7 @@
         "delete konfigurasi/role",
         "delete konfigurasi/user",
         "manage developer-tools",
+        "manage konfigurasi/status-sistem",
         "read cx",
         "read cx/chat",
         "read cx/reviews",
@@ -49,6 +50,7 @@
         "read konfigurasi/pengaturan-toko",
         "read konfigurasi/permissions",
         "read konfigurasi/role",
+        "read konfigurasi/status-sistem",
         "read konfigurasi/user",
         "read topup",
         "update cx/reviews",
@@ -96,6 +98,7 @@
             "delete konfigurasi/role",
             "delete konfigurasi/user",
             "manage developer-tools",
+            "manage konfigurasi/status-sistem",
             "read cx",
             "read cx/chat",
             "read cx/reviews",
@@ -122,6 +125,7 @@
             "read konfigurasi/pengaturan-toko",
             "read konfigurasi/permissions",
             "read konfigurasi/role",
+            "read konfigurasi/status-sistem",
             "read konfigurasi/user",
             "read topup",
             "update cx/reviews",
@@ -168,6 +172,7 @@
             "delete konfigurasi/role",
             "delete konfigurasi/user",
             "manage developer-tools",
+            "manage konfigurasi/status-sistem",
             "read cx",
             "read cx/chat",
             "read cx/reviews",
@@ -194,6 +199,7 @@
             "read konfigurasi/pengaturan-toko",
             "read konfigurasi/permissions",
             "read konfigurasi/role",
+            "read konfigurasi/status-sistem",
             "read konfigurasi/user",
             "read topup",
             "update cx/reviews",
@@ -505,6 +511,17 @@
             "icon": "fas fa-lock",
             "sort": 4,
             "menu_heading": null,
+            "parent": {
+                "name": "Configuration",
+                "url": "konfigurasi"
+            }
+        },
+        {
+            "name": "Status Sistem",
+            "url": "konfigurasi/status-sistem",
+            "icon": "fas fa-heart-pulse",
+            "sort": 8,
+            "menu_heading": "CONFIGURATION",
             "parent": {
                 "name": "Configuration",
                 "url": "konfigurasi"

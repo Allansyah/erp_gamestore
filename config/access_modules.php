@@ -42,6 +42,7 @@ $groups = [
         ['konfigurasi/user', 'Kelola Staf', 'Undang staf dan kelola akun serta keamanannya.', $all],
         ['konfigurasi/activity-log', 'Log Aktivitas', 'Baca riwayat aktivitas toko.', ['read']],
         ['konfigurasi/pengaturan-toko', 'Menu Pengaturan Toko', 'Tampilkan tautan Pengaturan Toko di sidebar.', ['read']],
+        ['konfigurasi/status-sistem', 'Status Sistem', 'Pantau kesehatan sistem dan buat backup database.', ['read', 'manage']],
         ['store-settings', 'Pengaturan Toko', 'Buka dan ubah pengaturan toko, aturan, dan pembayaran.', ['update']],
         ['developer-tools', 'Alat Pengembang', 'Izin teknis untuk penyiapan akses oleh pengembang.', ['manage']],
     ],

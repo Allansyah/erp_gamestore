@@ -72,6 +72,15 @@ class NavigationSeeder extends Seeder
                 'sort' => 5,
                 'permission' => 'read konfigurasi/user'
             ],
+            [
+                'name' => 'Status Sistem',
+                'url' => 'konfigurasi/status-sistem',
+                'icon' => 'fas fa-heart-pulse',
+                'menu_heading' => 'CONFIGURATION',
+                'parent' => 'Configuration',
+                'sort' => 8,
+                'permission' => 'read konfigurasi/status-sistem'
+            ],
 
             [
                 'name' => 'Jabatan (Roles)',

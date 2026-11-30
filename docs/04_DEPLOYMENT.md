@@ -54,7 +54,7 @@ Cron (sekali per menit):
 ```
 * * * * * cd /path/app && php artisan schedule:run >> /dev/null 2>&1
 ```
-Jadwal yang berjalan: `transactions:expire` & `joki:expire-payments` (tiap menit), `joki:auto-complete` & `refunds:remind-overdue` (tiap jam).
+Jadwal yang berjalan: `transactions:expire` & `joki:expire-payments` (tiap menit), `joki:auto-complete` & `refunds:remind-overdue` (tiap jam), `system:heartbeat` (tiap menit, penanda cron hidup), dan `system:backup` (setiap hari pukul 02.00 WIB, retensi `BACKUP_KEEP_DAYS`).
 
 Worker antrean (Supervisor/systemd), contoh Supervisor:
 ```
@@ -76,13 +76,15 @@ Email yang gagal 3x masuk `failed_jobs` (terlihat di Finance › Laporan & KPI).
 - Redirect sukses dari Xendit **bukan** bukti bayar; status hanya dari webhook/verifikasi API (sudah diterapkan).
 
 ## 6. Backup & pemulihan (usulan PRD: RPO 24 jam, RTO 4 jam)
-- Backup DB harian otomatis + simpan di luar server; backup `storage/app` (bukti joki, lampiran chat, bukti transfer refund) dan `.env`/`APP_KEY` di tempat aman terpisah.
-- Uji restore di staging minimal sekali sebelum go-live.
+- **Backup DB otomatis sudah tersedia:** `php artisan system:backup` membuat dump MySQL ke `storage/app/backups` (bisa dipindah lewat `BACKUP_PATH`), menghapus backup lebih tua dari `BACKUP_KEEP_DAYS` (bawaan 14 hari), dan selalu menyisakan backup terbaru. Dijadwalkan tiap hari pukul 02.00 WIB lewat cron scheduler di atas.
+- Jika `mysqldump` tidak ada di PATH, isi `BACKUP_MYSQLDUMP_PATH` (contoh `/usr/bin/mysqldump`). Uji manual: `php artisan system:backup`, lalu cek halaman **Configuration › Status Sistem**.
+- **Tetap wajib:** salin backup ke **luar server** (rsync/S3/disk terpisah), backup `storage/app` (bukti joki, lampiran chat, bukti transfer refund), serta `.env`/`APP_KEY` di tempat aman terpisah. Folder `storage/app/backups` bersifat privat.
+- Uji restore di staging minimal sekali sebelum go-live (buat database baru, impor file `.sql`, arahkan `.env`, jalankan aplikasi).
 
 ## 7. Checklist Go/No-Go (owner)
 | # | Gate | Status |
 |---|---|---|
-| 1 | Semua test lulus (`php artisan test`) | ✅ 179 lulus (27-11-2026, lokal) |
+| 1 | Semua test lulus (`php artisan test`) | ✅ 377 lulus (01-12-2026, lokal) |
 | 2 | Versi framework masih didukung keamanan | ⚠️ Laravel 11.47 — advisory tanpa patch 11.x (lihat §8). **Owner memutuskan tidak upgrade (28-11-2026)**; risiko diterima, ditinjau ulang sebelum online. Branch uji `phase-5-laravel12` tetap tersedia |
 | 3 | Uji E2E owner: beli akun, joki, refund, chat, ulasan di Xendit **test mode** | ⏳ menunggu owner |
 | 4 | Merchant/channel Xendit live & biaya disetujui owner | ⏳ |

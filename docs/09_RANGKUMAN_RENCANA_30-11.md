@@ -119,7 +119,8 @@ Refund otomatis lewat Xendit (pertimbangkan kalau refund lebih dari ±10 per bul
 | Simulasi e-wallet | ✅ Diperbaiki | Batasan Xendit: simulasi hanya QRIS/VA; OVO otomatis berhasil; DANA/ShopeePay lewat halaman simulasi Xendit |
 | Role Manager & Sales | ✅ Dihapus | 2 akun lama dinonaktifkan |
 | Kelola Staf + 2FA wajib Owner/Admin | ✅ Selesai | Reset darurat: `php artisan two-factor:reset {email}` |
-| Biaya operasional manual, backup terjadwal, status sistem (P1) | ⏸️ Belum | |
+| Biaya operasional manual | ⏸️ Belum | Dicatat di luar sistem bila diperlukan |
+| Backup terjadwal + status sistem (P1) | ✅ (01-12) | `system:backup` harian 02.00 WIB, retensi 14 hari, halaman Configuration › Status Sistem |
 
 ## H. Menu Configuration — sebelum & sesudah (30-11)
 
@@ -151,4 +152,5 @@ Alasan: 4 menu teknis bisa merusak hak akses bila salah atur oleh client. Dibuka
 | Modul Joki gelombang 1: paket syarat/target, estimasi mulai/selesai + notifikasi, filter lewat estimasi, beban penjoki, pratinjau foto bukti | ✅ (01-12) |
 | Galeri multi-foto per akun (maks 8, sampul katalog, urutan seret-lepas, perbesar di detail) | ✅ (01-12) |
 | Modul Joki gelombang 2: progres persen per pesanan (otomatis 100% saat bukti) + rekap ketepatan estimasi & rata-rata jam selesai | ✅ (01-12) |
+| Status sistem + backup database (harian 02.00 WIB, retensi, tombol backup manual) | ✅ (01-12) |
 | Kalkulator rank per game (butuh keputusan game prioritas + tarif per rank) | ⏸️ Menunggu owner | |

@@ -15,7 +15,8 @@
 - **Migration** `2026_12_01_150001_add_joki_package_and_estimates` (4 kolom nullable) sudah dijalankan di `fickry`. Backup sebelum migrate: `../backups/fickry_before_joki_20261201_0506.sql`.
 - **Test:** 363 lulus (3.225 assertion) di `mandor_test`; `npm run build` dan kompilasi Blade OK. UAT browser menyeluruh belum dilakukan owner.
 - **Galeri multi-foto akun (01-12):** maks 8 foto per akun, foto pertama jadi sampul katalog, urutan bisa diseret di form stok, foto lama otomatis dipindahkan ke galeri, dan detail akun punya galeri geser + perbesar.
-- **Joki gelombang 2 (01-12):** progres pengerjaan **persen (0–100)** per pesanan yang tampil sebagai bilah progres di halaman pembeli, otomatis 100% saat bukti selesai dikirim; rekap kinerja penjoki kini menampilkan **tepat estimasi, lewat estimasi, dan rata-rata jam selesai**. Kalkulator rank tetap ditunda sampai owner menentukan game prioritas + tarif per rank. Test naik menjadi **369 lulus (3.266 assertion)**.
+- **Joki gelombang 2 (01-12):** progres pengerjaan **persen (0–100)** per pesanan yang tampil sebagai bilah progres di halaman pembeli, otomatis 100% saat bukti selesai dikirim; rekap kinerja penjoki kini menampilkan **tepat estimasi, lewat estimasi, dan rata-rata jam selesai**. Kalkulator rank tetap ditunda sampai owner menentukan game prioritas + tarif per rank.
+- **Status sistem + backup (01-12):** menu **Configuration › Status Sistem** (Owner/Admin) memantau database, antrean & email gagal, cron/penjadwal, penyimpanan, backup, Xendit, dan top-up. Tombol **Buat Backup Sekarang** menjalankan `php artisan system:backup`; backup harian otomatis pukul 02.00 WIB dengan retensi 14 hari (bisa diubah lewat `BACKUP_KEEP_DAYS`). Test naik menjadi **377 lulus (3.306 assertion)**.
 - **Catatan:** ini menambah fitur sebelum online, berbeda dari saran "bekukan fitur" di §1. Keputusan owner: modul Joki dilanjutkan lebih dulu.
 
 ## ⭐ Pembaruan status 29-11-2026
@@ -25,7 +26,7 @@
 
 ## 1. Jawaban singkat
 - **Tujuan Anda (sejak awal):** menyelesaikan website **kecuali top-up**, lalu deploy ke server yang sedang disiapkan teman Anda.
-- **Posisi sekarang:** fitur untuk tujuan itu **sudah lengkap di kode**. Semua 369 test otomatis lulus (01-12-2026).
+- **Posisi sekarang:** fitur untuk tujuan itu **sudah lengkap di kode**. Semua 377 test otomatis lulus (01-12-2026).
 - **Yang belum selesai bukan fitur baru**, melainkan:
   1. Hasil uji coba Anda (ada bug yang belum ditulis).
   2. Beberapa perbaikan wajib.
@@ -149,7 +150,7 @@ Langkah B1–B5 bisa diselipkan di langkah 3–6 bila waktunya ada.
 **Cara manual (tetap bisa):** buka 3 terminal di folder project.
 1. Terminal 1: jalankan website seperti biasa (Herd / `php artisan serve` / ngrok sesuai `APP_URL`).
 2. Terminal 2: `php artisan queue:work`. Ini untuk email. Tanpa ini, email tidak terkirim.
-3. Terminal 3: `php artisan schedule:work`. Ini untuk tagihan kedaluwarsa dan auto-selesai. Tanpa ini, banyak hal terlihat seperti "bug".
+3. Terminal 3: `php artisan schedule:work`. Ini untuk tagihan kedaluwarsa, auto-selesai, denyut status sistem, dan backup harian. Tanpa ini, banyak hal terlihat seperti "bug".
 
 | ✓ | No | Skenario | Login sebagai | Hasil yang benar |
 |---|---|---|---|---|
@@ -167,6 +168,8 @@ Langkah B1–B5 bisa diselipkan di langkah 3–6 bila waktunya ada.
 | ☐ | U12 | Beri ulasan → admin membalas | uji_pembeli1, uji_admin | Tampil sebagai "Pembeli terverifikasi" |
 | ☐ | U13 | Buka Laporan & KPI | uji_admin | Omzet sesuai transaksi lunas |
 | ☐ | U14 | Buka top-up sampai checkout | — | Tombol "Belum tersedia" |
+| ☐ | U15 | Buka Configuration › Status Sistem | uji_admin | Semua bagian tampil; status backup & cron terlihat |
+| ☐ | U16 | Klik Buat Backup Sekarang | uji_admin | Berkas backup baru muncul di daftar; akun non-admin ditolak |
 
 **Cara melapor:** untuk tiap skenario yang gagal atau membingungkan, cukup tulis **nomor + apa yang terjadi**. Contoh: "U6: penjoki tidak melihat tombol Kirim Bukti". Screenshot sangat membantu.
 

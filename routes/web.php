@@ -19,6 +19,7 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\Admin\ReviewAdminController;
+use App\Http\Controllers\Admin\SystemStatusController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\KategoriAkunController;
@@ -136,6 +137,9 @@ Route::middleware(['auth', 'staff'])->group(
                 Route::get('/pengaturan-toko', 'edit')->name('settings.edit');
                 Route::put('/pengaturan-toko', 'update')->middleware('password.confirm')->name('settings.update');
             });
+            Route::get('/status-sistem', [SystemStatusController::class, 'index'])->name('system.status');
+            Route::post('/status-sistem/backup', [SystemStatusController::class, 'backup'])
+                ->middleware('throttle:3,10')->name('system.backup');
             Route::prefix('user')->name('user.')->controller(UserController::class)
                 ->middleware(EnsureStaffOwner::class)->group(function () {
                     Route::get('/', 'index')->name('index');
