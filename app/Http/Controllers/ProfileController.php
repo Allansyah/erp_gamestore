@@ -124,6 +124,12 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
+        if ($user->isStaff()) {
+            return back()->withErrors([
+                'password' => 'Hubungi Owner untuk menonaktifkan akun staf.',
+            ], 'userDeletion');
+        }
+
         if ($user->password === null) {
             return back()->withErrors([
                 'password' => 'Buat password dulu (bagian Keamanan) sebelum menghapus akun.',

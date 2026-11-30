@@ -22,8 +22,8 @@ class AdminAccessTest extends TestCase
         parent::setUp();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach (['Superuser', 'Administrator', 'Sales', 'Customer'] as $role) {
-            Role::create(['name' => $role, 'guard_name' => 'web']);
+        foreach (['Superuser', 'Administrator', 'Joki', 'Customer'] as $role) {
+            Role::findOrCreate($role, 'web');
         }
         foreach (['read dashboard', 'read finance', 'read konfigurasi/user', 'update konfigurasi/user'] as $perm) {
             Permission::create(['name' => $perm, 'guard_name' => 'web']);
@@ -59,7 +59,7 @@ class AdminAccessTest extends TestCase
     {
         $uris = array_column($this->staffRoutes(), 1);
 
-        foreach (['/dashboard', '/konfigurasi/user', '/konfigurasi/akses-role', '/finance/export', '/finance/detail/1', '/admin/ditusi/games', '/jual/my-account'] as $expected) {
+        foreach (['/dashboard', '/konfigurasi/user', '/finance/export', '/finance/detail/1', '/admin/ditusi/games', '/jual/my-account'] as $expected) {
             $this->assertContains($expected, $uris, "Route {$expected} harus dilindungi middleware staff");
         }
     }
@@ -113,25 +113,23 @@ class AdminAccessTest extends TestCase
 
     public function test_staff_without_permission_gets_403(): void
     {
-        $sales = $this->userWithRole('Sales');
+        $joki = $this->userWithRole('Joki');
 
-        $this->actingAs($sales)->get('/finance/export')->assertForbidden();
-        $this->actingAs($sales)->get('/konfigurasi/user/1/edit')->assertForbidden();
-        $this->actingAs($sales)->delete('/konfigurasi/user/1')->assertForbidden();
+        $this->actingAs($joki)->get('/finance/export')->assertForbidden();
+        $this->actingAs($joki)->get('/konfigurasi/user')->assertForbidden();
+        $this->actingAs($joki)->patch('/konfigurasi/user/1/status', ['is_active' => false])->assertForbidden();
     }
 
-    public function test_only_superuser_can_grant_superuser_role(): void
+    public function test_admin_cannot_invite_an_owner_even_with_legacy_permissions(): void
     {
         $admin = $this->userWithRole('Administrator');
         $admin->givePermissionTo('update konfigurasi/user');
         $target = $this->userWithRole('Customer');
 
         $this->actingAs($admin)->post('/konfigurasi/user', [
-            'mode_form' => 'Ubah',
-            'id_user' => $target->id,
-            'nama' => $target->name,
+            'name' => $target->name,
             'email' => $target->email,
-            'userRole' => Role::findByName('Superuser')->id,
+            'role' => 'Superuser',
         ])->assertForbidden();
 
         $this->assertFalse($target->fresh()->hasRole('Superuser'));
@@ -153,6 +151,7 @@ class AdminAccessTest extends TestCase
 
     public function test_login_redirects_by_role(): void
     {
+        config(['store.staff_2fa_required' => false]);
         $staff = $this->userWithRole('Administrator');
         $this->post('/login', ['email' => $staff->email, 'password' => 'password'])
             ->assertRedirect(route('dashboard', absolute: false));

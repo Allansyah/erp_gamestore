@@ -7,7 +7,11 @@ if (!function_exists('GetMainMenu')) {
 
     function getMenus()
     {
-        return Navigation::with('subMenu')
+        $isOwner = auth()->user()?->hasRole('Superuser');
+        $visible = fn ($query) => $query->where('is_hidden', false)
+            ->when(! $isOwner, fn ($query) => $query->where('url', '!=', 'konfigurasi/user'));
+
+        return $visible(Navigation::with(['subMenu' => $visible]))
             ->whereNull('main_menu')
             ->orderBy('main_menu', 'desc')
             ->orderBy('sort', 'asc')

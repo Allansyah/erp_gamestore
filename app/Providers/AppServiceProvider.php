@@ -36,7 +36,16 @@ class AppServiceProvider extends ServiceProvider
         // Aturan password bawaan (daftar/ganti/reset): min 8, huruf + angka. Admin lebih ketat lewat PasswordRules::for().
         \Illuminate\Validation\Rules\Password::defaults(fn () => \App\Support\PasswordRules::standard());
 
-        // Superuser (owner) selalu lolos semua Gate, termasuk permission baru.
-        Gate::before(fn ($user) => $user->hasRole('Superuser') ? true : null);
+        Gate::before(function ($user, string $ability) {
+            if ($ability === 'manage developer-tools') {
+                return null;
+            }
+
+            if (preg_match('~^(?:read|create|update|delete) konfigurasi/(?:role|permissions|menu|akses-role)$~', $ability)) {
+                return $user->can('manage developer-tools');
+            }
+
+            return $user->hasRole('Superuser') ? true : null;
+        });
     }
 }

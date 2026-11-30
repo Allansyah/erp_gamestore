@@ -17,8 +17,6 @@ class RoleSeeder extends Seeder
         // Create roles
         $superuser = Role::firstOrCreate(['name' => 'Superuser', 'guard_name' => 'web']);
         $admin     = Role::firstOrCreate(['name' => 'Administrator', 'guard_name' => 'web']);
-        $manager   = Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
-        $sales     = Role::firstOrCreate(['name' => 'Sales', 'guard_name' => 'web']);
         // Role default pelanggan (tanpa permission admin) — Phase 0
         Role::firstOrCreate(['name' => 'Customer', 'guard_name' => 'web']);
         // Penjoki (Phase 3): hanya order joki yang ditugaskan kepadanya
@@ -32,7 +30,7 @@ class RoleSeeder extends Seeder
          * ============================
          */
         $superuser->syncPermissions(
-            Permission::all()->pluck('name')->toArray()
+            Permission::where('name', '!=', 'manage developer-tools')->pluck('name')->toArray()
         );
 
 
@@ -72,45 +70,8 @@ class RoleSeeder extends Seeder
                 'delete konfigurasi/user',
 
                 'update store-settings',
+                'manage developer-tools',
             ])->pluck('name')->toArray()
         );
-
-
-        /**
-         * ======================
-         *  MANAGER PERMISSIONS
-         * ======================
-         * Manager → read master + pembelian
-         */
-        $managerPermissions = Permission::where(function ($q) {
-            $q->where('name', 'like', 'read master%')
-                ->orWhere('name', 'like', 'read pembelian%')
-                ->orWhere('name', 'like', '%dashboard%');
-        })->pluck('name')->toArray();
-
-        $manager->syncPermissions($managerPermissions);
-
-
-        /**
-         * ======================
-         *  SALES PERMISSIONS
-         * ======================
-         * Sales hanya bisa akses:
-         * - dashboard
-         * - read master/produk
-         * - read & create pelanggan (opsional)
-         */
-        $salesPermissions = Permission::whereIn('name', [
-            'read dashboard',
-
-            'read master/produk',
-            'read master/kategori-produk',
-
-            'read master/pelanggan',
-            'create master/pelanggan', // opsional
-            'update master/pelanggan', // opsional
-        ])->pluck('name')->toArray();
-
-        $sales->syncPermissions($salesPermissions);
     }
 }

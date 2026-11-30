@@ -202,7 +202,7 @@
     <div class="card mb-5">
         <div class="card-body">
             <h2 class="fs-5 fw-bold text-dark mb-3">Hapus Akun</h2>
-            <p class="text-muted fs-7 mb-0">Akun staf hanya bisa dinonaktifkan oleh Superuser/Administrator di menu Configuration › Users.</p>
+            <p class="text-muted fs-7 mb-0">Akun staf hanya bisa dinonaktifkan oleh Owner di menu Configuration › Kelola Staf.</p>
         </div>
     </div>
 @endsection

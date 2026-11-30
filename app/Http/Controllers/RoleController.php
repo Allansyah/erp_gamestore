@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\DataTables\RoleDataTable;
 use App\Models\Role;
+use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 
@@ -49,6 +50,8 @@ class RoleController extends Controller
         $id_role = $_POST['id_role'];
         $mode_form = ($_POST["mode_form"] != "") ? $_POST["mode_form"] : "";
 
+        abort_if(in_array($data['name'], User::BUILT_IN_ROLES, true), 403);
+
         if ($mode_form == "Tambah") {
             if (Role::where('name', '=', $data['name'])->count() == 0) {
                 Role::Create($data);
@@ -58,7 +61,9 @@ class RoleController extends Controller
         } else if ($mode_form == "Ubah") {
             if (Role::where('id', '=', $id_role)->count() > 0) {
                 $data['updated_at'] = date("Y-m-d H:i:s");
-                Role::find($id_role)->update($data);
+                $role = Role::findOrFail($id_role);
+                abort_if(in_array($role->name, User::BUILT_IN_ROLES, true), 403);
+                $role->update($data);
             } else {
                 $error = "Maaf, Role Tidak ditemukan. !!!";
             }
@@ -118,7 +123,9 @@ class RoleController extends Controller
     {
         Gate::authorize('delete konfigurasi/role');
 
-        Role::find($id)->delete();
+        $role = Role::findOrFail($id);
+        abort_if(in_array($role->name, User::BUILT_IN_ROLES, true), 403);
+        $role->delete();
         if (response() === false) {
             $return["msgServer"] = "Hapus Data Role Gagal.";
             $return["success"] = false;

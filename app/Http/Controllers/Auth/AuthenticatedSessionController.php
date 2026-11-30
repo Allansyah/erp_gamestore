@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\StaffLogin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
-class    AuthenticatedSessionController extends Controller
+class AuthenticatedSessionController extends Controller
 {
     /**
      * Display the login view.
@@ -18,21 +19,14 @@ class    AuthenticatedSessionController extends Controller
     {
         return view('login_new');
     }
+
     /**
      * Handle an incoming authentication request.
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        // authenticate(): cek kredensial + status aktif + rate limit (5x gagal → terkunci sementara)
-        $request->authenticate();
-
-        $request->session()->regenerate();
-
-        // Redirect sesuai role (AUTH-01): staf → dashboard, customer → storefront
-        return \App\Support\LoginRedirect::to($request->user());
+        return StaffLogin::afterFirstFactor($request, $request->authenticate(), $request->boolean('remember'));
     }
-
-
 
     /**
      * Destroy an authenticated session.

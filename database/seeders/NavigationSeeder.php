@@ -55,15 +55,6 @@ class NavigationSeeder extends Seeder
                 'permission' => 'read configuration'
             ],
             [
-                'name' => 'Roles',
-                'url' => 'konfigurasi/role',
-                'icon' => 'fas fa-user-shield',
-                'menu_heading' => 'CONFIGURATION',
-                'parent' => 'Configuration',
-                'sort' => 1,
-                'permission' => 'read konfigurasi/role'
-            ],
-            [
                 'name' => 'Pengaturan Toko',
                 'url' => 'konfigurasi/pengaturan-toko',
                 'icon' => 'fas fa-store',
@@ -73,34 +64,7 @@ class NavigationSeeder extends Seeder
                 'permission' => 'update store-settings'
             ],
             [
-                'name' => 'Permissions',
-                'url' => 'konfigurasi/permissions',
-                'icon' => 'fas fa-key',
-                'menu_heading' => 'CONFIGURATION',
-                'parent' => 'Configuration',
-                'sort' => 2,
-                'permission' => 'read konfigurasi/permissions'
-            ],
-            [
-                'name' => 'Menu',
-                'url' => 'konfigurasi/menu',
-                'icon' => 'fas fa-list',
-                'menu_heading' => 'CONFIGURATION',
-                'parent' => 'Configuration',
-                'sort' => 3,
-                'permission' => 'read konfigurasi/menu'
-            ],
-            [
-                'name' => 'Role Access',
-                'url' => 'konfigurasi/akses-role',
-                'icon' => 'fas fa-user-lock',
-                'menu_heading' => 'CONFIGURATION',
-                'parent' => 'Configuration',
-                'sort' => 4,
-                'permission' => 'read konfigurasi/akses-role'
-            ],
-            [
-                'name' => 'Users',
+                'name' => 'Kelola Staf',
                 'url' => 'konfigurasi/user',
                 'icon' => 'fas fa-users',
                 'menu_heading' => 'CONFIGURATION',

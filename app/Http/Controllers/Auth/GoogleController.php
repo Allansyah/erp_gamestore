@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\StaffLogin;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
@@ -75,14 +75,11 @@ class GoogleController extends Controller
             }
         }
 
-        if ($user->status !== 'active') {
-            return $this->fail('Akun Anda tidak aktif.');
+        if (! $user->isActive()) {
+            return $this->fail(User::INACTIVE_MESSAGE);
         }
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return \App\Support\LoginRedirect::to($user);
+        return StaffLogin::afterFirstFactor($request, $user);
     }
 
     private function fail(string $message): RedirectResponse

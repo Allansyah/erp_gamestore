@@ -15,6 +15,7 @@
         "laravel/tinker": "^2.9",
         "midtrans/midtrans-php": "^2.6",
         "picqer/php-barcode-generator": "^3.2",
+        "pragmarx/google2fa": "^9.1",
         "spatie/laravel-activitylog": "^4.8",
         "spatie/laravel-permission": "^6.7",
         "xendit/xendit-php": "^7.0",

@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,7 +61,13 @@ Route::middleware('auth')->group(function () {
     Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+});
 
-    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
-        ->name('logout');
+Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout')->block();
+
+Route::prefix('two-factor')->name('two-factor.')->middleware('guest')->controller(TwoFactorController::class)->group(function () {
+    Route::get('setup', 'setup')->name('setup')->block();
+    Route::post('enable', 'enable')->name('enable')->block();
+    Route::get('challenge', 'challenge')->name('challenge')->block();
+    Route::post('verify', 'verify')->name('verify')->block();
 });

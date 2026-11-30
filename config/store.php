@@ -10,6 +10,8 @@ return [
 
     'email' => env('STORE_EMAIL'),
 
+    'staff_2fa_required' => (bool) env('STORE_STAFF_2FA_REQUIRED', true),
+
     // Batas komplain/refund pembelian akun: N hari sejak pembayaran
     'account_complaint_days' => (int) env('STORE_ACCOUNT_COMPLAINT_DAYS', 3),
 

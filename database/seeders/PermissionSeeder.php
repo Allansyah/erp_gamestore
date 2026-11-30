@@ -25,6 +25,7 @@ class PermissionSeeder extends Seeder
             'update topup',
 
             'read konfigurasi',
+            'manage developer-tools',
 
             'read konfigurasi/role',
             'create konfigurasi/role',

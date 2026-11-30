@@ -24,6 +24,7 @@ class AksesRoleDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->addIndexColumn()
+            ->editColumn('name', fn ($row) => \App\Models\User::roleLabel($row->name))
             ->editColumn('created_at', function ($row) {
 
                 return $row->created_at->format('d-m-Y H:i:s');

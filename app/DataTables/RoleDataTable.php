@@ -24,6 +24,7 @@ class RoleDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->addIndexColumn()
+            ->editColumn('name', fn ($row) => \App\Models\User::roleLabel($row->name))
 
             ->editColumn('created_at', function ($row) {
 
@@ -34,6 +35,10 @@ class RoleDataTable extends DataTable
                 return $row->updated_at->format('d-m-Y H:i:s');
             })
             ->addColumn('action', function ($row) {
+                if (in_array($row->name, \App\Models\User::BUILT_IN_ROLES, true)) {
+                    return '';
+                }
+
                 $action = '';
                 if (Gate::allows('update konfigurasi/role')) {
                     $action = '<button class="btn btn-icon btn-center btn-active-light-primary btn-sm edit" data-id="'.$row->id.'" data-name="'.$row->name.'" data-jenis="edit" title="Edit" ><i class="fas fa-pencil text-primary" style="color: white"></i></button>';

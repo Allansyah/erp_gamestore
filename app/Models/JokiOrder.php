@@ -22,6 +22,8 @@ class JokiOrder extends Model
 {
     use LogsActivity;
 
+    public const ACTIVE_ASSIGNMENT_STATUSES = ['assigned', 'in_progress', 'awaiting_confirmation', 'disputed'];
+
     public const PAYMENT_TIMEOUT_MINUTES = 5; // keputusan owner 2026-11-29 (sebelumnya 10)
     public const AUTO_COMPLETE_DAYS = 3; // keputusan owner 2026-11-27
 

@@ -2,206 +2,150 @@
 
 namespace App\Http\Controllers;
 
-use App\DataTables\UserDataTable;
 use App\Models\User;
-use App\Support\PasswordRules;
+use App\Support\StaffSecurity;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(UserDataTable $datatable)
+    public function index(Request $request): View
     {
-        Gate::authorize('read konfigurasi/user');
+        $staff = User::whereHas('roles', fn ($roles) => $roles->where('name', '!=', 'Customer'))
+            ->with('roles')->withCount('activeJokiOrders')->orderBy('name')->paginate(25);
 
-        $title = "List User";
-        $role = Role::orderBy('id')->get();
-
-        return $datatable->render('konfigurasi.user', compact('title', 'role'));
-    }
-
-    /**
-     * Store a newly created resource.
-     */
-    public function store(Request $request)
-    {
-        $mode = $request->mode_form;
-        $userId = $request->id_user;
-
-        Gate::authorize($mode === 'Ubah' ? 'update konfigurasi/user' : 'create konfigurasi/user');
-
-        // Hanya Superuser yang boleh memberi role Superuser (SEC-02)
-        if ($request->userRole && Role::find($request->userRole)?->name === 'Superuser' && ! $request->user()->hasRole('Superuser')) {
-            abort(403);
-        }
-
-        // AI-05: validasi semua isian. Password mengikuti aturan kekuatan sesuai role tujuan
-        // (Superuser/Administrator: min 12 + huruf besar/kecil/angka/simbol; lainnya: min 8 + huruf & angka).
-        $targetRole = $request->userRole ? Role::find($request->userRole) : null;
-        $passwordRule = $targetRole && in_array($targetRole->name, PasswordRules::ADMIN_ROLES, true)
-            ? PasswordRules::admin() : PasswordRules::standard();
-        $isUpdate = $mode === 'Ubah';
-
-        $validator = Validator::make($request->all(), [
-            'mode_form' => ['required', Rule::in(['Tambah', 'Ubah'])],
-            'id_user' => [Rule::requiredIf($isUpdate), 'nullable', 'integer', 'exists:users,id'],
-            'nama' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'not_regex:/[\r\n]/',
-                Rule::unique('users', 'email')->ignore($isUpdate ? (int) $userId : null)],
-            'username' => ['nullable', 'string', 'alpha_dash', 'min:3', 'max:100',
-                Rule::unique('users', 'username')->ignore($isUpdate ? (int) $userId : null)],
-            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9]{8,15}$/'],
-            'userRole' => [Rule::requiredIf(! $isUpdate), 'nullable', 'integer', 'exists:roles,id'],
-            'password' => [Rule::requiredIf(! $isUpdate), 'nullable', 'string', $passwordRule],
-            'toggle' => ['nullable', Rule::in(['active', 'inactive'])],
-        ], [], [
-            'nama' => 'nama', 'userRole' => 'role', 'phone' => 'nomor HP', 'id_user' => 'user',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'msgServer' => $validator->errors()->first(),
-                'errors' => $validator->errors(),
-            ]); // 200 + success:false: form admin (jQuery) menampilkan msgServer lewat toastr
-        }
-
-        $data = [
-            'name'      => $request->nama,
-            'email'     => strtolower(trim((string) $request->email)),
-            'phone'     => $request->phone,
-            'username'  => $request->username ?: null,
-            'status' => $request->toggle === 'active' ? 'active' : 'inactive',
-        ];
-
-        if (!empty($request->password)) {
-            $data['password'] = Hash::make($request->password);
-        }
-
-        /**
-         * TAMBAH USER
-         */
-        if ($mode === "Tambah") {
-
-            // Cek email unik
-            if (User::where('email', $data['email'])->exists()) {
-                return response()->json([
-                    'success' => false,
-                    'msgServer' => 'Email telah terdaftar',
-                ]);
-            }
-
-            $user = User::create($data);
-
-            // Assign role
-            if ($request->userRole) {
-                $roleName = Role::find($request->userRole)->name;
-                $user->assignRole($roleName);
-                activity('akses')->performedOn($user)->causedBy($request->user())
-                    ->withProperties(['role' => $roleName])->log('role diberikan');
-            }
-
-            return response()->json([
-                'success' => true,
-                'msgServer' => 'User berhasil ditambahkan',
-            ]);
-        }
-
-        /**
-         * UPDATE USER
-         */
-        if ($mode === "Ubah") {
-
-            $user = User::find($userId);
-
-            if (!$user) {
-                return response()->json([
-                    'success' => false,
-                    'msgServer' => 'User tidak ditemukan',
-                ]);
-            }
-
-            // Akun Superuser hanya boleh diubah oleh Superuser
-            if ($user->hasRole('Superuser') && ! $request->user()->hasRole('Superuser')) {
-                abort(403);
-            }
-
-            $user->update($data);
-
-            // Update role (hapus lama → isi baru)
-            if ($request->userRole) {
-                $roleName = Role::find($request->userRole)->name;
-                $oldRoles = $user->getRoleNames()->all();
-                $user->syncRoles([$roleName]);
-                if ($oldRoles !== [$roleName]) {
-                    activity('akses')->performedOn($user)->causedBy($request->user())
-                        ->withProperties(['from' => $oldRoles, 'to' => $roleName])->log('role diubah');
-                }
-            }
-
-            return response()->json([
-                'success' => true,
-                'msgServer' => 'User berhasil diperbarui',
-            ]);
-        }
-
-        return response()->json([
-            'success' => false,
-            'msgServer' => 'Mode form tidak valid',
+        return view('konfigurasi.user', [
+            'title' => 'Kelola Staf',
+            'staff' => $staff,
+            'passwordConfirmed' => time() - $request->session()->get('auth.password_confirmed_at', 0)
+                <= (config('auth.password_timeout') ?: 10800),
         ]);
     }
 
-    /**
-     * Edit User (AJAX)
-     */
-    public function edit(string $id)
+    public function confirm(): RedirectResponse
     {
-        Gate::authorize('update konfigurasi/user');
-
-        $user = User::with('roles')->find($id);
-
-        return response()->json($user);
+        return redirect()->route('user.index');
     }
 
-    /**
-     * Delete User
-     */
-    public function destroy(string $id)
+    public function store(Request $request): RedirectResponse
     {
-        Gate::authorize('delete konfigurasi/user');
-
-        $user = User::find($id);
-
-        if ($user && $user->hasRole('Superuser') && ! auth()->user()->hasRole('Superuser')) {
-            abort(403);
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower($request->input('email'))]);
         }
 
-        if (!$user) {
-            return response()->json([
-                'success' => false,
-                'msgServer' => 'User tidak ditemukan'
-            ]);
-        }
-
-        if ($user->hasFinancialRecords()) {
-            return response()->json([
-                'success' => false,
-                'msgServer' => 'User memiliki riwayat transaksi dan tidak bisa dihapus. Nonaktifkan statusnya.',
-            ], 422);
-        }
-
-        $user->delete();
-
-        return response()->json([
-            'success' => true,
-            'msgServer' => 'User berhasil dihapus'
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'not_regex:/[\r\n]/', 'unique:users,email'],
+            'role' => ['required', Rule::in(User::STAFF_INVITE_ROLES)],
+            'password' => ['prohibited'],
         ]);
+
+        $user = DB::transaction(function () use ($data, $request) {
+            $user = User::create(['name' => $data['name'], 'email' => $data['email']]);
+            $user->assignRole(Role::findOrCreate($data['role'], 'web'));
+
+            activity('akses')->performedOn($user)->causedBy($request->user())
+                ->withProperties(['role' => $data['role']])->log('role diberikan');
+
+            return $user;
+        });
+
+        return $this->sendLink($user, 'Akun staf dibuat. ');
+    }
+
+    public function sendResetLink(User $user): RedirectResponse
+    {
+        abort_unless($user->isStaff(), 404);
+
+        return $this->sendLink($user);
+    }
+
+    public function updateStatus(Request $request, User $user): RedirectResponse
+    {
+        $active = (bool) $request->validate(['is_active' => ['required', 'boolean']])['is_active'];
+        $actor = $request->user();
+
+        $affectedOrders = DB::transaction(function () use ($user, $actor, $active) {
+            // Serialize Owner status changes, including two Owners acting on each other.
+            Role::where('name', 'Superuser')->where('guard_name', 'web')->lockForUpdate()->firstOrFail();
+            abort_unless($actor->fresh()?->isActive(), 403);
+            $target = User::lockForUpdate()->findOrFail($user->id);
+            abort_unless($target->isStaff(), 404);
+
+            if (! $active && $target->is($actor)) {
+                throw ValidationException::withMessages(['is_active' => 'Anda tidak dapat menonaktifkan akun sendiri.']);
+            }
+
+            if (! $active && $target->hasRole('Superuser') && $target->isActive()
+                && ! User::role('Superuser')->active()
+                    ->whereKeyNot($target->id)->exists()) {
+                throw ValidationException::withMessages(['is_active' => 'Owner aktif terakhir tidak dapat dinonaktifkan.']);
+            }
+
+            if ($active === $target->isActive() && $active === $target->is_active) {
+                return null;
+            }
+
+            $target->is_active = $active;
+            if ($active) {
+                $target->status = 'active';
+                $target->save();
+            } else {
+                StaffSecurity::revokeSessions($target);
+            }
+
+            activity('akses')->performedOn($target)->causedBy($actor)
+                ->log($active ? 'Akun staf diaktifkan' : 'Akun staf dinonaktifkan');
+
+            return ! $active && $target->hasRole('Joki') ? $target->activeJokiOrders()->count() : null;
+        });
+
+        return redirect()->route('user.index')
+            ->with('success', $active ? 'Akun staf aktif.' : 'Akun staf nonaktif.')
+            ->with('staff_orders', $affectedOrders === null ? null : [
+                'count' => $affectedOrders,
+                'url' => route('admin.joki-orders.index', ['assignee' => $user->id, 'status' => 'active']),
+            ]);
+    }
+
+    public function resetTwoFactor(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->isStaff(), 404);
+        abort_if($user->is($request->user()), 403);
+
+        StaffSecurity::resetTwoFactor($user, $request->user());
+
+        return redirect()->route('user.index')->with('success', '2FA direset dan sesi staf dicabut.');
+    }
+
+    private function sendLink(User $user, string $prefix = ''): RedirectResponse
+    {
+        $result = Password::sendResetLink(['email' => $user->email], function (User $target, string $token) {
+            try {
+                $target->notify(new ResetPassword($token));
+            } catch (\Throwable) {
+                Password::broker()->deleteToken($target);
+                Log::warning('Gagal mengirim tautan password staf', ['user_id' => $target->id]);
+
+                return 'staff_reset_mail_failed';
+            }
+        });
+
+        return redirect()->route('user.index')->with(
+            $result === Password::RESET_LINK_SENT ? 'success' : 'error',
+            $prefix.match ($result) {
+                Password::RESET_LINK_SENT => 'Tautan atur password dikirim.',
+                Password::RESET_THROTTLED => 'Tunggu sebentar sebelum mengirim ulang tautan.',
+                default => 'Tautan atur password gagal dikirim. Silakan coba lagi.',
+            },
+        );
     }
 }
