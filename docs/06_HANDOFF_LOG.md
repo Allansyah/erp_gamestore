@@ -552,3 +552,9 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 
 - **Keputusan.** Penjoki digaji langsung oleh owner. Tidak ada perhitungan upah/komisi per order dan tidak ada payroll di website. `docs/finance/RENCANA_FINANCE.md` Gelombang B diperbarui. Laporan joki cukup menampilkan omzet, refund, dan bersih, dengan keterangan bahwa gaji dibayar di luar sistem.
 - **File.** `docs/finance/RENCANA_FINANCE.md`, `docs/06_HANDOFF_LOG.md`. Tidak ada kode, DB, atau test.
+
+## [2026-11-30] Keputusan owner: kebijakan refund akun
+
+- **Diputuskan.** (1) Refund pembelian akun hanya untuk masalah yang bisa dibuktikan (gagal login, isi tidak sesuai deskripsi, hackback dalam masa garansi). Alasan "berubah pikiran" setelah data login tampil tidak bisa direfund. Pembeli memilih alasan dan mengunggah bukti; admin memverifikasi. (2) **Tidak** menawarkan akun pengganti sebelum refund.
+- **Masih ditanyakan.** Refund joki yang sudah dikerjakan sebagian: A = tetap 100%, B = proporsional sesuai progres, C = bertahap per status (belum mulai 100%, sedang dikerjakan 50% dan bisa diatur, selesai 0% dengan pengerjaan ulang). Rekomendasi Claude: C. Kesalahan toko (pelanggaran penjoki, akun pembeli kena ban) selalu 100%.
+- **Belum ada perubahan kode.**
