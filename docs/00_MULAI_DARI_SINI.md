@@ -6,6 +6,16 @@
 
 ---
 
+## ⭐ Pembaruan status 01-12-2026 — gelombang Joki
+- **Modul Joki gelombang 1 sudah di-merge ke `phase-5-ui-front`** (merge commit `99069ad`, dari branch `cx/joki-paket-antrean`):
+  - paket joki punya **syarat awal + target** yang tampil sebelum bayar dan disimpan sebagai snapshot di pesanan;
+  - admin bisa mengatur **estimasi mulai/selesai + alasan**; pembeli **dan penjoki** dapat notifikasi, perubahan masuk timeline;
+  - antrean admin punya **filter "lewat estimasi"** dan form penugasan menampilkan **jumlah order aktif tiap penjoki**;
+  - foto bukti bisa dipratinjau di halaman pesanan lewat endpoint privat yang sudah ada.
+- **Migration** `2026_12_01_150001_add_joki_package_and_estimates` (4 kolom nullable) sudah dijalankan di `fickry`. Backup sebelum migrate: `../backups/fickry_before_joki_20261201_0506.sql`.
+- **Test:** 363 lulus (3.225 assertion) di `mandor_test`; `npm run build` dan kompilasi Blade OK. UAT browser menyeluruh belum dilakukan owner.
+- **Catatan:** ini menambah fitur sebelum online, berbeda dari saran "bekukan fitur" di §1. Keputusan owner: modul Joki dilanjutkan lebih dulu.
+
 ## ⭐ Pembaruan status 29-11-2026
 - **Selesai sejak dokumen ini dibuat:** A3 (AI-01 detail pesanan), **A4 (AI-05 validasi form user)**, **A5 (prosedur database server baru: `php artisan store:install`, lihat `04_DEPLOYMENT.md` §3a)**, tampilan toko baru + Akun Saya, Profil & Keamanan, aturan password kuat, notifikasi toast, pencarian, nota, batas bayar 5 menit, optimasi katalog, **chat realtime seperti WhatsApp** (Reverb, lihat `04_DEPLOYMENT.md` §10). Semua di branch `phase-5-ui-front`, **227 test lulus**.
 - **Sisa sebelum online:** A1 uji ulang owner (skenario §7) → A2 perbaikan bug hasil uji → A6 gabung ke `main` (persetujuan owner) → A7–A12 (server, `.env`, Xendit live, Google, uji di server, hapus akun uji).
@@ -13,7 +23,7 @@
 
 ## 1. Jawaban singkat
 - **Tujuan Anda (sejak awal):** menyelesaikan website **kecuali top-up**, lalu deploy ke server yang sedang disiapkan teman Anda.
-- **Posisi sekarang:** fitur untuk tujuan itu **sudah lengkap di kode**. Semua 179 test otomatis lulus.
+- **Posisi sekarang:** fitur untuk tujuan itu **sudah lengkap di kode**. Semua 363 test otomatis lulus (01-12-2026).
 - **Yang belum selesai bukan fitur baru**, melainkan:
   1. Hasil uji coba Anda (ada bug yang belum ditulis).
   2. Beberapa perbaikan wajib.
@@ -144,7 +154,7 @@ Langkah B1–B5 bisa diselipkan di langkah 3–6 bila waktunya ada.
 | ☐ | U1 | Daftar akun baru → klik link verifikasi di email | — | Bisa checkout & chat |
 | ☐ | U2 | Beli akun → bayar (test) | uji_pembeli1 | Status Lunas, data login tampil, ada notifikasi & email |
 | ☐ | U3 | Pembeli 1 & 2 membeli akun yang sama bersamaan | uji_pembeli1, uji_pembeli2 | Hanya satu yang bisa bayar |
-| ☐ | U4 | Checkout, jangan bayar 10 menit | uji_pembeli1 | Kedaluwarsa, akun dijual lagi |
+| ☐ | U4 | Checkout, jangan bayar 5 menit | uji_pembeli1 | Kedaluwarsa, akun dijual lagi |
 | ☐ | U5 | Pesan joki → bayar | uji_pembeli1 | Status "Dalam Antrean", admin dapat notifikasi |
 | ☐ | U6 | Tugaskan → mulai → catat progres → kirim bukti | uji_admin, uji_joki1 | Pembeli dapat email, status "Menunggu Konfirmasi" |
 | ☐ | U7 | Buka order milik penjoki 1 | uji_joki2 | Ditolak |

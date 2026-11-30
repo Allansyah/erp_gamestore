@@ -777,3 +777,71 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Test.** `php artisan test` → 361+ lulus; `npm run build` OK; screenshot desktop: Akses Jabatan, Impor Stok.
 - **Berikutnya.** Galeri multi-foto per akun (keputusan owner: setelah gelombang ini). UAT owner: impor template, Akses Jabatan, Menu seret-lepas, Kelola Staf sebagai Admin (tombol gembok pada akun Owner).
 - **Rollback.** Revert merge gelombang ini; `php artisan migrate:rollback --step=2` setelah backup; `composer install`.
+
+## [2026-12-01] Cek akses OpenCode dari Codex
+
+- **Masalah.** Owner menanyakan apakah OpenCode dapat diakses dari sesi ini.
+- **Perubahan dan file.** Pemeriksaan CLI lokal. Catatan ini satu-satunya perubahan repo.
+- **DB/config.** CLI diperiksa dengan direktori XDG sementara di `/tmp` setelah sandbox menolak penulisan log OpenCode di direktori pengguna.
+- **Verifikasi.** `command -v opencode` menemukan CLI. `opencode --version` dengan XDG sementara menghasilkan `opencode v2.2.5`. Sesi aktif dan koneksi model belum diuji. Tidak ada tes aplikasi.
+- **Berikutnya.** Jika diminta, periksa akses ke sesi OpenCode yang relevan.
+- **Rollback.** Hapus entri ini bila diperlukan.
+
+## [2026-12-01] Audit baseline dan kelanjutan pekerjaan (Codex)
+
+- **Masalah.** Owner meminta audit proyek untuk mengambil alih konteks dari Claude. PRD V2 menetapkan toko akun game dan jasa joki sebagai lingkup utama. Top-up masuk tahap aktivasi terpisah. Dokumen V3 masih berisi usulan dan sebagian keputusan bisnisnya ditunda.
+- **Status kode.** `phase-5-ui-front` di `1d1c5f6` sudah mencakup gelombang stok/impor, akses Admin=Owner dengan pagar akun, toast, serta blokir draf dan karantina di toko dan checkout. Gelombang sebelumnya mencakup pembayaran, refund, finance, pengaturan toko, realtime dan 2FA. Mekanisme refund terbaru mengikuti rangkuman 30-11, termasuk aturan bertahap untuk joki dan transfer manual.
+- **Temuan.** Panduan deploy §2/§5 menyebut `XENDIT_WEBHOOK_TOKEN`, sedangkan kode dan `.env.example` membaca `XENDIT_WEBHOOK_VERIFICATION_TOKEN`. Detail akun publik masih menjalankan expiry tagihan lintas stok dan dapat menunggu pembatalan Xendit setelah commit. Ringkasan proyek lama masih mencantumkan role Manager/Sales, chat polling saja, dan refund joki 100% untuk seluruh tahap. Laravel terkunci pada 11.47.0; keputusan owner menunda upgrade dicatat di dokumen V3 dan dijadwalkan ditinjau kembali sebelum online.
+- **File dan DB/config.** Hanya menambah entri handoff ini. Tidak ada perubahan kode atau konfigurasi. Suite dijalankan di MySQL lokal setelah nama database `mandor_test` diverifikasi; `fickry` tidak disentuh. Tidak ada uji provider live atau UAT browser.
+- **Verifikasi.** Percobaan awal suite diblokir sandbox pada koneksi MySQL. Ulang dengan akses loopback terverifikasi: `php artisan test` lulus 361 tes (3.182 assertion). `npm run build` ke direktori sementara lulus dengan dua warning font Geist yang tersedia di `public/fonts/geist`. `git diff --check` lulus.
+- **Berikutnya.** Fitur yang disetujui berikutnya adalah galeri multi-foto per akun. UAT terbaru: impor stok, matriks Akses Jabatan, seret-lepas Menu dan pagar Owner di Kelola Staf, serta smoke test staging untuk webhook sandbox, worker, cron dan Reverb. Fee/rekonsiliasi Xendit menunggu tarif resmi.
+- **Rollback.** Hapus entri audit ini bila perlu. Tidak ada rollback aplikasi atau skema.
+
+## [2026-12-01] Diskusi bisnis dan riset modul Joki (Codex)
+
+- **Masalah.** Owner meminta diskusi fitur Joki dan pembanding pasar sebelum implementasi, termasuk peran foto dan tinjauan kedua lewat OpenCode.
+- **Temuan.** Mandors sudah punya chat per order, timeline, penugasan manual, foto progres opsional, bukti selesai privat wajib, komplain dan refund. Checkout masih memakai harga paket, ID game dan catatan bebas untuk target. Pembanding publik: Johen Gaming (kalkulator rank), Lapakgaming (per bintang dan paket), Neverdie (paket/kalkulator dan beberapa mode layanan), EB24 (tracking dan chat per order). Penawaran kompetitor tidak menjadi dasar izin publisher.
+- **Usulan diskusi.** Mulai dari paket dengan target terstruktur, ETA mulai dan selesai, antrean/kapasitas penjoki, serta pratinjau bukti foto privat. Gunakan foto sampul publik yang berizin. Pertimbangkan kalkulator satu game sesudah aturan rank, tarif dan kapasitas disepakati, serta mabar/coaching dengan hasil terukur bila diizinkan. Minta keputusan game prioritas dan jenis layanan yang benar-benar dapat dijalankan.
+- **OpenCode.** Brief generik dijalankan dari direktori sementara tanpa file repo. Big Pickle dan DeepSeek Flash mengembalikan batas pemakaian gratis, GLM Flash tidak tersedia. Tidak ada hasil tinjauan model.
+- **Perubahan, DB/config dan verifikasi.** Hanya entri handoff. Peninjauan sumber publik dan pembacaan kode. Tidak ada perubahan aplikasi, pembuatan foto, perubahan DB/config, atau tes aplikasi.
+- **Berikutnya dan rollback.** Tunggu keputusan diskusi sebelum implementasi modul Joki. Hapus entri ini bila perlu untuk rollback dokumentasi.
+
+## [2026-12-01] Keputusan Joki dan cek pemakaian chat
+
+- **Keputusan owner.** Booking jadwal mabar/coaching (fitur #7) dikeluarkan dari usulan modul Joki.
+- **Verifikasi.** Chat internal sudah punya inbox bantuan, ruang per pesanan, foto privat, status terkirim/dibaca, badge, realtime dan polling cadangan. Gunakan kembali ruang pesanan dan notifikasi untuk komunikasi; timeline Joki mencatat status, progres dan bukti resmi.
+- **Perubahan, DB/config dan tes.** Hanya entri handoff. Pemeriksaan kode dan cakupan tes yang tersedia; tidak membuka pesan pelanggan, menjalankan tes, atau mengubah aplikasi.
+- **Berikutnya.** Gunakan kode dan dokumen repo sebagai dasar saat lingkup implementasi disepakati. Rollback dokumentasi dengan menghapus entri ini.
+
+## [2026-12-01] Cek akses GitHub Copilot Fusion
+
+- **Masalah.** Owner menanyakan akses ke Copilot Fusion Chat sebelum implementasi Joki.
+- **Verifikasi.** Copilot CLI 1.0.117 terpasang. Prompt uji generik dengan Fusion Standard dari direktori sementara gagal inisialisasi karena sesi CLI tidak memiliki autentikasi atau provider. Panel dan riwayat chat VS Code belum diakses.
+- **File, DB/config, dan tes.** Hanya entri ini. Tanpa kode, data repo di prompt, perubahan konfigurasi, atau tes aplikasi.
+- **Berikutnya dan rollback.** Jika CLI sudah terautentikasi, verifikasi dengan prompt generik sebelum review Joki. Hapus entri ini jika diperlukan.
+
+- **Cek ulang.** Owner melaporkan Copilot Chat bisa dipakai. Prompt uji Fusion Standard di CLI tetap gagal membentuk sesi karena autentikasi/provider tidak tersedia, termasuk saat dicoba di luar sandbox. Tidak ada perubahan kode, konfigurasi, atau tes aplikasi.
+
+## [2026-12-01] Implementasi gelombang pertama Joki (Codex)
+
+- **Lingkup.** Paket dengan syarat awal dan target, estimasi per pesanan, antrean dan beban penjoki, serta pratinjau foto bukti privat. Owner mengecualikan booking jadwal (#7). Progres numerik, kalkulator dan laporan baru belum masuk gelombang ini.
+- **OpenCode.** Dicoba dengan brief UI anonim di direktori sementara. Model MiMo Flash mengembalikan batas pemakaian gratis. Codex menyelesaikan implementasi di worktree tugas.
+- **Perubahan.** Admin mengisi syarat dan target di Master Joki. Pembeli melihatnya sebelum bayar dan snapshot menyimpannya di pesanan. Admin menetapkan atau mengubah estimasi pesanan lunas dengan alasan, timeline dan notifikasi pembeli. Daftar order memiliki penanda dan filter lewat estimasi. Form penugasan menampilkan jumlah order aktif lain per penjoki. Pembeli bisa melihat dan memperbesar foto bukti melalui endpoint privat yang ada.
+- **File.** Controller/model paket dan order Joki, OrderNotifier, route estimasi, view Master Joki/katalog/pesanan pembeli/admin, tes alur Joki, serta migration `2026_12_01_150001_add_joki_package_and_estimates`.
+- **DB/config.** Migration aditif dengan dua kolom nullable pada masing-masing tabel `list_jokis` dan `joki_orders`. Dijalankan hanya oleh suite di `mandor_test`. Tidak ada perubahan konfigurasi, transaksi provider, atau operasi pada `fickry`.
+- **Verifikasi.** `php artisan test` lulus 362 tes dan 3.214 assertion. `npm run build` sukses dengan dua peringatan Geist runtime yang sudah dikenal. PHP lint, cache konfigurasi, kompilasi Blade, pemeriksaan rute PATCH dan `git diff --check` sukses. UAT browser belum dilakukan.
+- **Berikutnya.** Audit commit `ce9ec6b` di branch `cx/joki-paket-antrean` (worktree `/tmp/mandor-joki-work.LymoNO`) sebelum merge sesuai docs workflow. Setelah backup dan migration di staging, uji form paket, perubahan estimasi, notifikasi, penugasan dan foto di desktop/HP.
+- **Rollback.** Revert commit bila diperlukan. Bila migration sudah diterapkan, pertahankan kolom nullable untuk rollback kode atau pulihkan dari backup jika perlu membuang skema/data baru.
+
+- **Cek model alternatif OpenCode.** Beam Free dan Nemotron Lightning Free dicoba untuk tinjauan Joki dengan brief generik. Keduanya mengembalikan `Free usage limit reached`. Tidak ada hasil review, perubahan kode, atau tes aplikasi pada cek ini.
+- **Cek lanjutan OpenCode.** Flint 40B Free dan Nemotron Super VL Free juga mengembalikan `Free usage limit reached`. Hanya catatan ini yang ditambah. Tidak ada perubahan kode, DB/config, atau tes aplikasi.
+
+## [2026-12-01] Merge Joki gelombang 1 + perbaikan audit (OpenCode)
+
+- **Masalah.** Pekerjaan Joki gelombang 1 dari Codex berhenti di branch tugas `cx/joki-paket-antrean` (commit `ce9ec6b`) dan belum pernah masuk branch aktif, sehingga aplikasi yang dijalankan owner tidak berubah. Branch itu juga hanya ada di lokal (risiko hilang karena worktree di `/tmp`).
+- **Perubahan.** (1) Branch tugas di-push ke `origin` sebelum di-merge. (2) Tiga temuan audit diperbaiki: estimasi tetap tampil di halaman pembeli setelah pesanan ditutup/komplain (sebelumnya hilang karena dibungkus `canUpdateEstimate()`); penjoki yang sudah ditugaskan ikut menerima notifikasi saat admin mengubah estimasi; thumbnail foto bukti diberi ukuran tetap `h-48 w-80`, `decoding="async"`, dan `width/height` agar tidak menggeser layout. (3) Merge `--no-ff` ke `phase-5-ui-front` (merge commit `99069ad`). (4) Sinkronisasi dokumen: `00_MULAI_DARI_SINI.md` (blok status 01-12, angka test, U4 5 menit), `01_RINGKASAN_PROJECT.md` (363 test, batas bayar 5 menit, fitur Joki), `09_RANGKUMAN_RENCANA_30-11.md` §I.
+- **File.** Kode Joki: `app/Http/Controllers/Admin/JokiOrderAdminController.php`, `app/Http/Controllers/JokiOrderController.php`, `app/Http/Controllers/ListJokiController.php`, `app/Models/JokiOrder.php`, `app/Models/ListJoki.php`, `app/Services/OrderNotifier.php`, `routes/web.php`. Tampilan: `resources/views/joki-orders/show.blade.php`, `resources/views/admin/joki-orders/{index,show}.blade.php`, `resources/views/pages/front-joki/joki-detail.blade.php`, `resources/views/master/mater-joki/list-akun-joki.blade.php`. DB: `database/migrations/2026_12_01_150001_add_joki_package_and_estimates.php`. Test: `tests/Feature/Joki/JokiOrderFlowTest.php` (+2 tes: snapshot syarat/target, estimasi + notifikasi penjoki + estimasi tetap tampil setelah order selesai). Docs: `docs/06_HANDOFF_LOG.md`, `docs/00_MULAI_DARI_SINI.md`, `docs/01_RINGKASAN_PROJECT.md`, `docs/09_RANGKUMAN_RENCANA_30-11.md`. Tidak menyentuh `resources/views/layouts/sidebar.blade.php` (perubahan lokal owner).
+- **DB/config.** Migration aditif: `package_requirement`, `package_target` (string nullable) di `list_jokis`; `estimated_start_at`, `estimated_finish_at` (datetime nullable) di `joki_orders`. Dijalankan di `mandor_test` (suite) dan di `fickry` (`php artisan migrate --force`, status `[22] Ran`). Backup sebelum migrate: `../backups/fickry_before_joki_20261201_0506.sql` (289.656 byte). Tidak ada perubahan `.env`, config, atau transaksi provider.
+- **Verifikasi.** `./vendor/bin/phpunit` di worktree: 363 tes, 3.225 assertion, OK. `php artisan test` di repo utama setelah merge: 363 lulus, 3.225 assertion. `npm run build` sukses. `php artisan view:cache` (kompilasi semua Blade) sukses. `php artisan route:list --name=joki-orders` menunjukkan `PATCH joki/orders/{order}/estimate`. Kolom baru terverifikasi ada di `fickry`. UAT browser manual (klik alur paket → checkout → set estimasi → notifikasi → tugaskan → foto) **belum** dilakukan; yang ada baru assertion halaman otomatis.
+- **Berikutnya.** (a) Owner UAT browser desktop + HP untuk alur Joki di atas. (b) Gelombang Joki 2 menunggu keputusan owner: progres numerik (rank/bintang), kalkulator rank satu game, laporan kinerja penjoki — butuh game prioritas + tarif per rank. (c) Galeri multi-foto per akun masih "berikutnya" di `09` §I. (d) Jalur deploy A1–A6 tetap terbuka.
+- **Rollback.** `git revert -m 1 99069ad` (kembali ke `1d1c5f6`) lalu `php artisan migrate:rollback --step=1` bila kolom baru ingin dibuang (setelah backup). Branch `cx/joki-paket-antrean` dan worktree `/tmp/mandor-joki-work.LymoNO` dihapus setelah merge stabil.

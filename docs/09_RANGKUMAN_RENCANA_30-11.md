@@ -148,4 +148,5 @@ Alasan: 4 menu teknis bisa merusak hak akses bila salah atur oleh client. Dibuka
 | Role Access matriks + ringkasan, Permissions sinkron/manual, Menu seret-lepas, Roles, Kelola Staf — semua dengan panduan | ✅ |
 | Alert admin muncul & hilang seperti toko | ✅ |
 | Akun draf/karantina tidak bisa dibuka/dibeli publik (temuan audit) | ✅ |
+| Modul Joki gelombang 1: paket syarat/target, estimasi mulai/selesai + notifikasi, filter lewat estimasi, beban penjoki, pratinjau foto bukti | ✅ (01-12) |
 | Galeri multi-foto per akun | ⏭️ Berikutnya |
