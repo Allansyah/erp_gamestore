@@ -1,6 +1,6 @@
 # Rencana Modul Konfigurasi (hasil diskusi Claude + Codex + OpenCode, 30-11-2026)
 
-Status: **diskusi, menunggu keputusan owner.** Klien: toko kecil (owner + 1 admin + 1 penjoki).
+Status: **P0 selesai dikerjakan 30-11/01-12** (lihat entri Gelombang 1 & 2 di `docs/06_HANDOFF_LOG.md` dan bagian G–H di `docs/09_RANGKUMAN_RENCANA_30-11.md`). P1/P2 belum. Klien: toko kecil (owner + 1 admin + 1 penjoki).
 
 ## P0 — sebelum diserahkan/online
 1. **Pengaturan Toko** (owner-only, satu halaman bertab: Toko · Aturan · Pembayaran).

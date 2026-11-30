@@ -102,3 +102,37 @@ Refund otomatis lewat Xendit (pertimbangkan kalau refund lebih dari ±10 per bul
 2. 🟡 Izin mulai eksekusi **Finance B1** + **Refund D2** (urutan yang saya sarankan: Refund D2 dulu karena menyangkut uang keluar, lalu Finance B1).
 3. 🟡 Tarif resmi Xendit dari dashboard.
 4. 🟡 (Opsional) `opencode auth login` untuk GLM dan Gemini.
+
+---
+
+## G. Progres eksekusi (update 30-11 malam) — status terbaru, menggantikan tanda di atas
+
+| Bagian | Status | Catatan |
+|---|---|---|
+| B1 Finance (CSV aman, satu rumus omzet, query cepat, export ringan, modal saat terjual) | ✅ Selesai | commit `332587b` |
+| B2 Laporan joki + dashboard harian & grafik 6 bulan | ✅ Selesai | Fee Xendit & pencocokan dana 🟡 menunggu tarif resmi |
+| D1–D2 Refund (alasan + bukti, opsi C, klaim transfer, karantina akun, satu jalur, refund otomatis bayar telat) | ✅ Selesai | commit `9e5d1d6` |
+| D3 Laporan kerugian refund (P1) | 🟡 Menunggu tarif Xendit | |
+| Pengaturan Toko | ✅ Selesai | Konfigurasi › Pengaturan Toko (khusus Owner, konfirmasi password) |
+| Notifikasi & pesan real-time + lonceng baru | ✅ Selesai | |
+| Desain ulang halaman bayar + dialog konfirmasi batal | ✅ Selesai | |
+| Simulasi e-wallet | ✅ Diperbaiki | Batasan Xendit: simulasi hanya QRIS/VA; OVO otomatis berhasil; DANA/ShopeePay lewat halaman simulasi Xendit |
+| Role Manager & Sales | ✅ Dihapus | 2 akun lama dinonaktifkan |
+| Kelola Staf + 2FA wajib Owner/Admin | ✅ Selesai | Reset darurat: `php artisan two-factor:reset {email}` |
+| Biaya operasional manual, backup terjadwal, status sistem (P1) | ⏸️ Belum | |
+
+## H. Menu Configuration — sebelum & sesudah (30-11)
+
+| Menu | Alamat | Sekarang |
+|---|---|---|
+| Roles | `/konfigurasi/role` | 🔒 Disembunyikan & dikunci (data utuh) |
+| Permissions | `/konfigurasi/permissions` | 🔒 Disembunyikan & dikunci |
+| Menu | `/konfigurasi/menu` | 🔒 Disembunyikan & dikunci |
+| Role Access | `/konfigurasi/akses-role` | 🔒 Disembunyikan & dikunci |
+| Users | `/konfigurasi/user` | ✅ Menjadi **Kelola Staf** |
+| Log Aktivitas | `/konfigurasi/activity-log` | ✅ Tetap |
+| — | `/konfigurasi/pengaturan-toko` | ✅ Baru: **Pengaturan Toko** |
+
+Alasan: 4 menu teknis bisa merusak hak akses bila salah atur oleh client. Dibuka hanya untuk akun ber-izin `manage developer-tools`: `php artisan dev:grant-tools {email}` (tidak diloloskan otomatis untuk Owner). Mengembalikan tampil untuk semua: rollback migration `2026_12_01_110002` (setelah backup).
+
+🟡 **Menunggu keputusan owner:** A = buka hanya untuk akun developer (saran) · B = tampilkan lagi untuk semua Owner.

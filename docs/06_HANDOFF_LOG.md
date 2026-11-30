@@ -715,3 +715,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 ## [2026-11-30] Akun uji diperbarui
 
 - `docs/07_AKUN_UJI.md` (repo) dan `docs/07_AKUN_UJI_PASSWORD.local.md` (lokal, diabaikan git) diperbarui: label Owner/Admin, Manager/Sales nonaktif, catatan 2FA, akun owner asli & admin bawaan. Semua password tercatat diverifikasi cocok dengan DB. `uji_pembeli2` ternyata terhapus 29-11 oleh akun admin lama (id 1) → dibuat ulang (id 16, role Customer, email terverifikasi, password sama seperti catatan).
+
+## [2026-11-30] Pertanyaan owner: menu Roles/Permissions/Menu/Role Access hilang
+
+- Menu tidak dihapus: `navigations.is_hidden=1` + izin `manage developer-tools` (migration `2026_12_01_110002`, bagian P0.2 rencana konfigurasi). Tabel sebelum/sesudah dicatat di `docs/09_RANGKUMAN_RENCANA_30-11.md` §H. Menunggu pilihan owner: A (hanya akun developer via `php artisan dev:grant-tools {email}`) atau B (tampil lagi untuk semua Owner). Rangkuman §G mencatat progres terbaru.
