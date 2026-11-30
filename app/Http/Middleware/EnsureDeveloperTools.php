@@ -10,8 +10,10 @@ class EnsureDeveloperTools
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $permissions = $request->user()?->getAllPermissions();
-        abort_unless($permissions?->contains(fn ($permission) =>
+        // Keputusan owner 30-11-2026 (opsi B): menu teknis tampil lagi untuk semua Owner (Superuser).
+        $user = $request->user();
+        $permissions = $user?->getAllPermissions();
+        abort_unless($user?->hasRole('Superuser') || $permissions?->contains(fn ($permission) =>
             $permission->name === 'manage developer-tools' && $permission->guard_name === 'web'
         ), 403);
 

@@ -11,7 +11,7 @@
 ## Akun uji baru
 | Role | Nama | Email (login) | Username | Untuk menguji |
 |---|---|---|---|---|
-| Superuser (tampil: **Owner**) | Uji Superuser | kerupuklan+superuser@gmail.com | uji_superuser | Semua fitur toko + Pengaturan Toko + Kelola Staf. Halaman teknis (Role/Permissions/Menu/Akses Role) perlu `php artisan dev:grant-tools {email}` |
+| Superuser (tampil: **Owner**) | Uji Superuser | kerupuklan+superuser@gmail.com | uji_superuser | Semua fitur toko + Pengaturan Toko + Kelola Staf + Roles/Permissions/Menu/Role Access (opsi B, 30-11) |
 | Administrator (tampil: **Admin**) | Uji Administrator | kerupuklan+admin@gmail.com | uji_admin | Menu operasional admin (order, refund, chat, stok, finance); tanpa Pengaturan Toko & Kelola Staf |
 | Joki | Uji Penjoki Satu | kerupuklan+joki1@gmail.com | uji_joki1 | Order yang ditugaskan, mulai/progres/bukti/lepas, chat order |
 | Joki | Uji Penjoki Dua | kerupuklan+joki2@gmail.com | uji_joki2 | Memastikan penjoki tidak bisa melihat order penjoki lain; uji ban |

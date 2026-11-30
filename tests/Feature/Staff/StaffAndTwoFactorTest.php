@@ -75,7 +75,7 @@ class StaffAndTwoFactorTest extends TestCase
         $this->assertSame([], $old->fresh()->getRoleNames()->all());
     }
 
-    public function test_technical_routes_require_an_explicit_grant_even_for_owner(): void
+    public function test_technical_routes_are_open_to_owner_and_explicit_developer_grant_only(): void
     {
         $owner = $this->user('Superuser');
         $admin = $this->user('Administrator');
@@ -84,8 +84,8 @@ class StaffAndTwoFactorTest extends TestCase
 
         $this->assertFalse($owner->can('manage developer-tools'));
         foreach (['role', 'permissions', 'menu', 'akses-role'] as $page) {
-            $this->actingAs($owner)->get("/konfigurasi/{$page}")->assertForbidden();
-            $this->assertDatabaseMissing('navigations', ['url' => "konfigurasi/{$page}"]);
+            $this->actingAs($owner)->get("/konfigurasi/{$page}")->assertOk();
+            $this->actingAs($admin)->get("/konfigurasi/{$page}")->assertForbidden();
         }
         $this->get('/konfigurasi/permissions/999999')->assertForbidden();
         $this->post('/role/store')->assertForbidden();

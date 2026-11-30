@@ -719,3 +719,10 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 ## [2026-11-30] Pertanyaan owner: menu Roles/Permissions/Menu/Role Access hilang
 
 - Menu tidak dihapus: `navigations.is_hidden=1` + izin `manage developer-tools` (migration `2026_12_01_110002`, bagian P0.2 rencana konfigurasi). Tabel sebelum/sesudah dicatat di `docs/09_RANGKUMAN_RENCANA_30-11.md` §H. Menunggu pilihan owner: A (hanya akun developer via `php artisan dev:grant-tools {email}`) atau B (tampil lagi untuk semua Owner). Rangkuman §G mencatat progres terbaru.
+
+## [2026-11-30] Keputusan owner: menu teknis tampil lagi untuk Owner (opsi B)
+
+- **Perubahan.** `EnsureDeveloperTools` dan `Gate::before` meloloskan Superuser (Owner) untuk `konfigurasi/{role,permissions,menu,akses-role}`; Admin/Joki tetap 403 kecuali diberi `manage developer-tools`. Migration `2026_12_01_120001_show_technical_menus_for_owner` (is_hidden=false; `down` menyembunyikan lagi). Test `StaffAndTwoFactorTest` disesuaikan (Owner 200, Admin 403).
+- **DB.** Backup `../backups/fickry_before_show_tech_menus_20261130_2258.sql`; migration dijalankan di `fickry`.
+- **Test.** `php artisan test` → 338 lulus.
+- **Rollback.** `php artisan migrate:rollback --step=1` + revert commit ini.

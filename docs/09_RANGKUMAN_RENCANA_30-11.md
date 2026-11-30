@@ -125,14 +125,14 @@ Refund otomatis lewat Xendit (pertimbangkan kalau refund lebih dari ±10 per bul
 
 | Menu | Alamat | Sekarang |
 |---|---|---|
-| Roles | `/konfigurasi/role` | 🔒 Disembunyikan & dikunci (data utuh) |
-| Permissions | `/konfigurasi/permissions` | 🔒 Disembunyikan & dikunci |
-| Menu | `/konfigurasi/menu` | 🔒 Disembunyikan & dikunci |
-| Role Access | `/konfigurasi/akses-role` | 🔒 Disembunyikan & dikunci |
+| Roles | `/konfigurasi/role` | ✅ Tampil lagi untuk Owner (opsi B) |
+| Permissions | `/konfigurasi/permissions` | ✅ Tampil lagi untuk Owner |
+| Menu | `/konfigurasi/menu` | ✅ Tampil lagi untuk Owner |
+| Role Access | `/konfigurasi/akses-role` | ✅ Tampil lagi untuk Owner |
 | Users | `/konfigurasi/user` | ✅ Menjadi **Kelola Staf** |
 | Log Aktivitas | `/konfigurasi/activity-log` | ✅ Tetap |
 | — | `/konfigurasi/pengaturan-toko` | ✅ Baru: **Pengaturan Toko** |
 
 Alasan: 4 menu teknis bisa merusak hak akses bila salah atur oleh client. Dibuka hanya untuk akun ber-izin `manage developer-tools`: `php artisan dev:grant-tools {email}` (tidak diloloskan otomatis untuk Owner). Mengembalikan tampil untuk semua: rollback migration `2026_12_01_110002` (setelah backup).
 
-🟡 **Menunggu keputusan owner:** A = buka hanya untuk akun developer (saran) · B = tampilkan lagi untuk semua Owner.
+✅ **Diputuskan owner 30-11: opsi B** — keempat menu tampil lagi untuk semua Owner (Superuser). Admin/Joki tetap tidak bisa membuka; akun lain hanya dengan `php artisan dev:grant-tools {email}`. Migration `2026_12_01_120001_show_technical_menus_for_owner`.

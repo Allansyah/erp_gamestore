@@ -42,7 +42,8 @@ class AppServiceProvider extends ServiceProvider
             }
 
             if (preg_match('~^(?:read|create|update|delete) konfigurasi/(?:role|permissions|menu|akses-role)$~', $ability)) {
-                return $user->can('manage developer-tools');
+                // Owner (opsi B 30-11-2026) atau akun dengan izin developer
+                return $user->hasRole('Superuser') || $user->can('manage developer-tools');
             }
 
             return $user->hasRole('Superuser') ? true : null;
