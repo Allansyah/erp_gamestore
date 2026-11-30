@@ -1,6 +1,7 @@
 @extends('layouts.mainfront')
 
 @section('title', 'Checkout - ' . $akun->judul)
+@section('lift_floating_chat', '1')
 
 @section('content')
     <div class="min-h-screen bg-navy-950 px-4 pb-16 pt-24 sm:px-6">

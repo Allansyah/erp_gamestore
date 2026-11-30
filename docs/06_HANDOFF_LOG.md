@@ -661,3 +661,14 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Catatan.** `App\Support\StoreSettings` belum ada di worktree ini (dibuat AI lain), sehingga render komponen akan gagal sementara sampai kelas itu tersedia. Tidak ada test `--filter=Payment` yang merender komponen tersebut.
 - **Langkah berikutnya.** Setelah `StoreSettings` masuk, jalankan UAT checkout (termasuk OVO dan fallback halaman Xendit) pada hasil integrasi.
 - **Rollback.** Kembalikan keempat view ke `HEAD` (`git checkout -- <file>`); tidak ada migration yang perlu dimundurkan.
+
+## [2026-12-01] Audit Claude — Gelombang 1 (Pengaturan Toko, notifikasi real-time, desain ulang halaman bayar)
+
+- **Pembagian.** Codex `gpt-6.2-sol` medium: `cx/settings` (±156 ribu token) dan `cx/realtime` (±94 ribu token); OpenCode big-pickle: `oc/pay` (4 view pembayaran). Digabung berurutan; konflik hanya di handoff log (kedua entri dipertahankan).
+- **Audit.** `StoreMaintenance` hanya di grup route toko (login, webhook `api/*`, staf tetap lolos); halaman `konfigurasi/pengaturan-toko` dijaga `EnsureStoreSettingsOwner` (Superuser + `update store-settings`) dan PUT memakai `password.confirm`; banner dirender ter-escape; `realtime.js` tidak memakai `innerHTML`; kanal bayar dibaca dari `StoreSettings::enabledChannels()` di komponen dan divalidasi ulang di `PaymentCheckoutRequest`.
+- **Perbaikan Claude.** Tombol chat melayang menutupi tombol "Bayar Sekarang" (sticky) di HP → `navfront` mendukung `@section('lift_floating_chat')` (naik ke `bottom-28` di mobile), dipasang di `checkout-simple`. Verifikasi visual 390–500px: checkout, QRIS (QR + hitung mundur jalan), VA (Salin + langkah transfer).
+- **Catatan proses.** Tiga worktree memakai `mandor_test` bersamaan → sempat bentrok skema (lulus setelah diulang). Gelombang berikutnya: database test terpisah per worktree.
+- **DB.** Backup `../backups/fickry_before_settings_20261130_2208.sql`; migration `2026_12_01_100001_add_store_settings_and_policy_snapshots` dijalankan di `fickry`.
+- **Test.** `php artisan test` → lihat commit; `npm run build` OK.
+- **UAT owner.** Konfigurasi › Pengaturan Toko (ubah WA/aturan/banner, coba jeda joki, matikan satu kanal bayar); checkout akun di HP; lonceng bertambah tanpa refresh saat ada notifikasi.
+- **Rollback.** Revert merge commit gelombang 1; `php artisan migrate:rollback --step=1` setelah backup.
