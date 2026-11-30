@@ -604,3 +604,12 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Verifikasi.** `php artisan test` lulus **292 tes (2.247 assertion)**. `DB::enableQueryLog()` mencatat **7 query** untuk `summary()`, dengan batas 8 dikunci oleh tes. Keenam indeks terverifikasi di `mandor_test`. Pemeriksaan sintaks PHP, rute Finance, dan `git diff --check` lulus. Worktree `cx/finance` tanpa commit atau push.
 - **Langkah berikutnya.** Integrasikan tampilan laporan dari worktree UI, jalankan suite pada hasil integrasi, lalu terapkan migration saat rilis setelah backup. Tinjau harga beli negatif jika ditemukan sebelum memakai margin untuk keputusan harga.
 - **Rollback.** Kembalikan perubahan backend dan tampilan terkait secara berpasangan. Pertahankan kolom snapshot agar nilai modal historis tetap tersedia. Melepas kolom dan indeks memerlukan backup karena snapshot penjualan akan hilang.
+
+## [2026-11-30] Audit Claude — Finance upgrade (Tahap 2) digabung ke phase-5-ui-front
+
+- **Pembagian.** Codex `gpt-6.2-sol` medium (backend + test, ±110 ribu token) di `cx/finance`; OpenCode big-pickle (`finance/report.blade.php`) di `oc/finance`. Brief: `docs/finance/RENCANA_FINANCE.md` + kontrak `daily`/`monthly`.
+- **Audit.** `FinanceMetrics` (satu definisi, batas hari WIB, 7 query untuk `summary()`), `Csv::safe` (prefiks `'` untuk `= + - @ tab CR`), migration additive yang mengecek index sebelum membuat, `cost_at_sale` saat lunas + backfill bertanda estimasi. Perbaikan Claude: label garis grafik "Laba akun" → "Laba kotor (sebelum fee & gaji)" (nilai `margin` bulanan = omzet akun+joki − refund − modal akun); test laporan kini memeriksa grafik, panel "Hari ini", dan catatan gaji penjoki.
+- **DB.** Backup `../backups/fickry_before_finance_upgrade_20261130_1952.sql`; migration `2026_11_30_110001_add_finance_cost_and_indexes` dijalankan di `fickry` (14 transaksi lama di-backfill, ditandai estimasi).
+- **Test.** `php artisan test` → 292 lulus; `npm run build` OK.
+- **Belum.** Fee Xendit (tunggu tarif resmi), rekonsiliasi dana, biaya operasional manual (ditunda).
+- **Rollback.** Revert commit `332587b`; `php artisan migrate:rollback --step=1` setelah backup.
