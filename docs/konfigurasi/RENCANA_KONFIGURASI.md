@@ -25,3 +25,13 @@ Edit FAQ/kebijakan/template pesan; kapasitas joki & estimasi selesai; aturan har
 
 ## Eksekusi hemat
 A: Codex sol medium — settings + snapshot + metode bayar + test. B: Codex sol medium — staf + 2FA (setelah A, hindari konflik). C: OpenCode — halaman bertab sesuai kontrak. Menu baru lewat tabel menu dinamis; jangan sentuh `sidebar.blade.php`. Claude: audit, matriks akses, test.
+
+## Keputusan owner (30-11-2026)
+- Role **Manager & Sales dihapus** (bukan disembunyikan). Saat ini keduanya dipegang 1 user lama yang sama (email disamarkan `ker***`); sebelum hapus, user itu dipindah ke peran yang sesuai atau dinonaktifkan, dan `RoleSeeder` disesuaikan agar role tidak dibuat ulang.
+- Notifikasi owner: **web (lonceng) + email** dulu, Telegram nanti.
+- Belum: 2FA wajib/opsional; izin eksekusi P0.
+
+## Temuan: notifikasi & pesan belum sepenuhnya real-time
+- **Lonceng notifikasi**: TIDAK real-time — jumlah & daftar hanya diperbarui saat halaman dimuat ulang (notifikasi disimpan di database tanpa siaran).
+- **Chat/pesan**: sudah memakai Reverb (server `reverb:start` jalan di laptop) + polling cadangan (daftar inbox 30 detik). Ikon pesan di header hanya ikut real-time bila elemen memasang penanda `data-chat-total`; perlu dicek per layout (storefront & admin) dan saat koneksi Reverb gagal (mis. APP_URL/ngrok).
+- **Usulan (P0 tambahan):** notifikasi ikut disiarkan lewat channel pribadi user (Reverb) → badge & daftar lonceng langsung bertambah + suara/toast kecil; cadangan polling ringan 30–60 detik bila koneksi putus; ikon pesan di semua layout memakai penanda yang sama. Test: notifikasi baru memicu siaran ke user yang benar saja.
