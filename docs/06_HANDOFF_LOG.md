@@ -558,3 +558,11 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Diputuskan.** (1) Refund pembelian akun hanya untuk masalah yang bisa dibuktikan (gagal login, isi tidak sesuai deskripsi, hackback dalam masa garansi). Alasan "berubah pikiran" setelah data login tampil tidak bisa direfund. Pembeli memilih alasan dan mengunggah bukti; admin memverifikasi. (2) **Tidak** menawarkan akun pengganti sebelum refund.
 - **Masih ditanyakan.** Refund joki yang sudah dikerjakan sebagian: A = tetap 100%, B = proporsional sesuai progres, C = bertahap per status (belum mulai 100%, sedang dikerjakan 50% dan bisa diatur, selesai 0% dengan pengerjaan ulang). Rekomendasi Claude: C. Kesalahan toko (pelanggaran penjoki, akun pembeli kena ban) selalu 100%.
 - **Belum ada perubahan kode.**
+
+## [2026-11-30] Diskusi upgrade modul Refund (Codex + OpenCode, baca-saja)
+
+- **Proses.** Brief `docs/refund/BRIEF_DISKUSI.md` → Codex astra high (±26 ribu token) dan OpenCode plan, paralel. Tidak ada kode diubah.
+- **Audit Claude.** Temuan OpenCode "adminInitiated → complete gagal" tidak terbukti (pemanggil memindahkan status lebih dulu; rapuh tapi bukan bug). Temuan Codex/OpenCode soal dua jalur refund (Finance vs Admin Refund), sinkronisasi di luar transaksi, `updateBank` yang mereset waktu SLA, serta bukti yang disimpan sebelum transaksi: benar menurut kode.
+- **Hasil.** `docs/refund/RENCANA_REFUND.md` (P0/P1/P2 + keputusan owner).
+- **Menunggu.** Keputusan owner untuk refund joki yang sudah dikerjakan sebagian (A/B/C).
+- **Rollback.** Hapus `docs/refund/`.
