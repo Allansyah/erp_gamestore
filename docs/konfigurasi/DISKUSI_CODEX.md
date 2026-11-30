@@ -1,0 +1,15 @@
+# Diskusi Konfigurasi — Codex gpt-6.2-astra (medium, ±7 ribu token), 30-11-2026
+
+- **1. Prioritas dan batas kendali**
+  - **P0.1 — Setuju sebagian.** Dahulukan identitas, WhatsApp, jam layanan, aturan transaksi, dan kanal bayar. Tampilkan dampak sebelum menyimpan, misalnya “Refund joki yang sudah dimulai berubah dari 50% menjadi 40% untuk pesanan baru.” Simpan aturan dan tenggat yang berlaku pada tiap pesanan agar komplain lama tetap memakai janji saat pembelian. Minta autentikasi ulang untuk perubahan finansial dan mode perawatan. Kredensial, mode sandbox/live, dan izin membuka direct checkout tetap dikendalikan deployment.
+  - **P0.2–3 — Setuju.** Tampilkan Superuser sebagai Owner setelah memeriksa hak aktualnya. Pertahankan nama role internal selama masih dirujuk kode. Batasi halaman teknis sampai ke route. Owner boleh menambah Admin/Joki, mengirim tautan reset, dan menonaktifkan staf. Lindungi owner terakhir dan tampilkan pekerjaan joki yang perlu dialihkan.
+  - **P0.4 — Setuju sebelum online.** Prioritaskan TOTP, kode pemulihan sekali pakai, dan pencabutan sesi. Riwayat login terperinci bisa menyusul.
+  - **P1/P2.** Dahulukan backup terjadwal dan uji pemulihan sebelum menerima transaksi. Tunda backup sekali klik. Status sistem cukup baca-saja. Gunakan in-app/email dahulu, lalu tambah Telegram bila eskalasi sering terlewat. Banner cukup satu editor. FAQ dan template belakangan.
+
+- **2. Fitur yang terlewat.** Tambahkan tombol **jeda pesanan baru per layanan**. Saat penjoki penuh, owner bisa menutup order joki sambil tetap menjual akun. Pesanan berjalan, pembayaran tertunda, komplain, dan webhook harus tetap diproses. Tambahkan pengingat internal menjelang tenggat refund melalui notifikasi yang sudah ada.
+
+- **3. Settings dan pembayaran.** Gunakan `settings(key UNIQUE, value JSON)` dan satu `StoreSettings` dengan daftar key, tipe, rentang, serta default eksplisit. Baca DB dahulu, lalu `config()` jika key belum ada. Migrasikan bertahap dari nilai config efektif, termasuk `false` dan `0`. Validasi lintas-setting, simpan perubahan beserta audit aktor/nilai lama–baru dalam satu transaksi, lalu hapus cache setelah commit. Gunakan TTL terbatas. `config:cache` tetap untuk default deployment. Kanal efektif ialah irisan kanal yang diizinkan deployment dan diaktifkan owner. Validasi ulang di server saat membuat invoice. Tolak penutupan kanal terakhir selama checkout terbuka.
+
+- **4. Risiko akses.** Periksa `Gate::before`, middleware `staff`, dan pemeriksaan role langsung. Uji URL langsung untuk tiap role. Saat staf dinonaktifkan, cabut sesi/token dan periksa status aktif pada request berikutnya. Pastikan login lewat *remember me* tetap melewati TOTP.
+
+- **5. Urutan kerja.** Lead petakan izin dan pembaca config. Backend selesaikan settings, snapshot pesanan, dan checkout. View kerjakan formulir berdasarkan kontrak yang disepakati. Lanjutkan akses staf lalu TOTP. Lead uji matriks akses, sesi lama, dan invoice tertunda di `mandor_test`. Diskusi saja, tanpa perubahan file atau eksekusi tes.

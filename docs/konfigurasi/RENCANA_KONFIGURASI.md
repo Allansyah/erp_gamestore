@@ -1,0 +1,27 @@
+# Rencana Modul Konfigurasi (hasil diskusi Claude + Codex + OpenCode, 30-11-2026)
+
+Status: **diskusi, menunggu keputusan owner.** Klien: toko kecil (owner + 1 admin + 1 penjoki).
+
+## P0 — sebelum diserahkan/online
+1. **Pengaturan Toko** (owner-only, satu halaman bertab: Toko · Aturan · Pembayaran).
+   - Tabel `settings (key unik, value JSON, updated_by)` + kelas `StoreSettings` (daftar key, tipe, rentang min/max, default). Baca DB → fallback `config()`. Cache dihapus setelah commit. UI **tidak pernah** menulis `.env`.
+   - Bisa diubah: nama toko, WhatsApp, email, jam layanan; batas komplain akun; % refund joki yang sudah dimulai; SLA tinjau/transfer; auto-selesai joki; **jeda pesanan baru per layanan** (akun / joki), misalnya saat penjoki penuh, sementara pesanan berjalan tetap diproses; banner pengumuman (teks biasa); mode perawatan (konfirmasi ganda, berakhir otomatis ≤ 60 menit, owner tetap bisa masuk).
+   - **Snapshot aturan per pesanan:** pesanan menyimpan % refund, batas komplain, dan SLA saat dibeli, jadi perubahan setting hanya berlaku untuk pesanan baru. Halaman menampilkan dampak sebelum disimpan.
+   - **Konfirmasi password ulang** untuk perubahan finansial dan mode perawatan. Semua perubahan tercatat di audit (nilai lama → baru).
+   - **Metode bayar:** owner menyalakan atau mematikan tiap kanal; yang berlaku = irisan kanal yang diizinkan deployment dengan yang diaktifkan owner. Server memvalidasi ulang saat membuat tagihan; kanal terakhir tidak boleh dimatikan.
+   - **Tetap di server/deploy (tidak bisa diubah dari UI):** kunci Xendit, mode TEST/LIVE, izin halaman bayar sendiri, timeout bayar (5 menit, terkait kunci stok).
+2. **Peran disederhanakan:** Superuser ditampilkan sebagai **Owner** (nama internal tetap); Administrator = Admin; Joki; Customer. Manager/Sales disembunyikan (tidak dihapus, untuk riwayat). Halaman Menu/Permissions/Akses Role **ditutup di level route** (developer-only), tidak sekadar disembunyikan. Periksa bypass `Gate::before`/wildcard dan middleware `staff`.
+3. **Kelola staf:** tambah Admin/Joki lewat dropdown peran, **kirim tautan reset password** (bukan mengetik password), **nonaktifkan** (sesi langsung dicabut, dicek tiap request). Owner terakhir tidak bisa dinonaktifkan; saat menonaktifkan penjoki, tampilkan order yang perlu dialihkan.
+4. **2FA TOTP** untuk owner & admin + **kode pemulihan sekali pakai** (di-hash) + "keluarkan dari semua perangkat"; login lewat "ingat saya" tetap melewati 2FA. Riwayat login rinci menyusul.
+
+## P1
+- **Backup terjadwal + uji pemulihan** sebelum menerima transaksi nyata (lebih penting dari tombol backup sekali klik).
+- Halaman status sistem (baca saja): Xendit TEST/LIVE, antrean, error, backup terakhir.
+- Pengingat internal menjelang tenggat refund (notifikasi in-app/email yang sudah ada); Telegram hanya jika eskalasi sering terlewat.
+- Daftar pantau pelanggan bermasalah (blacklist manual, batas komplain).
+
+## P2 / ditunda
+Edit FAQ/kebijakan/template pesan; kapasitas joki & estimasi selesai; aturan harga/diskon; top-up (masih nonaktif). Tidak dibuat: multi-cabang, hak akses per kolom, rombak sistem role.
+
+## Eksekusi hemat
+A: Codex sol medium — settings + snapshot + metode bayar + test. B: Codex sol medium — staf + 2FA (setelah A, hindari konflik). C: OpenCode — halaman bertab sesuai kontrak. Menu baru lewat tabel menu dinamis; jangan sentuh `sidebar.blade.php`. Claude: audit, matriks akses, test.
