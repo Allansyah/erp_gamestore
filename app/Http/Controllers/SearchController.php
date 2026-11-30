@@ -33,7 +33,7 @@ class SearchController extends Controller
 
             $gameIds = KategoriGame::where('is_active', 1)->where('name', 'like', $like)->pluck('id');
 
-            $accounts = AkunGame::where('status', 'ready')
+            $accounts = AkunGame::where('status', 'ready')->visibleInCatalog()
                 ->where(fn ($w) => $w->where('judul', 'like', $like)
                     ->orWhere('unique_code', 'like', $like)
                     ->orWhereIn('game_id', $gameIds))

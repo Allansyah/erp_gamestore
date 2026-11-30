@@ -38,7 +38,8 @@ abstract class StockTestCase extends TestCase
     protected function staff(string ...$abilities): User
     {
         $user = User::factory()->create();
-        $user->assignRole(Role::findOrCreate('Administrator'));
+        // Admin kini akses penuh (keputusan owner 30-11); uji izin terbatas memakai jabatan khusus.
+        $user->assignRole(Role::findOrCreate('Staf Uji Terbatas'));
         foreach ($abilities as $ability) {
             $user->givePermissionTo(Permission::findOrCreate($ability.' jual/my-account'));
         }

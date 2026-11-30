@@ -99,11 +99,13 @@ class FrontAccountController extends Controller
         Transaction::expireStalePending();
 
         $account = AkunGame::where('id', $id)
+            ->visibleInCatalog() // draf/tersembunyi & karantina tidak boleh dibuka publik
             ->whereIn('status', ['ready', 'pending'])
             ->with(['game', 'kategoriAkun', 'server', 'simpan', 'characters'])
             ->firstOrFail();
 
         $relatedAccounts = AkunGame::where('game_id', $account->game_id)
+            ->visibleInCatalog()
             ->where('status', 'ready')
             ->where('id', '!=', $account->id)
             ->with(['game', 'kategoriAkun', 'server', 'characters'])

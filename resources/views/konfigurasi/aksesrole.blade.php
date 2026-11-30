@@ -59,11 +59,13 @@
                         @endif
                     </div>
                     <div class="card-body table-responsive pt-2">
-                        @php($groupActions = collect($actions)->only($modules->pluck('actions')->flatten()->unique()->all()))
-                        <table class="table table-row-dashed align-middle mb-0">
+                        {{-- Semua grup memakai 4 kolom aksi yang sama & lebar tetap agar kolom rata antar kartu --}}
+                        @php($groupActions = collect($actions))
+                        <table class="table table-row-dashed align-middle mb-0" style="table-layout: fixed; min-width: 640px">
+                            <colgroup><col>@foreach ($groupActions as $label)<col style="width: 96px">@endforeach @if ($editable)<col style="width: 96px">@endif</colgroup>
                             <thead>
                                 <tr class="text-gray-700">
-                                    <th scope="col" class="min-w-175px">Modul</th>
+                                    <th scope="col">Modul</th>
                                     @foreach ($groupActions as $label)<th scope="col" class="text-center px-2">{{ $label }}</th>@endforeach
                                     @if ($editable)<th scope="col" class="text-center px-2">Semua</th>@endif
                                 </tr>
@@ -86,6 +88,8 @@
                                                     @else
                                                         <span class="text-muted" title="Sinkronkan izin dari katalog" aria-label="Izin belum tersedia">—</span>
                                                     @endif
+                                                @else
+                                                    <span class="text-gray-400" title="Tidak berlaku untuk modul ini" aria-hidden="true">·</span>
                                                 @endif
                                             </td>
                                         @endforeach

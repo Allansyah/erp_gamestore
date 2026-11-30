@@ -93,7 +93,7 @@ class AkunGame extends Model
 
     public function isPurchasable(): bool
     {
-        return $this->status === 'ready';
+        return $this->status === 'ready' && $this->is_active && ! $this->quarantined_at;
     }
 
     public function stockStatus(): string

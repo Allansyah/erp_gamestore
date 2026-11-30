@@ -136,3 +136,16 @@ Refund otomatis lewat Xendit (pertimbangkan kalau refund lebih dari ±10 per bul
 Alasan: 4 menu teknis bisa merusak hak akses bila salah atur oleh client. Dibuka hanya untuk akun ber-izin `manage developer-tools`: `php artisan dev:grant-tools {email}` (tidak diloloskan otomatis untuk Owner). Mengembalikan tampil untuk semua: rollback migration `2026_12_01_110002` (setelah backup).
 
 ✅ **Diputuskan owner 30-11: opsi B** — keempat menu tampil lagi untuk semua Owner (Superuser). Admin/Joki tetap tidak bisa membuka; akun lain hanya dengan `php artisan dev:grant-tools {email}`. Migration `2026_12_01_120001_show_technical_menus_for_owner`.
+
+## I. Update gelombang Stok/Akses/Alert (01-12)
+
+| Bagian | Status |
+|---|---|
+| Stok Akun aman (validasi, kredensial disamarkan + log, duplikat, laba/margin, filter) | ✅ |
+| Impor Excel/CSV stok (template, pratinjau, duplikat, baris gagal) | ✅ |
+| Admin = Owner semua fitur + pagar (tombol gembok) | ✅ |
+| Hapus izin ERP lama (123 → 70) | ✅ |
+| Role Access matriks + ringkasan, Permissions sinkron/manual, Menu seret-lepas, Roles, Kelola Staf — semua dengan panduan | ✅ |
+| Alert admin muncul & hilang seperti toko | ✅ |
+| Akun draf/karantina tidak bisa dibuka/dibeli publik (temuan audit) | ✅ |
+| Galeri multi-foto per akun | ⏭️ Berikutnya |

@@ -32,6 +32,8 @@ class PaymentController extends Controller
     {
         $akun = AkunGame::with(['game', 'kategoriAkun', 'server'])->findOrFail($akunId);
         $user = auth()->user();
+        // Akun draf/tersembunyi/karantina tidak bisa dibeli (akun terjual tetap diteruskan ke alur pembeli)
+        abort_if($akun->status !== 'sold' && (! $akun->is_active || $akun->quarantined_at), 404);
 
         if (in_array($akun->status, ['ready', 'pending'], true)) {
             $own = $this->activeUserTransaction($user->id, $akun->id);
@@ -72,6 +74,10 @@ class PaymentController extends Controller
                 $url = $this->paidAccountUrl($user->id, $akunId);
 
                 return $url ? ['redirect' => $url] : ['error' => 'Maaf, akun ini sudah terjual!'];
+            }
+
+            if (! $akun->is_active || $akun->quarantined_at) {
+                return ['error' => 'Akun ini sedang tidak tersedia.'];
             }
 
             // Transaksi pending milik user ini yang masih berlaku
