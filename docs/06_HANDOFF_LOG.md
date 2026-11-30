@@ -538,3 +538,12 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Test.** Tidak relevan (dokumen saja). Uji koneksi: Codex → limit; OpenCode big-pickle → OK.
 - **Langkah berikutnya.** Owner menjalankan `opencode auth login` untuk Z.AI dan Google; Claude lalu menguji setiap model.
 - **Rollback.** Hapus keempat file tersebut.
+
+## [2026-11-30] Diskusi upgrade modul Finance (Codex + OpenCode, baca-saja)
+
+- **Masalah.** Owner meminta evaluasi modul finance: fitur bisnis dan kualitas kode/algoritma.
+- **Proses.** Brief ringkas (`docs/finance/BRIEF_DISKUSI.md`) → Codex `gpt-6.2-astra` high (sandbox read-only, ±31 ribu token) dan OpenCode big-pickle `--agent plan`, berjalan paralel. Tidak ada file kode diubah. Klaim Codex soal refund yang tidak atomik diverifikasi di `FinanceController::refundTransition` (log + sinkron `refund_requests` di luar transaksi DB). Claude menambah temuan CSV formula injection.
+- **Hasil.** `docs/finance/RENCANA_FINANCE.md`: Gelombang A (perbaikan kode, tanpa keputusan owner) dan Gelombang B (upah joki, fee Xendit, rekonsiliasi; butuh keputusan owner).
+- **DB/config/test.** Tidak ada.
+- **Langkah berikutnya.** Owner menyetujui Gelombang A dan memutuskan poin Gelombang B; eksekusi memakai Codex `gpt-6.2-sol` medium + OpenCode, audit oleh Claude.
+- **Rollback.** Hapus `docs/finance/`.
