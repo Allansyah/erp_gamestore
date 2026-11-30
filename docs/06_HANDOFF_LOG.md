@@ -547,3 +547,8 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **DB/config/test.** Tidak ada.
 - **Langkah berikutnya.** Owner menyetujui Gelombang A dan memutuskan poin Gelombang B; eksekusi memakai Codex `gpt-6.2-sol` medium + OpenCode, audit oleh Claude.
 - **Rollback.** Hapus `docs/finance/`.
+
+## [2026-11-30] Keputusan owner: gaji penjoki di luar sistem
+
+- **Keputusan.** Penjoki digaji langsung oleh owner. Tidak ada perhitungan upah/komisi per order dan tidak ada payroll di website. `docs/finance/RENCANA_FINANCE.md` Gelombang B diperbarui. Laporan joki cukup menampilkan omzet, refund, dan bersih, dengan keterangan bahwa gaji dibayar di luar sistem.
+- **File.** `docs/finance/RENCANA_FINANCE.md`, `docs/06_HANDOFF_LOG.md`. Tidak ada kode, DB, atau test.

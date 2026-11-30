@@ -11,7 +11,7 @@ Sumber: `BRIEF_DISKUSI.md`, `DISKUSI_CODEX.md`, `DISKUSI_OPENCODE.md`, dan audit
 6. **Modal historis:** kolom `cost_at_sale` di `transactions`, diisi dari `harga_beli` saat lunas; data lama di-backfill dari harga_beli saat ini dan **ditandai estimasi**.
 
 ## Gelombang B — butuh keputusan owner
-- **Upah penjoki:** rekomendasi **flat per layanan**, disalin ke order saat ditugaskan, diakui saat order selesai. Owner menentukan nominal, aturan batal/selesai sebagian, dan jadwal transfer.
+- **Upah penjoki — DIPUTUSKAN owner 30-11-2026:** penjoki digaji langsung oleh owner di luar sistem. Website **tidak** menghitung upah/komisi per order dan tidak ada modul payroll. Laporan joki menampilkan omzet, refund, dan bersih; label margin joki menjelaskan "gaji penjoki dibayar owner di luar sistem".
 - **Fee Xendit:** tarif per kanal disimpan sebagai *estimasi* (berlaku sejak tanggal tertentu) setelah kontrak dikonfirmasi; angka aktual dari impor laporan Xendit.
 - **Rekonsiliasi:** impor CSV *Transactions Report* Xendit (idempoten, dicocokkan per referensi) → tampilkan pesanan yang lunas tapi belum settle dan selisih nominal. Tidak memakai webhook settlement (usulan OpenCode ditolak: tidak tersedia per transaksi untuk semua kanal).
 - **Dashboard:** harian = uang masuk, daftar tindakan (selisih, refund overdue, joki terlambat/tanpa penjoki, failed jobs); bulanan = grafik omzet → refund → biaya → margin per lini.
