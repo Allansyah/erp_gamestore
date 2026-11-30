@@ -55,4 +55,4 @@ Galeri multi-gambar (sampul + urutan), label/tag ringan, SEO per akun (cukup URL
 4. ✅ **Menu**: seret-lepas **dan** isian manual (nama, ikon, urutan, induk). Wajib ada **panduan penggunaan di halaman**.
 5. ✅ **Admin = Owner** dengan pagar kecil. Bentuk UI (usulan Claude): tombol tetap terlihat tapi **nonaktif + ikon gembok + keterangan** "Hanya Owner yang dapat …" saat Admin menargetkan akun Owner / dirinya sendiri; backend juga menolak (bukan sekadar disembunyikan).
 6. Input stok: **dua jalur** — form satuan (dipercepat: Simpan & tambah lagi, Duplikat, pilihan tersaring per game) **dan** impor CSV/Excel massal dengan template.
-- Belum diputuskan: galeri multi-gambar (default P2).
+- ✅ **Galeri multi-foto per akun: DIPUTUSKAN dikerjakan setelah gelombang stok/akses/alert selesai** (owner 30-11). Rancangan: maks ±8 foto/akun, satu sampul untuk katalog, urutan seret-lepas, galeri geser + perbesar di detail akun, peringatan cek screenshot tidak memuat email/data login; impor Excel tetap tanpa foto.

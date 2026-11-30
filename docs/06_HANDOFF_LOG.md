@@ -734,3 +734,4 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - Menunggu: keputusan 4 poin di akhir rencana.
 - [2026-11-30] Owner: impor stok pakai template rancangan Claude dulu (kolom dicatat di `docs/master/RENCANA_MASTER_AKSES.md` P0.3).
 - [2026-11-30] Owner (diskusi putaran 2): setuju hapus permission legacy, Role Access matriks lengkap + ringkasan, Permissions tombol+manual+panduan, Menu seret-lepas+manual+panduan, Admin=Owner dengan pagar (tombol nonaktif+gembok). Detail: `docs/master/RENCANA_MASTER_AKSES.md`.
+- [2026-11-30] Owner: galeri multi-foto per akun dikerjakan SETELAH gelombang stok/akses/alert (rancangan di `docs/master/RENCANA_MASTER_AKSES.md`).
