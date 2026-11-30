@@ -5,6 +5,7 @@ namespace Tests\Feature\Payment;
 use App\Models\RefundRequest;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\Finance\FinanceMetrics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -103,11 +104,14 @@ class RefundTest extends TestCase
         $this->assertSame('paid', $this->tx->fresh()->status);
     }
 
-    public function test_refunded_transaction_is_excluded_from_paid_revenue(): void
+    public function test_refunded_transaction_still_counts_toward_gross_revenue(): void
     {
-        $this->tx->update(['status' => 'refunded']);
+        $this->tx->update(['status' => 'refunded', 'refund_amount' => 50000, 'refunded_at' => now()]);
 
-        $this->assertSame(0, (int) Transaction::where('status', 'paid')->sum('amount'));
+        $line = app(FinanceMetrics::class)->overview(now(), now())['akun'];
+        $this->assertSame(50000, $line['gross']);
+        $this->assertSame(50000, $line['refund']);
+        $this->assertSame(0, $line['net']);
     }
 
     public function test_finance_page_links_to_the_refund_module_and_uses_the_new_form_route(): void

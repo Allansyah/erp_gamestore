@@ -5,6 +5,7 @@ namespace Tests\Feature\Release;
 use App\Models\JokiOrder;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\Finance\AccountCostBackfill;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
@@ -41,6 +42,8 @@ class FinanceReportAndPolicyTest extends TestCase
         // Bulan lalu: tidak masuk periode default
         Transaction::create(['akun_game_id' => $akun(1), 'user_id' => $buyer->id, 'transaction_id' => 'INV-OLD', 'amount' => 777000, 'paid_amount' => 777000, 'status' => 'paid', 'paid_at' => now()->subMonths(2)]);
 
+        AccountCostBackfill::run();
+
         $serviceId = DB::table('list_jokis')->insertGetId(['game_id' => $gameId, 'judul' => 'Joki', 'harga' => 1, 'status' => 'ready', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
         $base = ['user_id' => $buyer->id, 'list_joki_id' => $serviceId, 'service_snapshot' => ['judul' => 'Joki'], 'game_user_id' => 'x'];
         JokiOrder::create($base + ['order_number' => 'JOKI-R1', 'amount' => 40000, 'paid_amount' => 40000, 'payment_status' => 'paid', 'paid_at' => now(), 'status' => 'completed', 'completed_at' => now()]);
@@ -50,7 +53,7 @@ class FinanceReportAndPolicyTest extends TestCase
 
     public function test_report_totals_separate_refunds_pending_and_margin(): void
     {
-        $res = $this->actingAs($this->admin)->get('/finance/report')->assertOk();
+        $res = $this->actingAs($this->admin)->get('/finance/report')->assertOk()->assertSee('finance-monthly-chart', false)->assertSeeText('Hari ini')->assertSeeText('Gaji penjoki dibayar owner di luar sistem');
 
         $res->assertSee('Rp 150.000')   // omzet akun (100rb + 50rb)
             ->assertSee('Rp 100.000')   // bersih akun

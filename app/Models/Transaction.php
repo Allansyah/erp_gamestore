@@ -64,6 +64,8 @@ class Transaction extends Model
         'expired_at' => 'datetime',
         'amount' => 'integer',
         'paid_amount' => 'integer',
+        'cost_at_sale' => 'integer',
+        'cost_is_estimate' => 'boolean',
         'refund_amount' => 'integer',
         'refund_requested_at' => 'datetime',
         'refunded_at' => 'datetime',
@@ -190,6 +192,9 @@ class Transaction extends Model
                 return;
             }
 
+            // Modal lama bisa negatif karena harga_beli masih memakai kolom signed.
+            $fresh->cost_at_sale = $akun->harga_beli >= 0 ? $akun->harga_beli : null;
+            $fresh->cost_is_estimate = false;
             $fresh->update($updates + ['status' => 'paid']);
             $akun->update([
                 'status' => 'sold',

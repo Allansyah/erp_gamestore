@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\DataTables\TransactionDataTable;
 use App\Models\JokiOrder;
 use App\Models\Transaction;
+use App\Support\Csv;
+use App\Support\Finance\FinanceMetrics;
+use App\Support\Finance\TransactionFilter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -12,42 +15,24 @@ use Illuminate\Support\Facades\Response;
 
 class FinanceController extends Controller
 {
-    public function index(TransactionDataTable $dataTable)
+    public function index(Request $request, TransactionDataTable $dataTable, FinanceMetrics $metrics)
     {
         Gate::authorize('read finance');
+        TransactionFilter::validateDates($request);
+
+        if ($request->ajax() && $request->wantsJson()) {
+            return $dataTable->render('finance.index');
+        }
+
         $title = 'Finance';
+        $from = TransactionFilter::date($request, 'date_from') ?? now()->startOfMonth();
+        $to = TransactionFilter::date($request, 'date_to') ?? now()->startOfDay();
+        $overview = $metrics->overview($from, $to);
 
-        $query = Transaction::with(['akunGame.game', 'user']);
-
-        if (request()->filled('date_from')) {
-            $query->whereDate('created_at', '>=', request('date_from'));
-        }
-        if (request()->filled('date_to')) {
-            $query->whereDate('created_at', '<=', request('date_to'));
-        }
-        if (request()->filled('status') && request('status') !== 'all') {
-            $query->where('status', request('status'));
-        }
-        if (request()->filled('payment_method') && request('payment_method') !== 'all') {
-            $query->where('payment_method', request('payment_method'));
-        }
-        if (request()->filled('search_query')) {
-            $search = request('search_query');
-            $query->where(function ($q) use ($search) {
-                $q->where('transaction_id', 'like', "%{$search}%")
-                  ->orWhereHas('user', function ($q2) use ($search) {
-                      $q2->where('name', 'like', "%{$search}%")
-                         ->orWhere('email', 'like', "%{$search}%");
-                  });
-            });
-        }
-
-        $totalRevenue = (clone $query)->where('status', 'paid')->sum('amount');
-        $totalTransactions = (clone $query)->count();
-        $paidCount = (clone $query)->where('status', 'paid')->count();
-        $todayRevenue = Transaction::where('status', 'paid')
-            ->whereDate('paid_at', Carbon::today())
-            ->sum('amount');
+        $totalTransactions = TransactionFilter::apply(Transaction::query(), $request)->count();
+        $totalRevenue = $overview['akun']['gross'];
+        $paidCount = $overview['akun']['count'];
+        $todayRevenue = $overview['akun']['today_gross'];
         $avgOrder = $paidCount > 0 ? round($totalRevenue / $paidCount) : 0;
 
         $paymentMethods = Transaction::whereNotNull('payment_method')
@@ -56,21 +41,22 @@ class FinanceController extends Controller
             ->pluck('payment_method');
 
         // Phase 3: ringkasan jasa joki (refund joki diproses di halaman Order Joki)
-        $jokiPaid = JokiOrder::whereIn('payment_status', ['paid', 'refund_pending', 'refunded']);
         $joki = [
-            'revenue' => JokiOrder::where('payment_status', 'paid')->sum('amount'),
-            'paid_count' => (clone $jokiPaid)->count(),
-            'refund_pending' => JokiOrder::where('payment_status', 'refund_pending')->count(),
-            'refunded' => JokiOrder::where('payment_status', 'refunded')->sum('refund_amount'),
-            'recent' => (clone $jokiPaid)->with('user')->latest('paid_at')->limit(10)->get(),
+            'revenue' => $overview['joki']['gross'],
+            'paid_count' => $overview['joki']['count'],
+            'refund_pending' => $overview['joki']['refund_pending'],
+            'refunded' => $overview['joki']['refund'],
+            'recent' => JokiOrder::whereIn('payment_status', FinanceMetrics::PAID_JOKI)->whereNotNull('paid_at')
+                ->with('user')->latest('paid_at')->limit(10)->get(),
         ];
 
         return $dataTable->render('finance.index', compact(
             'joki',
             'title',
+            'from',
+            'to',
             'totalRevenue',
             'totalTransactions',
-            'paidCount',
             'todayRevenue',
             'avgOrder',
             'paymentMethods'
@@ -123,41 +109,18 @@ class FinanceController extends Controller
     {
         Gate::authorize('read finance');
 
-        $query = Transaction::with(['akunGame.game', 'user']);
-
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
-        if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('payment_method') && $request->payment_method !== 'all') {
-            $query->where('payment_method', $request->payment_method);
-        }
-        if ($request->filled('search_query')) {
-            $search = $request->search_query;
-            $query->where(function ($q) use ($search) {
-                $q->where('transaction_id', 'like', "%{$search}%")
-                  ->orWhereHas('user', function ($q2) use ($search) {
-                      $q2->where('name', 'like', "%{$search}%")
-                         ->orWhere('email', 'like', "%{$search}%");
-                  });
-            });
-        }
-
-        $transactions = $query->orderBy('created_at', 'desc')->get();
+        TransactionFilter::validateDates($request);
+        $transactions = TransactionFilter::apply(Transaction::with(['akunGame.game', 'user']), $request)
+            ->latest('transactions.created_at')->orderByDesc('transactions.id');
 
         $csvHeader = ['ID', 'Transaction ID', 'Pembeli', 'Email', 'Produk', 'Game', 'Jumlah (IDR)', 'Status', 'Metode Pembayaran', 'Tanggal Bayar', 'Tanggal Dibuat'];
 
         $callback = function () use ($transactions, $csvHeader) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, $csvHeader);
+            fputcsv($handle, $csvHeader, escape: '');
 
-            foreach ($transactions as $tx) {
-                fputcsv($handle, [
+            foreach ($transactions->lazy() as $tx) {
+                fputcsv($handle, array_map(Csv::safe(...), [
                     $tx->id,
                     $tx->transaction_id,
                     $tx->user->name ?? '-',
@@ -169,7 +132,7 @@ class FinanceController extends Controller
                     strtoupper($tx->payment_method ?? '-'),
                     $tx->paid_at ? $tx->paid_at->format('d M Y H:i') : '-',
                     $tx->created_at->format('d M Y H:i'),
-                ]);
+                ]), escape: '');
             }
 
             fclose($handle);

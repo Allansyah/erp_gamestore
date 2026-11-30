@@ -69,29 +69,31 @@
 @endpush
 
 @section('content')
+    <p class="text-muted mb-2">Periode omzet dan refund {{ $from->format('d M Y') }} – {{ $to->format('d M Y') }} WIB. Filter di bawah berlaku untuk tabel dan CSV transaksi.</p>
+
     {{-- Summary Cards --}}
     <div class="row g-4 mb-5">
         <div class="col-xl-3 col-md-6">
             <div class="finance-stat">
-                <div class="finance-stat-label">Total Revenue</div>
+                <div class="finance-stat-label">Omzet Akun (Tanggal Bayar)</div>
                 <div class="finance-stat-value" style="color: #5b6ef5;">Rp {{ number_format($totalRevenue, 0, ',', '.') }}</div>
             </div>
         </div>
         <div class="col-xl-3 col-md-6">
             <div class="finance-stat">
-                <div class="finance-stat-label">Total Transaksi</div>
+                <div class="finance-stat-label">Total Transaksi Akun (Tanggal Dibuat)</div>
                 <div class="finance-stat-value">{{ $totalTransactions }}</div>
             </div>
         </div>
         <div class="col-xl-3 col-md-6">
             <div class="finance-stat">
-                <div class="finance-stat-label">Rata-rata / Transaksi</div>
+                <div class="finance-stat-label">Rata-rata Pembayaran Akun</div>
                 <div class="finance-stat-value" style="color: #50cd89;">Rp {{ number_format($avgOrder, 0, ',', '.') }}</div>
             </div>
         </div>
         <div class="col-xl-3 col-md-6">
             <div class="finance-stat">
-                <div class="finance-stat-label">Revenue Hari Ini</div>
+                <div class="finance-stat-label">Omzet Akun Hari Ini</div>
                 <div class="finance-stat-value" style="color: #f6c23e;">Rp {{ number_format($todayRevenue, 0, ',', '.') }}</div>
             </div>
         </div>
@@ -107,13 +109,13 @@
                 @endcan
             </div>
             <div class="row g-4 mb-4">
-                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Revenue Joki (lunas)</div>
+                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Omzet Joki (Tanggal Bayar)</div>
                     <div class="finance-stat-value" style="color: #5b6ef5;">Rp {{ number_format($joki['revenue'], 0, ',', '.') }}</div></div></div>
-                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Order Joki Dibayar</div>
+                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Pembayaran Joki dalam Periode</div>
                     <div class="finance-stat-value">{{ $joki['paid_count'] }}</div></div></div>
                 <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Menunggu Refund</div>
                     <div class="finance-stat-value" style="color: #f1416c;">{{ $joki['refund_pending'] }}</div></div></div>
-                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Sudah Direfund</div>
+                <div class="col-md-3"><div class="finance-stat"><div class="finance-stat-label">Refund Joki (Tanggal Refund)</div>
                     <div class="finance-stat-value" style="color: #f6c23e;">Rp {{ number_format($joki['refunded'], 0, ',', '.') }}</div></div></div>
             </div>
             <div class="table-responsive">
@@ -153,11 +155,11 @@
     <div class="filter-section" id="filterSection">
         <div class="row g-3 align-items-end">
             <div class="col-xl-2 col-md-4">
-                <label class="form-label">Dari Tanggal</label>
+                <label class="form-label">Dibuat Sejak</label>
                 <input type="date" class="form-control form-control-sm" id="date_from" value="{{ request('date_from') }}">
             </div>
             <div class="col-xl-2 col-md-4">
-                <label class="form-label">Sampai Tanggal</label>
+                <label class="form-label">Dibuat Sampai</label>
                 <input type="date" class="form-control form-control-sm" id="date_to" value="{{ request('date_to') }}">
             </div>
             <div class="col-xl-2 col-md-4">

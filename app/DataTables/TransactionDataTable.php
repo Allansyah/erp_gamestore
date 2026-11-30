@@ -3,6 +3,7 @@
 namespace App\DataTables;
 
 use App\Models\Transaction;
+use App\Support\Finance\TransactionFilter;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
@@ -16,43 +17,6 @@ class TransactionDataTable extends DataTable
 
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        $query = Transaction::query()
-            ->with(['akunGame.game', 'user'])
-            ->select([
-                'transactions.id',
-                'transactions.transaction_id',
-                'transactions.amount',
-                'transactions.status',
-                'transactions.payment_method',
-                'transactions.paid_at',
-                'transactions.created_at',
-                'transactions.akun_game_id',
-                'transactions.user_id',
-            ]);
-
-        if (request()->filled('date_from')) {
-            $query->whereDate('transactions.created_at', '>=', request('date_from'));
-        }
-        if (request()->filled('date_to')) {
-            $query->whereDate('transactions.created_at', '<=', request('date_to'));
-        }
-        if (request()->filled('status') && request('status') !== 'all') {
-            $query->where('transactions.status', request('status'));
-        }
-        if (request()->filled('payment_method') && request('payment_method') !== 'all') {
-            $query->where('transactions.payment_method', request('payment_method'));
-        }
-        if (request()->filled('search_query')) {
-            $search = request('search_query');
-            $query->where(function ($q) use ($search) {
-                $q->where('transactions.transaction_id', 'like', "%{$search}%")
-                  ->orWhereHas('user', function ($q2) use ($search) {
-                      $q2->where('name', 'like', "%{$search}%")
-                         ->orWhere('email', 'like', "%{$search}%");
-                  });
-            });
-        }
-
         return (new EloquentDataTable($query))
             // Escape data dari user (nama/email pelanggan) agar tidak terjadi XSS di panel admin
             ->addColumn('buyer', function ($row) {
@@ -118,7 +82,21 @@ class TransactionDataTable extends DataTable
 
     public function query(Transaction $model): QueryBuilder
     {
-        return $model->newQuery();
+        $query = $model->newQuery()
+            ->with(['akunGame.game', 'user'])
+            ->select([
+                'transactions.id',
+                'transactions.transaction_id',
+                'transactions.amount',
+                'transactions.status',
+                'transactions.payment_method',
+                'transactions.paid_at',
+                'transactions.created_at',
+                'transactions.akun_game_id',
+                'transactions.user_id',
+            ]);
+
+        return TransactionFilter::apply($query, request());
     }
 
     public function html(): HtmlBuilder
