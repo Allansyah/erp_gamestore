@@ -585,3 +585,12 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Verifikasi.** `php artisan test` lulus **282 tes (2.145 assertion)**. Tes refund memakai `Storage::fake('local')` untuk akses dan pembersihan bukti. Untuk memuat kode worktree saat tes, symlink `vendor` diganti salinan lokal yang diabaikan Git dan manifest aset yang sudah dibangun ditautkan ke `public/build`. `git diff --check` bersih. Pekerjaan di `cx/refund` tanpa commit atau push.
 - **Langkah berikutnya.** Integrasikan view pembeli dan admin serta teks kebijakan dari pekerjaan UI, jalankan migration di lingkungan target saat rilis, lalu UAT alur refund. Transfer bank dan webhook live belum diuji.
 - **Rollback.** Kembalikan perubahan backend dan UI secara berpasangan. Pertahankan kolom baru agar data klaim, bukti, dan karantina tetap tersedia. Jika perlu melepas kolom, backup data refund dan tinjau transfer aktif serta akun dalam karantina sebelum rollback migration.
+
+## [2026-11-30] Audit Claude — Refund upgrade (Tahap 1) digabung ke phase-5-ui-front
+
+- **Pembagian.** Codex `gpt-6.2-sol` medium (backend + test, ±147 ribu token) di worktree `cx/refund`; OpenCode big-pickle (view) di `oc/refund`. Brief: kontrak nama variabel/route yang sama.
+- **Audit.** Diff service/model/migration dibaca: `open_key` unik dijaga di model saving, klaim transfer eksklusif, karantina saat complete transaksi `paid`, `autoApproveException` setelah commit, guard penjoki saat refund terbuka, guard edit akun karantina. Perbaikan Claude: prefix route baru `admin/finance/refunds` → `finance/refunds` (konsisten); teks SLA kebijakan memakai `RefundService::slaText()` ("2×24 jam", test lama gagal); "Refund Jelas &amp; Adil" di array PHP ter-escape ganda → "&". Tambah test render halaman admin (klaim/klaim admin lain/complete/secure).
+- **DB.** Backup `../backups/fickry_before_refund_upgrade_20261130_1940.sql`; migration `2026_11_30_100001_add_refund_upgrade_columns` dijalankan di `fickry`.
+- **Test.** `php artisan test` → 283 lulus.
+- **UAT owner.** Ajukan refund akun (alasan + screenshot), joki di tiap tahap (100%/50%/selesai ditolak), admin: setujui → ambil tugas transfer → selesai → amankan akun karantina.
+- **Rollback.** Revert commit `9e5d1d6`; kolom baru nullable boleh dibiarkan, atau `php artisan migrate:rollback --step=1` setelah backup.
