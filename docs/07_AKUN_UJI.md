@@ -16,7 +16,7 @@
 | Joki | Uji Penjoki Satu | kerupuklan+joki1@gmail.com | uji_joki1 | Order yang ditugaskan, mulai/progres/bukti/lepas, chat order |
 | Joki | Uji Penjoki Dua | kerupuklan+joki2@gmail.com | uji_joki2 | Memastikan penjoki tidak bisa melihat order penjoki lain; uji ban |
 | Customer | Uji Pembeli Satu | kerupuklan+pembeli1@gmail.com | uji_pembeli1 | Beli akun, pesan joki, refund, chat, ulasan |
-| Customer | Uji Pembeli Dua | kerupuklan+pembeli2@gmail.com | uji_pembeli2 | Memastikan pembeli tidak bisa melihat pesanan pembeli lain; rebutan akun yang sama |
+| Customer | Uji Pembeli Dua | kerupuklan+pembeli2@gmail.com | uji_pembeli2 | Memastikan pembeli tidak bisa melihat pesanan pembeli lain; rebutan akun yang sama. **Dibuat ulang 30-11** (sempat terhapus 29-11 oleh akun admin lama; ID baru 16) |
 | ~~Manager~~ | Uji Manager | kerupuklan+manager@gmail.com | uji_manager | **Dinonaktifkan 30-11-2026** — role Manager dihapus (keputusan owner) |
 | ~~Sales~~ | Uji Sales | kerupuklan+sales@gmail.com | uji_sales | **Dinonaktifkan 30-11-2026** — role Sales dihapus (keputusan owner) |
 

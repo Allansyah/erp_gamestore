@@ -711,3 +711,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **DB.** Backup `../backups/fickry_before_staff_2fa_20261130_2231.sql`; migration `2026_12_01_110001` & `110002` dijalankan di `fickry` (role tersisa: Superuser, Administrator, Joki, Customer; 2 akun lama Manager/Sales dinonaktifkan).
 - **Penting untuk owner.** Login Owner/Admin berikutnya wajib mengaktifkan 2FA. Halaman Role/Permissions/Menu/Akses Role tertutup untuk semua; developer: `php artisan dev:grant-tools {email}`. Darurat 2FA: `php artisan two-factor:reset {email}`. Dev lokal bisa `STORE_STAFF_2FA_REQUIRED=false`.
 - **Rollback.** Revert merge gelombang 2 + `php artisan migrate:rollback --step=2` setelah backup; `composer install`.
+
+## [2026-11-30] Akun uji diperbarui
+
+- `docs/07_AKUN_UJI.md` (repo) dan `docs/07_AKUN_UJI_PASSWORD.local.md` (lokal, diabaikan git) diperbarui: label Owner/Admin, Manager/Sales nonaktif, catatan 2FA, akun owner asli & admin bawaan. Semua password tercatat diverifikasi cocok dengan DB. `uji_pembeli2` ternyata terhapus 29-11 oleh akun admin lama (id 1) → dibuat ulang (id 16, role Customer, email terverifikasi, password sama seperti catatan).
