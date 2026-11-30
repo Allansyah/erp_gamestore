@@ -106,7 +106,7 @@
                 <div class="text-center text-muted py-10">Belum ada ulasan.</div>
             @endforelse
 
-            {{ $reviews->links() }}
+            {{ $reviews->onEachSide(1)->links('pagination::bootstrap-5') }}
         </div>
     </div>
 @endsection

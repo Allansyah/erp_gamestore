@@ -31,6 +31,28 @@ class PaymentPageController extends Controller
         return ! app()->environment('production') && $this->payments->isTestMode();
     }
 
+    // Simulate Payment API Xendit hanya mendukung VA, OTC, dan QR (diuji di sandbox 30-11-2026).
+    // E-wallet di mode test: DANA/ShopeePay lewat halaman simulasi Xendit, OVO berhasil otomatis.
+    private function simulatable(Transaction|JokiOrder $record): bool
+    {
+        $group = config('xendit.channels.' . $record->payment_channel . '.group');
+
+        return $this->sandboxSimulationEnabled() && $record->xendit_payment_request_id && in_array($group, ['qris', 'va'], true);
+    }
+
+    private function ewalletTestHint(Transaction|JokiOrder $record): ?string
+    {
+        if (! $this->sandboxSimulationEnabled()) {
+            return null;
+        }
+
+        return match ($record->payment_channel) {
+            'OVO' => 'Mode test: pembayaran OVO di sandbox Xendit berhasil otomatis dalam beberapa detik. Tunggu status berubah.',
+            'DANA', 'SHOPEEPAY' => 'Mode test: tekan tombol buka aplikasi, lalu pilih bayar berhasil di halaman simulasi Xendit.',
+            default => null,
+        };
+    }
+
     public function show(string $kind, int $id)
     {
         $record = $this->ownedRecord($kind, $id);
@@ -62,7 +84,7 @@ class PaymentPageController extends Controller
         $channel ??= config("xendit.channels.$code", []);
 
         $actions = $record->payment_action ?? [];
-        $canSimulate = $this->sandboxSimulationEnabled() && $record->xendit_payment_request_id;
+        $canSimulate = $this->simulatable($record);
 
         return view('payment.pay', [
             'kind' => $kind,
@@ -77,6 +99,7 @@ class PaymentPageController extends Controller
             'detailUrl' => $detailUrl,
             'cancelUrl' => route($account ? 'payment.cancel' : 'joki-orders.cancel', $id),
             'canSimulate' => $canSimulate,
+            'ewalletTestHint' => $this->ewalletTestHint($record),
             'simulateUrl' => $canSimulate ? route('payment.pay.simulate', [$kind, $id]) : null,
             'otherMethodUrl' => $account ? route('payment.checkout', $record->akun_game_id)
                 : route('joki.detail', $record->list_joki_id),
@@ -126,7 +149,7 @@ class PaymentPageController extends Controller
     public function simulate(string $kind, int $id)
     {
         $record = $this->ownedRecord($kind, $id);
-        abort_unless($this->sandboxSimulationEnabled() && $record->xendit_payment_request_id, 404);
+        abort_unless($this->simulatable($record), 404);
         $status = $record->payment_status ?? $record->status;
         if ($status === 'paid') {
             return redirect()->route('payment.pay', [$kind, $id]);

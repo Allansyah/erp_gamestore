@@ -342,4 +342,21 @@ class DirectPaymentFlowTest extends TestCase
             $this->assertSame($action, XenditPayments::primaryAction($actions));
         }
     }
+
+    // Xendit Simulate Payment API hanya mendukung VA/OTC/QR; e-wallet tidak menampilkan tombol simulasi.
+    public function test_ewallet_bills_hide_simulation_and_show_sandbox_hint(): void
+    {
+        Http::fake();
+        $tx = $this->pending();
+        $url = route('payment.pay', ['akun', $tx->id]);
+
+        $this->actingAs($this->buyer)->get($url)->assertOk()->assertSee($url.'/simulasi', false);
+
+        foreach (['OVO' => 'berhasil otomatis', 'DANA' => 'halaman simulasi Xendit', 'SHOPEEPAY' => 'halaman simulasi Xendit'] as $channel => $hint) {
+            $tx->update(['payment_channel' => $channel]);
+            $this->get($url)->assertOk()->assertDontSee($url.'/simulasi', false)->assertSeeText($hint);
+            $this->post($url.'/simulasi')->assertNotFound();
+        }
+        Http::assertNothingSent();
+    }
 }

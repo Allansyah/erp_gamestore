@@ -205,7 +205,7 @@
                     </tbody>
                 </table>
             </div>
-            {{ $violations->links() }}
+            {{ $violations->onEachSide(1)->links('pagination::bootstrap-5') }}
         </div>
     </div>
 @endsection
