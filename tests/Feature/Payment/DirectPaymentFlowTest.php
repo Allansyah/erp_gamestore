@@ -251,7 +251,7 @@ class DirectPaymentFlowTest extends TestCase
                 'actions' => $actions, 'action' => $actions[0], 'canSimulate' => true,
                 'simulateUrl' => route('payment.pay.simulate', ['akun', $tx->id]),
                 'statusUrl' => route('payment.pay.status', ['akun', $tx->id]), 'detailUrl' => route('payment.success', $tx->id),
-                'cancelUrl' => route('payment.cancel', $tx->id), 'otherMethodUrl' => route('payment.checkout', $tx->akun_game_id),
+                'cancelUrl' => route('payment.cancel', $tx->id), 'otherMethodUrl' => route('payment.checkout', $tx->akun_game_id), 'ewalletTestHint' => null,
             ], $data);
 
             return true;
