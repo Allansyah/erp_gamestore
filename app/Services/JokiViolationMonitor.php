@@ -86,21 +86,38 @@ class JokiViolationMonitor
 
     /**
      * Rekap indikator per penjoki untuk $days hari terakhir.
+     * Termasuk ketepatan estimasi (gelombang 2): tepat vs lewat dari `estimated_finish_at`.
      */
     public static function stats(Collection $workers, int $days): Collection
     {
         $since = now()->subDays($days);
+        $done = JokiOrder::whereIn('assigned_user_id', $workers->pluck('id'))
+            ->where('status', 'completed')
+            ->where('completed_at', '>=', $since)
+            ->get(['assigned_user_id', 'completed_at', 'estimated_finish_at', 'paid_at', 'created_at']);
 
-        return $workers->map(fn (User $worker) => (object) [
-            'user' => $worker,
-            'active' => JokiOrder::where('assigned_user_id', $worker->id)
-                ->whereIn('status', ['assigned', 'in_progress', 'awaiting_confirmation', 'disputed'])->count(),
-            'completed' => JokiOrder::where('assigned_user_id', $worker->id)->where('status', 'completed')
-                ->where('completed_at', '>=', $since)->count(),
-            'released' => self::events('release', $worker->id, $since)->count(),
-            'disputed' => self::events('dispute', $worker->id, $since)->count(),
-            'rework' => self::events('rework', $worker->id, $since)->count(),
-            'violations' => JokiViolation::where('user_id', $worker->id)->where('created_at', '>=', $since)->count(),
-        ]);
+        return $workers->map(function (User $worker) use ($since, $done) {
+            $orders = $done->where('assigned_user_id', $worker->id);
+            $withEstimate = $orders->filter(fn (JokiOrder $order) => $order->estimated_finish_at !== null);
+            $hours = $orders->map(function (JokiOrder $order) {
+                $start = $order->paid_at ?? $order->created_at;
+
+                return $start ? max(0, $order->completed_at->getTimestamp() - $start->getTimestamp()) / 3600 : null;
+            })->filter(fn ($value) => $value !== null);
+
+            return (object) [
+                'user' => $worker,
+                'active' => JokiOrder::where('assigned_user_id', $worker->id)
+                    ->whereIn('status', ['assigned', 'in_progress', 'awaiting_confirmation', 'disputed'])->count(),
+                'completed' => $orders->count(),
+                'on_time' => $withEstimate->filter(fn (JokiOrder $order) => $order->completed_at <= $order->estimated_finish_at)->count(),
+                'late' => $withEstimate->filter(fn (JokiOrder $order) => $order->completed_at > $order->estimated_finish_at)->count(),
+                'avg_hours' => $hours->isEmpty() ? null : round($hours->avg(), 1),
+                'released' => self::events('release', $worker->id, $since)->count(),
+                'disputed' => self::events('dispute', $worker->id, $since)->count(),
+                'rework' => self::events('rework', $worker->id, $since)->count(),
+                'violations' => JokiViolation::where('user_id', $worker->id)->where('created_at', '>=', $since)->count(),
+            ];
+        });
     }
 }

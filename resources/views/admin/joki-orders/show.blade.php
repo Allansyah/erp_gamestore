@@ -109,7 +109,19 @@
                 <form method="POST" action="{{ route('admin.joki-orders.progress', $order) }}" enctype="multipart/form-data" class="card card-body mb-5">
                     @csrf
                     <h5>Catat Progres</h5>
-                    <textarea name="note" class="form-control mb-3" rows="2" required maxlength="1000" placeholder="Mis. rank sudah naik ke Epic III"></textarea>
+                    @if ($order->progress_percent !== null)
+                        <div class="progress mb-3" style="height: 18px">
+                            <div class="progress-bar" role="progressbar" style="width: {{ $order->progress_percent }}%"
+                                aria-valuenow="{{ $order->progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+                                {{ $order->progress_percent }}%
+                            </div>
+                        </div>
+                    @endif
+                    <label for="progress_percent" class="form-label">Progres pengerjaan (%) — opsional</label>
+                    <input id="progress_percent" name="progress_percent" type="number" min="0" max="100" step="1"
+                        class="form-control mb-3" value="{{ old('progress_percent', $order->progress_percent) }}"
+                        placeholder="Mis. 60">
+                    <textarea name="note" class="form-control mb-3" rows="2" required maxlength="900" placeholder="Mis. rank sudah naik ke Epic III"></textarea>
                     <input type="file" name="attachment" accept="image/jpeg,image/png,image/webp" class="form-control mb-3">
                     <button class="btn btn-light-primary">Simpan Progres</button>
                 </form>

@@ -15,6 +15,18 @@
                 @include('joki-orders.partials.badges', ['order' => $order])
             </div>
 
+            @if ($order->progress_percent !== null)
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-2 text-sm">
+                        <span class="text-slate-400">Progres pengerjaan</span>
+                        <span class="text-white font-bold">{{ $order->progress_percent }}%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden">
+                        <div class="h-full rounded-full bg-teal-400 transition-all" style="width: {{ $order->progress_percent }}%"></div>
+                    </div>
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div class="mb-6 p-4 rounded-md bg-red-500/10 border border-red-500/30 text-red-300 text-sm font-semibold" role="alert">{{ $errors->first() }}</div>
             @endif

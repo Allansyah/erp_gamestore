@@ -76,6 +76,7 @@ class JokiOrder extends Model
         'amount', 'currency', 'payment_status', 'xendit_invoice_id', 'payment_link', 'payment_method', 'paid_amount',
         'paid_at', 'expired_at', 'payment_details', 'status', 'awaiting_confirmation_at', 'completed_at',
         'cancelled_at', 'cancel_reason', 'dispute_reason', 'refund_amount', 'refund_reference', 'refunded_at', 'refunded_by',
+        'progress_percent',
     ];
 
     protected $casts = [
@@ -89,6 +90,7 @@ class JokiOrder extends Model
         'paid_at' => 'datetime',
         'estimated_start_at' => 'datetime',
         'estimated_finish_at' => 'datetime',
+        'progress_percent' => 'integer',
         'expired_at' => 'datetime',
         'awaiting_confirmation_at' => 'datetime',
         'completed_at' => 'datetime',

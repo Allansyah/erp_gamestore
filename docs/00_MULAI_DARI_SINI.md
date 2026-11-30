@@ -14,7 +14,8 @@
   - foto bukti bisa dipratinjau di halaman pesanan lewat endpoint privat yang sudah ada.
 - **Migration** `2026_12_01_150001_add_joki_package_and_estimates` (4 kolom nullable) sudah dijalankan di `fickry`. Backup sebelum migrate: `../backups/fickry_before_joki_20261201_0506.sql`.
 - **Test:** 363 lulus (3.225 assertion) di `mandor_test`; `npm run build` dan kompilasi Blade OK. UAT browser menyeluruh belum dilakukan owner.
-- **Galeri multi-foto akun (01-12):** maks 8 foto per akun, foto pertama jadi sampul katalog, urutan bisa diseret di form stok, foto lama otomatis dipindahkan ke galeri, dan detail akun punya galeri geser + perbesar. Test naik menjadi **367 lulus (3.244 assertion)**.
+- **Galeri multi-foto akun (01-12):** maks 8 foto per akun, foto pertama jadi sampul katalog, urutan bisa diseret di form stok, foto lama otomatis dipindahkan ke galeri, dan detail akun punya galeri geser + perbesar.
+- **Joki gelombang 2 (01-12):** progres pengerjaan **persen (0–100)** per pesanan yang tampil sebagai bilah progres di halaman pembeli, otomatis 100% saat bukti selesai dikirim; rekap kinerja penjoki kini menampilkan **tepat estimasi, lewat estimasi, dan rata-rata jam selesai**. Kalkulator rank tetap ditunda sampai owner menentukan game prioritas + tarif per rank. Test naik menjadi **369 lulus (3.266 assertion)**.
 - **Catatan:** ini menambah fitur sebelum online, berbeda dari saran "bekukan fitur" di §1. Keputusan owner: modul Joki dilanjutkan lebih dulu.
 
 ## ⭐ Pembaruan status 29-11-2026
@@ -24,7 +25,7 @@
 
 ## 1. Jawaban singkat
 - **Tujuan Anda (sejak awal):** menyelesaikan website **kecuali top-up**, lalu deploy ke server yang sedang disiapkan teman Anda.
-- **Posisi sekarang:** fitur untuk tujuan itu **sudah lengkap di kode**. Semua 363 test otomatis lulus (01-12-2026).
+- **Posisi sekarang:** fitur untuk tujuan itu **sudah lengkap di kode**. Semua 369 test otomatis lulus (01-12-2026).
 - **Yang belum selesai bukan fitur baru**, melainkan:
   1. Hasil uji coba Anda (ada bug yang belum ditulis).
   2. Beberapa perbaikan wajib.

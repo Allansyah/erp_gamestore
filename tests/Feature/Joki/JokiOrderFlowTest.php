@@ -536,4 +536,57 @@ class JokiOrderFlowTest extends TestCase
         $this->actingAs($this->admin)->get('/finance')->assertOk()->assertSee('Jasa Joki')->assertSee($order->order_number)->assertSee('75.000');
         $this->actingAs($this->admin)->get('/dashboard')->assertOk()->assertSee('Revenue Joki Bulan Ini')->assertSee('Rp 75.000');
     }
+
+    public function test_progress_percent_is_visible_to_customer_and_reaches_100_on_submit(): void
+    {
+        $order = $this->inProgressOrder();
+
+        $this->actingAs($this->joki)->post(route('admin.joki-orders.progress', $order), [
+            'note' => 'Rank naik ke Epic III',
+            'progress_percent' => 60,
+        ])->assertSessionHas('success');
+
+        $order->refresh();
+        $this->assertSame(60, $order->progress_percent);
+        $this->assertStringContainsString('Progres 60%', $order->events()->where('type', 'progress')->latest('id')->first()->note);
+
+        $this->actingAs($this->customer)->get(route('joki-orders.show', $order))
+            ->assertOk()->assertSee('Progres pengerjaan')->assertSee('60%');
+
+        $this->actingAs($this->joki)->post(route('admin.joki-orders.submit', $order), [
+            'note' => 'Pengerjaan selesai.',
+            'attachment' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertSessionHas('success');
+
+        $this->assertSame(100, $order->fresh()->progress_percent);
+    }
+
+    public function test_worker_stats_report_estimate_accuracy_and_average_hours(): void
+    {
+        $this->freezeTime();
+
+        $onTime = $this->paidOrder();
+        $onTime->assigned_user_id = $this->joki->id;
+        $onTime->paid_at = now()->subHours(3);
+        $onTime->estimated_finish_at = now()->addHours(2);
+        $onTime->status = 'completed';
+        $onTime->completed_at = now();
+        $onTime->save();
+
+        $late = $onTime->replicate();
+        $late->order_number = $onTime->order_number.'-LATE';
+        $late->xendit_invoice_id = null;
+        $late->xendit_payment_request_id = null;
+        $late->paid_at = now()->subHours(5);
+        $late->estimated_finish_at = now()->subHour();
+        $late->completed_at = now();
+        $late->save();
+
+        $stat = \App\Services\JokiViolationMonitor::stats(collect([$this->joki]), 30)->first();
+
+        $this->assertSame(2, $stat->completed);
+        $this->assertSame(1, $stat->on_time);
+        $this->assertSame(1, $stat->late);
+        $this->assertSame(4.0, $stat->avg_hours);
+    }
 }

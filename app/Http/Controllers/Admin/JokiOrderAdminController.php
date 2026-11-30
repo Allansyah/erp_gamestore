@@ -186,7 +186,8 @@ class JokiOrderAdminController extends Controller
     {
         $this->authorizeWork($order, $request);
         $data = $request->validate([
-            'note' => ['required', 'string', 'max:1000'],
+            'note' => ['required', 'string', 'max:900'],
+            'progress_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
             'attachment' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
@@ -195,8 +196,15 @@ class JokiOrderAdminController extends Controller
         }
 
         $path = $this->storeAttachment($request, $order);
+        $changes = [];
+        $note = $data['note'];
 
-        return $this->run(fn () => $order->transition('in_progress', $request->user(), $data['note'], [], 'progress', $path), 'Progres dicatat.', $path);
+        if (isset($data['progress_percent'])) {
+            $changes['progress_percent'] = (int) $data['progress_percent'];
+            $note = 'Progres '.$changes['progress_percent'].'%: '.$note;
+        }
+
+        return $this->run(fn () => $order->transition('in_progress', $request->user(), $note, $changes, 'progress', $path), 'Progres dicatat.', $path);
     }
 
     // Kirim bukti selesai → menunggu konfirmasi pembeli (auto-selesai setelah batas konfirmasi toko)
@@ -214,7 +222,7 @@ class JokiOrderAdminController extends Controller
 
         $path = $this->storeAttachment($request, $order);
 
-        return $this->run(fn () => $order->transition('awaiting_confirmation', $request->user(), $data['note'], ['dispute_reason' => null], 'status', $path), 'Bukti terkirim. Menunggu konfirmasi pembeli.', $path);
+        return $this->run(fn () => $order->transition('awaiting_confirmation', $request->user(), $data['note'], ['dispute_reason' => null, 'progress_percent' => 100], 'status', $path), 'Bukti terkirim. Menunggu konfirmasi pembeli.', $path);
     }
 
     // Admin: kerjakan ulang (dari menunggu konfirmasi/komplain)

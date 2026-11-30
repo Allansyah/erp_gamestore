@@ -26,6 +26,9 @@
                                 <th>Penjoki</th>
                                 <th>Sedang dipegang</th>
                                 <th>Selesai</th>
+                                <th>Tepat estimasi</th>
+                                <th>Lewat estimasi</th>
+                                <th>Rata-rata selesai</th>
                                 <th>Dilepas</th>
                                 <th>Komplain</th>
                             </tr>
@@ -36,6 +39,9 @@
                                     <td>{{ $stat->user->name }} <small class="text-muted">{{ $stat->user->email }}</small></td>
                                     <td>{{ $stat->active }}</td>
                                     <td>{{ $stat->completed }}</td>
+                                    <td>{{ $stat->on_time }}</td>
+                                    <td class="{{ $stat->late ? 'text-danger fw-bold' : '' }}">{{ $stat->late }}</td>
+                                    <td>{{ $stat->avg_hours !== null ? $stat->avg_hours.' jam' : '—' }}</td>
                                     <td>{{ $stat->released }}</td>
                                     <td>{{ $stat->disputed }}</td>
                                 </tr>
