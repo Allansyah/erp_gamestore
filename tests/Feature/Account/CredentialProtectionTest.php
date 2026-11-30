@@ -49,7 +49,7 @@ class CredentialProtectionTest extends TestCase
 
     public function test_admin_credential_access_is_logged_without_secret(): void
     {
-        Role::create(['name' => 'Superuser', 'guard_name' => 'web']);
+        Role::findOrCreate('Superuser', 'web');
         $owner = User::factory()->create();
         $owner->assignRole('Superuser');
         $akun = $this->akun();

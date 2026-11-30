@@ -1,45 +1,47 @@
 <?php
 
 use App\Models\Navigation;
-use Illuminate\Support\Facades\DB;
+use App\Support\AccessCatalog;
+use Illuminate\Support\Collection;
 
-if (!function_exists('GetMainMenu')) {
-
+if (! function_exists('getMenus')) {
     function getMenus()
     {
-        $isOwner = auth()->user()?->hasRole('Superuser');
-        $visible = fn ($query) => $query->where('is_hidden', false)
-            ->when(! $isOwner, fn ($query) => $query->where('url', '!=', 'konfigurasi/user'));
+        $user = auth()->user();
 
-        return $visible(Navigation::with(['subMenu' => $visible]))
-            ->whereNull('main_menu')
-            ->orderBy('main_menu', 'desc')
-            ->orderBy('sort', 'asc')
-            ->get();
+        return visibleMenuTree(
+            Navigation::with('subMenu')->whereNull('main_menu')->orderBy('sort')->orderBy('id')->get(),
+            fn ($permission) => $user?->can($permission) ?? false,
+            $user?->getRoleNames() ?? collect(),
+        );
     }
 
-
-    function Getpermissions($filter)
+    function visibleMenuTree(Collection $roots, callable $allows, Collection $roles): Collection
     {
-        $permit = DB::table('permissions')
-            //            ->where('name', 'like', '%' . $filter . '%')
-            ->where(DB::raw("SUBSTRING_INDEX(SUBSTRING_INDEX(name, ' ', 2), ' ', -1)"), "=", $filter)
-            ->select("name", "id")
-            ->orderBy('id', 'asc')
-            ->get();
+        $configurationAccess = $roles->diff(['Joki', 'Customer'])->isNotEmpty();
+        $fullAccess = $roles->intersect(AccessCatalog::FULL_ACCESS_ROLES)->isNotEmpty();
 
-        return $permit;
-    }
+        $visible = function ($menu) use ($allows, $configurationAccess, $fullAccess) {
+            $url = trim($menu->url, '/');
+            if ($menu->is_hidden || (($url === 'konfigurasi' || str_starts_with($url, 'konfigurasi/')) && ! $configurationAccess)) {
+                return false;
+            }
+            if (in_array($url, ['konfigurasi/user', 'konfigurasi/pengaturan-toko'], true) && ! $fullAccess) {
+                return false;
+            }
 
-    function GetRoleAkses($roleId, $permitId)
-    {
-        // Get the name and id columns from the permissions table.
-        $query = DB::table('role_has_permissions')
-            // Order the results by the id column in ascending order.
-            ->where("role_id", '=', $roleId)
-            // Execute the query and return the results.
-            ->where("permission_id", $permitId)
-            ->get();
-        return $query->count();
+            return ($url !== 'konfigurasi/pengaturan-toko' || $allows('update store-settings'))
+                && (! $menu->required_permission || $allows($menu->required_permission))
+                && $allows('read '.$menu->url);
+        };
+
+        return $roots->filter($visible)->map(function ($root) use ($visible) {
+            $children = $root->subMenu->filter($visible);
+            if ($root->subMenu->isNotEmpty() && $children->isEmpty()) {
+                return null;
+            }
+
+            return (clone $root)->setRelation('subMenu', $children);
+        })->filter()->values();
     }
 }

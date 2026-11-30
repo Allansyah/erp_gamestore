@@ -76,19 +76,20 @@ class AuditLogTest extends TestCase
 
     public function test_role_access_grant_takes_effect_immediately_and_is_logged(): void
     {
-        $perm = Permission::create(['name' => 'read finance', 'guard_name' => 'web']);
+        $perm = Permission::findOrCreate('read finance', 'web');
         $joki = User::factory()->create();
         $joki->assignRole('Joki');
 
         // Isi cache permission dulu (kondisi nyata), lalu beri akses lewat menu Role Access
         $this->actingAs($joki)->get('/finance/export')->assertForbidden();
 
-        $this->artisan('dev:grant-tools', ['email' => $this->owner->email])->assertSuccessful();
-        $this->actingAs($this->owner->fresh())->post('/konfigurasi/akses-role', [
-            'id_role' => Role::findByName('Joki')->id, 'permit' => $perm->id,
-        ])->assertOk();
+        $role = Role::findByName('Joki');
+        $changes = ['permissions' => [$perm->id]];
+        $this->actingAs($this->owner->fresh());
+        $preview = $this->postJson(route('akses-role.preview', $role), $changes)->assertOk()->json('preview');
+        $this->put(route('akses-role.update', $role), $changes + ['preview' => $preview])->assertRedirect();
 
         $this->actingAs($joki->fresh())->get('/finance/export')->assertOk();
-        $this->assertSame('permission diberikan ke role', $this->logs('akses')->last()->description);
+        $this->assertSame('Akses jabatan diperbarui', $this->logs('akses')->last()->description);
     }
 }

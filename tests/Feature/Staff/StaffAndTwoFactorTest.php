@@ -75,46 +75,33 @@ class StaffAndTwoFactorTest extends TestCase
         $this->assertSame([], $old->fresh()->getRoleNames()->all());
     }
 
-    public function test_technical_routes_are_open_to_owner_and_explicit_developer_grant_only(): void
+    public function test_technical_routes_use_permissions_and_protect_builtin_roles(): void
     {
         $owner = $this->user('Superuser');
         $admin = $this->user('Administrator');
-        $developerAbility = Permission::findByName('manage developer-tools');
-        $this->assertDatabaseMissing('role_has_permissions', ['permission_id' => $developerAbility->id]);
+        $worker = $this->user('Joki');
+        $this->assertTrue($owner->can('manage developer-tools'));
+        $this->assertTrue($admin->can('manage developer-tools'));
 
-        $this->assertFalse($owner->can('manage developer-tools'));
         foreach (['role', 'permissions', 'menu', 'akses-role'] as $page) {
             $this->actingAs($owner)->get("/konfigurasi/{$page}")->assertOk();
-            $this->actingAs($admin)->get("/konfigurasi/{$page}")->assertForbidden();
+            $this->actingAs($admin)->get("/konfigurasi/{$page}")->assertOk();
+            $this->actingAs($worker)->get("/konfigurasi/{$page}")->assertForbidden();
         }
-        $this->get('/konfigurasi/permissions/999999')->assertForbidden();
         $this->post('/role/store')->assertForbidden();
 
-        $this->artisan('dev:grant-tools', ['email' => $admin->email])->assertSuccessful();
-        $this->assertTrue($admin->fresh()->can('manage developer-tools'));
-        foreach (['role', 'permissions', 'menu', 'akses-role'] as $page) {
-            $this->actingAs($admin->fresh())->get("/konfigurasi/{$page}")->assertOk();
-        }
-        $this->post('/konfigurasi/akses-role', ['id_role' => $admin->roles->first()->id, 'permit' => $developerAbility->id])
-            ->assertForbidden();
-        $this->get(route('user.index'))->assertForbidden();
-
-        $this->artisan('dev:grant-tools', ['email' => $owner->email])->assertSuccessful();
-        $this->actingAs($owner->fresh())->get('/konfigurasi/role')->assertOk();
-        $this->delete(route('role.destroy', Role::findByName('Superuser')))->assertForbidden();
+        $this->actingAs($owner)->delete(route('role.destroy', Role::findByName('Superuser')))->assertForbidden();
     }
 
-    public function test_only_owner_can_manage_staff_and_role_labels_are_used(): void
+    public function test_owner_and_admin_can_manage_staff_and_role_labels_are_used(): void
     {
         $owner = $this->user('Superuser');
         $admin = $this->user('Administrator');
         $customer = $this->user('Customer');
         $worker = $this->user('Joki', ['last_login_at' => now()->setTime(12, 34)]);
 
-        $admin->givePermissionTo(Permission::findOrCreate('create konfigurasi/user', 'web'));
-        $this->actingAs($admin)->get(route('user.index'))->assertForbidden();
-        $this->post(route('user.store'), [])->assertForbidden();
-        $this->patch(route('user.status', $worker), ['is_active' => false])->assertForbidden();
+        $this->actingAs($admin)->get(route('user.index'))->assertOk();
+        $this->actingAs($worker)->get(route('user.index'))->assertForbidden();
 
         $this->actingAs($owner)->get(route('user.index'))->assertOk()
             ->assertSee('Kelola Staf')->assertSee('>Owner<', false)->assertSee('>Admin<', false)
@@ -208,7 +195,7 @@ class StaffAndTwoFactorTest extends TestCase
         $this->assertFalse($other->fresh()->isActive());
 
         $this->patchJson(route('user.status', $owner), ['is_active' => false])
-            ->assertUnprocessable()->assertJsonValidationErrors('is_active');
+            ->assertForbidden();
         $this->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasErrorsIn('userDeletion', 'password');
         $this->assertTrue($owner->fresh()->isActive());
     }

@@ -10,7 +10,7 @@ class EnsureStaffOwner
 {
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless($request->user()?->hasRole('Superuser'), 403);
+        abort_unless($request->user()?->hasAnyRole(\App\Support\AccessCatalog::FULL_ACCESS_ROLES), 403);
 
         return $next($request);
     }

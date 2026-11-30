@@ -1,6 +1,6 @@
 # Rencana: Master Game, Master Jual Akun, Akses Admin, halaman Configuration
 
-Sumber: diskusi Claude (lead) + Codex + OpenCode, 30-11-2026 (`BRIEF_DISKUSI.md`, `DISKUSI_CODEX.md`, `DISKUSI_OPENCODE.md`). Status: **DISKUSI — belum dieksekusi, menunggu keputusan owner.**
+Sumber: diskusi Claude (lead) + Codex + OpenCode, 30-11-2026 (`BRIEF_DISKUSI.md`, `DISKUSI_CODEX.md`, `DISKUSI_OPENCODE.md`). Status akses dan halaman Configuration tercatat di handoff 1 Desember 2026. Keputusan Master Game, stok, dan galeri dicatat di bawah.
 
 ## Permintaan owner (30-11-2026)
 1. Modul Master Game & Master Jual Akun dibuat lebih profesional (tambah/ubah/hapus fitur).
@@ -15,13 +15,16 @@ Sumber: diskusi Claude (lead) + Codex + OpenCode, 30-11-2026 (`BRIEF_DISKUSI.md`
 - Master Game: `kategori_game` (4), `kategori_akun` (16), `master_server_game` (16), `master_character` (59), `master_simpan`/Profile Chrome (3 — lokasi penyimpanan akun, internal). Stok `akun_game` 27 baris, satu gambar per akun.
 
 ## Arti halaman Configuration (bahasa awam)
-| Halaman | Artinya | Analogi |
-|---|---|---|
-| **Roles** | Daftar jabatan di toko: Owner, Admin, Joki, Customer | Jabatan karyawan |
-| **Permissions** | Daftar semua izin teknis yang dikenal aplikasi (format `read/create/update/delete <menu>`) | Daftar kunci pintu yang ada |
-| **Role Access** | Mencentang izin mana yang dimiliki tiap jabatan | Membagikan kunci ke tiap jabatan |
-| **Menu** | Mengatur isi & urutan sidebar admin (nama, ikon, induk). Menyembunyikan menu ≠ mencabut akses | Papan petunjuk ruangan |
-| **Kelola Staf** | Akun login orang (Admin/Joki): undang, reset password/2FA, nonaktifkan | Daftar karyawan + kartu aksesnya |
+
+Owner dan Admin dapat membuka semua halaman ini. Akun Owner hanya dapat dikelola oleh Owner lain untuk tindakan yang dilindungi.
+
+| Halaman | Yang bisa dilakukan |
+|---|---|
+| **Jabatan (Roles)** | Lihat anggota dan cakupan akses tiap jabatan. Buat jabatan dengan menyalin akses yang sudah ada. |
+| **Izin (Permissions)** | Lihat tindakan per modul. Sinkronkan izin bawaan dari katalog atau tambahkan kode untuk fitur khusus. |
+| **Akses Jabatan (Role Access)** | Pilih siapa yang boleh melihat, menambah, mengubah, dan menghapus data pada tiap modul. Tinjau izin yang berubah sebelum menyimpan. |
+| **Menu Sidebar** | Atur nama, ikon, urutan, induk, dan syarat tampil menu. Cek pratinjau per jabatan. Izin untuk membuka halaman tetap diatur melalui Akses Jabatan. |
+| **Kelola Staf** | Undang staf, ubah jabatan, kirim tautan atur password, reset 2FA, dan kelola status akun. Pantau undangan dan login terakhir. |
 
 ## Rekomendasi (keputusan Claude sebagai lead, setelah diskusi)
 ### P0 — sebelum online
@@ -35,7 +38,7 @@ Sumber: diskusi Claude (lead) + Codex + OpenCode, 30-11-2026 (`BRIEF_DISKUSI.md`
 - Master Game jadi satu halaman Game dengan tab **Jenis Akun · Server · Karakter**; Profile Chrome dipindah ke stok dengan label **Lokasi penyimpanan**; referensi yang sudah dipakai diarsipkan, bukan dihapus.
 - Form stok: pilih game → pilihan lain tersaring otomatis; tampil **laba & margin** (peringatan bila rugi); **Simpan & tambah lagi**; **Duplikat** (tanpa kredensial/foto).
 - Daftar stok: cari kode/judul, filter game/server/status/karantina/rentang harga; riwayat perubahan harga & status.
-- **Role Access** jadi matriks per modul berlabel Indonesia (Lihat/Tambah/Ubah/Hapus) + ringkasan perubahan sebelum simpan + template peran; **Permissions** dibuat otomatis & disembunyikan dari owner (tombol "Sinkronkan" untuk developer); **Roles** jadi kartu peran + jumlah staf + ringkasan akses; **Menu** drag-drop + pilih ikon + pratinjau per peran + peringatan menu tanpa izin; **Kelola Staf** tampil status undangan, 2FA, login terakhir, konfirmasi aksi.
+- **Role Access** jadi matriks per modul berlabel Indonesia (Lihat/Tambah/Ubah/Hapus) + ringkasan perubahan sebelum simpan + template peran; **Permissions** bisa disinkronkan dari katalog atau ditambah manual oleh Owner dan Admin; **Roles** jadi kartu peran + jumlah staf + ringkasan akses; **Menu** drag-drop + pilih ikon + pratinjau per peran + peringatan menu tanpa izin; **Kelola Staf** tampil status undangan, 2FA, login terakhir, konfirmasi aksi.
 ### P2
 Galeri multi-gambar (sampul + urutan), label/tag ringan, SEO per akun (cukup URL stabil & judul unik), `is_rated` diturunkan dari ulasan nyata, pembuat peran kustom.
 

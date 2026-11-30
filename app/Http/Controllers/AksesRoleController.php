@@ -2,147 +2,114 @@
 
 namespace App\Http\Controllers;
 
-use App\DataTables\AksesRoleDataTable;
-use App\Models\AksesRole;
+use App\Models\Role;
+use App\Support\AccessCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Spatie\Permission\PermissionRegistrar;
 
 class AksesRoleController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-
-    public function __construct()
-    {
-        $this->akses = new AksesRole();
-    }
-
-    public function index(AksesRoleDataTable $datatable)
+    public function index(Request $request)
     {
         Gate::authorize('read konfigurasi/akses-role');
 
-        // if (!Gate::allows('read role')) {
-        //     abort(403, 'unauthorized');
-        // }
+        $roles = Role::where('guard_name', 'web')->withCount('users')->orderBy('id')->get();
+        $role = $request->filled('role') ? $roles->find($request->integer('role')) : $roles->first();
+        abort_if($request->filled('role') && ! $role, 404);
 
-//        {{dd($this->akses->getRoleId());}}
-        $role = $this->akses->getRoleId();
-        $title = "List Role Akses";
-
-        return $datatable->render('konfigurasi.aksesrole', compact('title', 'role'));
-
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        Gate::authorize('update konfigurasi/akses-role');
-
-
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        Gate::authorize('update konfigurasi/akses-role');
-
-        $error = "";
-        $data['role_id'] = (string) $request->input('id_role', '');
-        $data['permission_id'] = (string) $request->input('permit', '');
-        abort_if(DB::table('permissions')->where('id', $data['permission_id'])
-            ->where('name', 'manage developer-tools')->exists(), 403);
-        if ($this->akses->CheckData($data['role_id'], $data['permission_id']) == 0) {
-
-            DB::table('role_has_permissions')->insert($data);
-            // Insert langsung ke tabel → cache permission Spatie wajib dibersihkan agar langsung berlaku
-            app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-            activity('akses')->causedBy(auth()->user())
-                ->withProperties(['role_id' => $data['role_id'], 'permission_id' => $data['permission_id']])
-                ->log('permission diberikan ke role');
-        } else {
-            $error = "Maaf, Role Akses Sudah Diberikan. !!!";
-        }
-
-        if (response() === FALSE) {
-            $return["msgServer"] = "Simpan Data Menu Gagal. !!!";
-            $return["success"] = FALSE;
-        } else {
-            if ($error != "") {
-                $return["msgServer"] = $error;
-                $return["success"] = FALSE;
-            } else {
-                $return["msgServer"] = "Simpan Data Menu Berhasil.";
-                $return["success"] = TRUE;
+        $permissions = DB::table('permissions')->where('guard_name', 'web')->orderBy('name')->pluck('id', 'name');
+        $modules = config('access_modules');
+        foreach ($permissions->keys()->diff(AccessCatalog::names()) as $name) {
+            [$action, $key] = array_pad(explode(' ', $name, 2), 2, '');
+            if (! isset($modules[$key])) {
+                $modules[$key] = ['key' => $key, 'label' => $key, 'group' => 'Izin Manual',
+                    'description' => 'Izin yang ditambahkan di luar katalog.', 'actions' => []];
             }
+            $modules[$key]['actions'][] = $action;
         }
-        echo json_encode($return);
+
+        $groups = collect($modules)->groupBy('group');
+        $locked = in_array($role?->name, AccessCatalog::FULL_ACCESS_ROLES, true);
+        $editable = $role && ! $locked && Gate::allows('update konfigurasi/akses-role');
+        $selected = $role?->permissions()->pluck('permissions.id')->all() ?? [];
+
+        return view('konfigurasi.aksesrole', compact('roles', 'role', 'groups', 'permissions', 'selected', 'locked', 'editable') + [
+            'title' => 'Akses Jabatan',
+        ]);
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function preview(Request $request, Role $role)
     {
-        Gate::authorize('read konfigurasi/akses-role');
+        $this->authorizeChange($role);
 
-        //
+        return response()->json($this->changes($request, $role));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Role $role)
+    {
+        $this->authorizeChange($role);
+        $request->validate(['preview' => ['required', 'string', 'size:64']]);
+
+        $saved = DB::transaction(function () use ($request, $role) {
+            $role = Role::lockForUpdate()->findOrFail($role->id);
+            $this->authorizeChange($role);
+            $changes = $this->changes($request, $role);
+
+            if (! hash_equals($changes['preview'], $request->input('preview'))) {
+                return false;
+            }
+
+            if ($changes['granted'] || $changes['revoked']) {
+                $role->syncPermissions($changes['selected']);
+                DB::afterCommit(fn () => app(PermissionRegistrar::class)->forgetCachedPermissions());
+                activity('akses')->performedOn($role)->causedBy($request->user())->withProperties([
+                    'granted' => array_column($changes['granted'], 'name'),
+                    'revoked' => array_column($changes['revoked'], 'name'),
+                ])->log('Akses jabatan diperbarui');
+            }
+
+            return true;
+        }, 3);
+
+        return redirect()->route('akses-role.index', ['role' => $role->id])->with(
+            $saved ? 'success' : 'error',
+            $saved ? 'Akses jabatan disimpan.' : 'Akses telah berubah. Tinjau ringkasan terbaru sebelum menyimpan.'
+        );
+    }
+
+    private function authorizeChange(Role $role): void
     {
         Gate::authorize('update konfigurasi/akses-role');
-
-        $data['roleid'] = $id;
-        $data['role'] =  DB::table('role_has_permissions')->where('role_id','=',$id)->get();
-
-        return response()->json($data);
+        abort_if($role->guard_name !== 'web' || in_array($role->name, AccessCatalog::FULL_ACCESS_ROLES, true), 403);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    private function changes(Request $request, Role $role): array
     {
-        Gate::authorize('update konfigurasi/akses-role');
+        $data = $request->validate([
+            'permissions' => ['sometimes', 'array', 'max:1000'],
+            'permissions.*' => ['required', 'integer', 'distinct', Rule::exists('permissions', 'id')->where('guard_name', 'web')],
+        ]);
 
-        //
+        $permissions = DB::table('permissions')->where('guard_name', 'web')->orderBy('name')->pluck('name', 'id');
+        $current = $role->permissions()->orderBy('name')->pluck('name');
+        $wanted = $permissions->only($data['permissions'] ?? []);
+        $automaticallyRevoked = $wanted->filter(function (string $name) use ($wanted, $permissions) {
+            [$action, $key] = array_pad(explode(' ', $name, 2), 2, '');
+
+            return in_array($action, ['create', 'update', 'delete'], true)
+                && $permissions->contains('read '.$key) && ! $wanted->contains('read '.$key);
+        });
+        $wanted = $wanted->diff($automaticallyRevoked);
+
+        return [
+            'selected' => $wanted->keys()->values()->all(),
+            'granted' => $wanted->diff($current)->map(AccessCatalog::describe(...))->values()->all(),
+            'revoked' => $current->diff($wanted)->map(AccessCatalog::describe(...))->values()->all(),
+            'automatic' => $automaticallyRevoked->map(AccessCatalog::describe(...))->values()->all(),
+            'preview' => hash('sha256', json_encode([$role->id, $current->all(), $wanted->values()->all()])),
+        ];
     }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Request $request, $id)
-    {
-        Gate::authorize('update konfigurasi/akses-role');
-
-        $role_id = $request->input('role');
-//        dd($id, $request->input('role'));
-
-        DB::table('role_has_permissions')
-            ->where('role_id', '=', $role_id)
-            ->where('permission_id', '=', $id)
-            ->delete();
-        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-        activity('akses')->causedBy(auth()->user())
-            ->withProperties(['role_id' => $role_id, 'permission_id' => $id])
-            ->log('permission dicabut dari role');
-        if (response() === false) {
-            $return["msgServer"] = "Hapus Role Akses Gagal.";
-            $return["success"] = false;
-        } else {
-            $return["msgServer"] = "Hapus Role Akses Berhasil.";
-            $return["success"] = true;
-        }
-        echo json_encode($return);
-    }
-
 }

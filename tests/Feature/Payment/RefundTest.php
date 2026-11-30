@@ -27,9 +27,9 @@ class RefundTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Role::create(['name' => 'Superuser', 'guard_name' => 'web']);
-        Role::create(['name' => 'Administrator', 'guard_name' => 'web']);
-        Permission::create(['name' => 'read finance', 'guard_name' => 'web']);
+        Role::findOrCreate('Superuser', 'web');
+        Role::findOrCreate('Administrator', 'web');
+        Permission::findOrCreate('read finance', 'web');
         $this->owner = User::factory()->create();
         $this->owner->assignRole('Superuser');
 
@@ -95,7 +95,7 @@ class RefundTest extends TestCase
     public function test_staff_with_legacy_update_finance_permission_and_customers_are_forbidden(): void
     {
         $admin = User::factory()->create();
-        $admin->assignRole('Administrator');
+        $admin->assignRole(Role::findOrCreate('Staf Keuangan Lama', 'web'));
         $admin->givePermissionTo(Permission::findOrCreate('update finance', 'web'));
 
         $url = route('admin.refunds.initiate', $this->tx);

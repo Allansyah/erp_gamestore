@@ -26,7 +26,7 @@ class AdminAccessTest extends TestCase
             Role::findOrCreate($role, 'web');
         }
         foreach (['read dashboard', 'read finance', 'read konfigurasi/user', 'update konfigurasi/user'] as $perm) {
-            Permission::create(['name' => $perm, 'guard_name' => 'web']);
+            Permission::findOrCreate($perm, 'web');
         }
     }
 
@@ -126,7 +126,7 @@ class AdminAccessTest extends TestCase
         $admin->givePermissionTo('update konfigurasi/user');
         $target = $this->userWithRole('Customer');
 
-        $this->actingAs($admin)->post('/konfigurasi/user', [
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->post('/konfigurasi/user', [
             'name' => $target->name,
             'email' => $target->email,
             'role' => 'Superuser',

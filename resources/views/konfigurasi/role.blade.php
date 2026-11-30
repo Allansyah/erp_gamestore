@@ -1,298 +1,111 @@
 @extends('layouts.main')
 
-@push('css')
-    <link href="{{url('assets/datatables/dataTables.bootstrap5.min.css')}}" rel="stylesheet" type="text/css"/>
+@section('content')
+    @include('konfigurasi.partials.feedback')
+    @include('konfigurasi.partials.guide', [
+        'page' => 'jabatan',
+        'explanation' => 'Jabatan menentukan fitur yang bisa digunakan staf. Buat jabatan baru untuk kebutuhan khusus. Salin akses dari jabatan yang paling mirip agar pengaturan awal lebih cepat, lalu sesuaikan di Akses Jabatan.',
+    ])
 
-@endpush
+    <div class="row g-5 mb-7">
+        @forelse ($roles as $role)
+            @php
+                $label = \App\Models\User::roleLabel($role->name);
+                $builtIn = in_array($role->name, \App\Models\User::BUILT_IN_ROLES, true);
+                $description = $role->description ?: match ($role->name) {
+                    'Superuser' => 'Akses seluruh fitur dan pengelolaan akun Owner.',
+                    'Administrator' => 'Akses seluruh fitur operasional dan pengaturan toko.',
+                    'Joki' => 'Mengerjakan pesanan joki yang ditugaskan.',
+                    'Customer' => 'Memesan layanan dan membeli akun dari toko.',
+                    default => 'Deskripsi belum diisi.',
+                };
+                $modules = $role->permissions->map(fn ($permission) => \App\Support\AccessCatalog::describe($permission->name)['key'])->unique()->count();
+            @endphp
+            <div class="col-md-6 col-xl-4">
+                <article class="card h-100 shadow-sm">
+                    <div class="card-body d-flex flex-column gap-4">
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="btn btn-icon btn-light-primary pe-none flex-shrink-0"><i class="fas fa-users" aria-hidden="true"></i></span>
+                            <div>
+                                <h2 class="fs-4 mb-1">{{ $label }}</h2>
+                                @if ($builtIn)<span class="badge badge-light">Jabatan bawaan</span>@endif
+                            </div>
+                        </div>
+                        <p class="text-gray-700 mb-0">{{ $description }}</p>
+                        <div class="d-flex gap-2 flex-wrap mt-auto">
+                            <span class="badge badge-light-info">{{ $role->users_count }} {{ $role->name === 'Customer' ? 'pelanggan' : 'staf' }}</span>
+                            <span class="badge badge-light-primary">{{ $modules }} modul</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            @can('read konfigurasi/akses-role')
+                                <a class="btn btn-sm btn-primary" href="{{ route('akses-role.index', ['role' => $role->id]) }}">Atur Akses</a>
+                            @endcan
+                            @can('delete konfigurasi/role')
+                                @if ($builtIn || $role->users_count)
+                                    <span tabindex="0" title="{{ $builtIn ? 'Jabatan bawaan dilindungi' : 'Jabatan masih dipakai pengguna' }}">
+                                        <button class="btn btn-sm btn-light" type="button" disabled><i class="fas fa-lock" aria-hidden="true"></i> Hapus</button>
+                                    </span>
+                                @else
+                                    <form method="POST" action="{{ route('role.destroy', $role) }}"
+                                        data-access-confirm="Hapus jabatan {{ $label }} beserta pengaturan aksesnya?" data-confirm-label="Hapus jabatan">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="btn btn-sm btn-light-danger">Hapus</button>
+                                    </form>
+                                @endif
+                            @endcan
+                        </div>
+                        @can('update konfigurasi/role')
+                            @unless ($builtIn)
+                                <details class="border-top pt-3">
+                                    <summary class="text-primary fw-semibold">Ubah nama dan deskripsi</summary>
+                                    <form method="POST" action="{{ route('role.update', $role) }}" class="mt-3">
+                                        @csrf
+                                        @method('PATCH')
+                                        <label class="form-label" for="role-name-{{ $role->id }}">Nama</label>
+                                        <input id="role-name-{{ $role->id }}" name="name" class="form-control mb-3" maxlength="100" value="{{ $role->name }}" required>
+                                        <label class="form-label" for="role-description-{{ $role->id }}">Deskripsi</label>
+                                        <textarea id="role-description-{{ $role->id }}" name="description" class="form-control mb-3" maxlength="500" rows="2">{{ $role->description }}</textarea>
+                                        <button class="btn btn-sm btn-light-primary">Simpan</button>
+                                    </form>
+                                </details>
+                            @endunless
+                        @endcan
+                    </div>
+                </article>
+            </div>
+        @empty
+            <div class="col"><div class="alert alert-light">Belum ada jabatan.</div></div>
+        @endforelse
+    </div>
 
-@section('btnTambah')
     @can('create konfigurasi/role')
-        <div class="card-toolbar">
-            <a href="#" class="btn btn-sm fw-bold btn-primary mb-4" data-bs-toggle="modal"
-               data-bs-target="#modalAction" id="tambah"><i class="fas fa-user-plus"></i> Tambah Role </a>
+        <div class="card">
+            <div class="card-body">
+                <h2 class="fs-4 mb-5"><i class="fas fa-plus me-2 text-primary" aria-hidden="true"></i> Buat jabatan</h2>
+                <form method="POST" action="{{ route('role.store') }}" class="row g-4">
+                    @csrf
+                    <div class="col-md-6">
+                        <label class="form-label" for="new-role-name">Nama jabatan</label>
+                        <input class="form-control" id="new-role-name" name="name" required maxlength="100" value="{{ old('name') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="new-role-source">Salin akses dari</label>
+                        <select class="form-select" id="new-role-source" name="copy_from">
+                            <option value="">Mulai tanpa izin</option>
+                            @foreach ($roles as $role)
+                                <option value="{{ $role->id }}" @selected(old('copy_from') == $role->id)>{{ \App\Models\User::roleLabel($role->name) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="new-role-description">Deskripsi</label>
+                        <textarea class="form-control" id="new-role-description" name="description" rows="2" maxlength="500">{{ old('description') }}</textarea>
+                    </div>
+                    <div class="col-12"><button class="btn btn-primary">Buat jabatan</button></div>
+                </form>
+            </div>
         </div>
     @endcan
+    @include('konfigurasi.partials.confirm')
 @endsection
-
-@section('content')
-    <div class="card card-docs flex-row-fluid mb-2">
-        <!--begin::Card Body-->
-        <div class="card-body fs-6 py-15 px-10 text-gray-700">
-            <!--begin::Datatable-->
-            <div class="table-responsive">
-                <table id="role-table" class="table align-middle table-row-bordered  fs-6 gy-5">
-
-                </table>
-            </div>
-        </div>
-
-        <div class="modal fade" id="modalAction">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h3 class="modal-title" id="modelHeading">Tambah Role</h3>
-
-                        <!--begin::Close-->
-                        <div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal">
-                            <!--begin::Svg Icon | path: icons/duotune/arrows/arr061.svg-->
-                            <span class="svg-icon svg-icon-1">
-								<svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-                                     xmlns="http://www.w3.org/2000/svg">
-									<rect opacity="0.5" x="6" y="17.3137" width="16" height="2" rx="1"
-                                          transform="rotate(-45 6 17.3137)" fill="currentColor"/>
-									<rect x="7.41422" y="6" width="16" height="2" rx="1"
-                                          transform="rotate(45 7.41422 6)" fill="currentColor"/>
-								</svg>
-							</span>
-                            <!--end::Svg Icon-->
-                        </div>
-                        <!--end::Close-->
-                    </div>
-
-                    <div class="modal-body">
-                        <form class="form-horizontal" action="#" id="formku" name="formku">
-                            <input type="hidden" class="form-control" id="mode_form" name="mode_form"
-                                   value="Tambah">
-                            <input type="hidden" name="id_role" id="id_role" value="">
-                            <div class="col-md-12 row">
-                                <div class="form-group col-md-6 mb-2">
-                                    <label for="nama" class="form-label col-md-12">Role Name</label>
-                                    <input class="form-control col-md-12" type="text" data-kt-autosize="true"
-                                           id="nama" name="nama">
-                                </div>
-
-                                <div class="form-group col-md-6 mb-2">
-                                    <label for="guardName" class="form-label col-md-12">Guard</label>
-                                    <input class="form-control col-md-12" type="text" data-kt-autosize="true"
-                                           id="guardName" name="guardName">
-                                </div>
-
-
-                            </div>
-                        </form>
-                    </div>
-
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
-                        <button type="button" class="btn btn-primary" id="saveBtn">Save changes</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!--end::Card Body-->
-    </div>
-@endsection
-
-@push('js')
-    <script src="{{url('assets/datatables/jquery.dataTables.min.js')}}"></script>
-    <script src="{{url('assets/datatables/dataTables.bootstrap5.min.js')}}"></script>
-    <script type="text/javascript">$(function () {
-            window.LaravelDataTables = window.LaravelDataTables || {};
-            window.LaravelDataTables["role-table"] = $("#role-table").DataTable({
-                "serverSide": true,
-                "processing": true,
-                language: {
-                    'paginate': {
-                        'previous': '<span class="fas fa-angle-double-left"></span>',
-                        'next': '<span class="fas fa-angle-double-right"></span>'
-                    }
-                },
-                "lengthMenu": [
-                    [5, 10, 15, 25, -1],
-                    [5, 10, 15, 25, "All"]
-                ],
-                "ajax": {
-                    "url": "{{url('konfigurasi/role')}}",
-                    "type": "GET",
-                    "data": function (data) {
-                        for (var i = 0, len = data.columns.length; i < len; i++) {
-                            if (!data.columns[i].search.value) delete data.columns[i].search;
-                            if (data.columns[i].searchable === true) delete data.columns[i].searchable;
-                            if (data.columns[i].orderable === true) delete data.columns[i].orderable;
-                            if (data.columns[i].data === data.columns[i].name) delete data.columns[i].name;
-                        }
-                        delete data.search.regex;
-                    }
-                },
-                "columns": [{
-                    "data": "DT_RowIndex",
-                    "name": "DT_RowIndex",
-                    "title": "No",
-                    "orderable": false,
-                    "searchable": false,
-                    "className": "text-center"
-                }, {
-                    "data": "name",
-                    "name": "name",
-                    "title": "Name",
-                    "orderable": true,
-                    "searchable": true,
-                    "className": "text-left"
-                }, {
-                    "data": "created_at",
-                    "name": "created_at",
-                    "title": "Created At",
-                    "orderable": true,
-                    "searchable": true
-                }, {
-                    "data": "updated_at",
-                    "name": "updated_at",
-                    "title": "Updated At",
-                    "orderable": true,
-                    "searchable": true
-                }, {
-                    "data": "action",
-                    "name": "action",
-                    "title": "Action",
-                    "orderable": false,
-                    "searchable": false,
-                    "width": 100,
-                    "className": "text-center"
-                }],
-                "searchDelay": 1000,
-                "order": [[1, "desc"]],
-                "select": {"style": "single"}
-            });
-        });</script>
-
-    <script>
-        jQuery(document).ready(function () {
-            $('#modalAction').modal({backdrop: 'static', keyboard: false})
-            $('#tambah').on('click', function () {
-                handleClearForm();
-            });
-
-            function handleClearForm() {
-                $('#formku').each(function () {
-                    this.reset();
-
-                });
-                $('#mode_form').val('Tambah');
-                $('input[name=tglBTN]').prop('checked', false);
-            }
-
-            $('#saveBtn').on('click', function () {
-
-                var is_error = false;
-                var reason = '';
-                var fill_data = new FormData();
-                fill_data.append('mode_form', $('#mode_form').val());
-                fill_data.append('id_role', $('#id_role').val());
-                fill_data.append('nama', $('#nama').val());
-                fill_data.append('guard', $('#guardName').val());
-                // fill_data.append('akses', $('#akses').val())
-
-                // fill_data.append('profil_foto', $('#profil_foto').prop('files')[0]);
-                var is_public = false;
-                if ($('#is_public').is(":checked")) is_public = true;
-                fill_data.append('is_public', is_public);
-
-
-                if ($('#nama').val() === '' || $('#nama').val() === null) {
-                    is_error = true;
-                    toastr.error('Nama Role Tidak Boleh Kosong');
-                }
-
-
-                if (!is_error) {
-                    $.ajax({
-                        method: 'POST',
-                        url: '{{url('role/store')}}',
-                        headers: {
-                            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                        },
-                        cache: false,
-                        contentType: false,
-                        processData: false,
-                        dataType: 'json',
-                        data: fill_data,
-                        success: function (data) {
-                            // // jQuery.parseJSON(data);
-                            // console.log(data.msgServer);
-                            if (data.success === true) {
-                                toastr.success(data.msgServer);
-                                $('#modalAction').modal('hide');
-                                $('#role-table').DataTable().ajax.reload();
-                            } else {
-                                toastr.error(data.msgServer);
-                                // show_notify('green', data.msgServer);
-                            }
-                        },
-                        fail: function (e) {
-                            toastr.error(e);
-                        }
-                    });
-                }
-                return false;
-
-            });
-
-            $('body').on('click', '.edit', function () {
-                let id = $(this).data('id')
-                $.ajax({
-                    method: 'get',
-                    url: `{{ url('konfigurasi/role/') }}/${id}/edit`,
-                    //  data: {'id': id},
-                    success: function (res) {
-                        console.log(res);
-                        $('#modelHeading').html("Ubah Data");
-                        $('#modalAction').modal('show');
-                        $('#mode_form').val('Ubah');
-                        $('#id_role').val(res.id);
-                        $('#nama').val(res.name);
-                        $('#guardName').val(res.guard_name);
-                    }
-                })
-
-
-            });
-
-            $('body').on('click', '.delete', function () {
-                let data = $(this).data()
-
-                Swal.fire({
-                    title: 'Apakah Kamu Yakin?',
-                    text: "ingin menghapus role " + data.name,
-                    icon: 'warning',
-                    showCancelButton: true,
-                    cancelButtonText: 'Batal',
-                    confirmButtonText: 'Ya, Hapus!',
-                    confirmButtonColor: '#2e4aff',
-                    cancelButtonColor: '#da0011'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-
-
-                        //fetch to delete data
-                        $.ajax({
-                            method: 'DELETE',
-                            dataType: 'json',
-                            url: `{{url('konfigurasi/role/')}}/${data.id}`,
-                            type: 'DELETE', // Use 'DELETE' if your route supports it, otherwise use 'POST'
-                            data: {
-                                _token: $('meta[name="csrf-token"]').attr('content') // CSRF protection
-                            },
-                            success: function (data) {
-                                if (data.success === true) {
-                                    toastr.success(data.msgServer);
-                                    $('#role-table').dataTable().fnClearTable();
-                                } else {
-                                    toastr.warning(data.msgServer);
-                                }
-                            },
-                            fail: function (e) {
-                                toastr.error(e);
-                            }
-                        });
-
-                    }
-                })
-
-
-            });
-        });
-
-    </script>
-
-
-@endpush
