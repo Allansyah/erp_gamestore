@@ -154,19 +154,17 @@ class StoreSettingsTest extends TestCase
         $this->assertDatabaseMissing('activity_log', ['log_name' => 'setting']);
     }
 
-    public function test_allows_only_owner_and_requires_password_confirmation_for_writes(): void
+    public function test_allows_owner_and_admin_and_requires_password_confirmation_for_writes(): void
     {
         $url = route('settings.edit');
-        foreach (['Administrator', 'Joki', 'Customer'] as $role) {
+        foreach (['Joki', 'Customer'] as $role) {
             $user = $this->userWithRole($role);
-            if ($role === 'Administrator') {
-                $user->givePermissionTo('update store-settings');
-            }
             $this->actingAs($user)->get($url)->assertForbidden();
             $this->put($url, ['banner' => ['enabled' => true]])->assertForbidden();
         }
 
-        $this->actingAs($this->owner)->get($url)->assertOk()
+        $this->actingAs($this->owner)->get($url)->assertOk();
+        $this->actingAs($this->userWithRole('Administrator'))->get($url)->assertOk()
             ->assertSeeText('Toko & Kontak')->assertSeeText('Konfirmasi kata sandi')
             ->assertSeeText('Perubahan aturan hanya berlaku untuk pesanan baru')
             ->assertSeeText('Virtual Account')->assertSeeText('60 menit');

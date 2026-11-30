@@ -2,128 +2,184 @@
 
 namespace App\Http\Controllers;
 
-use App\DataTables\MenuDataTable;
-use App\Models\Menu;
+use App\Models\Navigation;
+use App\Models\Role;
+use App\Support\AccessCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MenuController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(MenuDataTable $datatable)
+    public function index(Request $request)
     {
-
         Gate::authorize('read konfigurasi/menu');
-        $title = "List Menu";
-        $parent = Menu::where('main_menu', NULL)->orderBy('sort')->get();
 
-        return $datatable->render('konfigurasi.menu', compact('title', 'parent'));
+        $menus = Navigation::orderBy('sort')->orderBy('id')->get();
+        $roots = $menus->whereNull('main_menu');
+        foreach ($roots as $root) {
+            $root->setRelation('subMenu', $menus->where('main_menu', $root->id));
+        }
+
+        $roles = Role::where('guard_name', 'web')->with('permissions')->orderBy('id')->get();
+        $previewRole = $roles->find($request->integer('role')) ?? $roles->first();
+        $permissions = $previewRole?->permissions->pluck('name') ?? collect();
+        $preview = visibleMenuTree(
+            $roots,
+            fn ($permission) => $permissions->contains($permission)
+                || ($previewRole?->name === 'Superuser' && $permission !== 'manage developer-tools'),
+            collect($previewRole ? [$previewRole->name] : []),
+        );
+
+        return view('konfigurasi.menu', [
+            'title' => 'Menu Sidebar',
+            'menus' => $menus,
+            'roots' => $roots,
+            'roles' => $roles,
+            'previewRole' => $previewRole,
+            'preview' => $preview,
+            'icons' => ['fas fa-home', 'fas fa-folder', 'fas fa-gamepad', 'fas fa-wallet', 'fas fa-users',
+                'fas fa-cog', 'fas fa-tools', 'fas fa-headset', 'fas fa-list', 'fas fa-store',
+                'fas fa-lock', 'fas fa-history', 'fas fa-key', 'fas fa-chart-line'],
+            'catalog' => config('access_modules'),
+            'permissions' => AccessCatalog::names()->intersect(DB::table('permissions')->where('guard_name', 'web')->pluck('name')),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        Gate::authorize('create konfigurasi/menu');
-
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        Gate::authorize(($request->mode_form === 'Ubah' ? 'update ' : 'create ') . 'konfigurasi/menu');
+        Gate::authorize('create konfigurasi/menu');
+        $this->save($request);
 
-        $error = "";
-        $data['name'] = ($_POST["nama"] != "") ? $_POST["nama"] : "";
-        $data['url'] = ($_POST["urlMenu"] != "") ? $_POST["urlMenu"] : "";
-        $data['icon'] = ($_POST["iconMenu"] != "") ? $_POST["iconMenu"] : "";
-        $data['main_menu'] = ($_POST["parentMenu"] != NULL) ? $_POST["parentMenu"] : NULL;
-        $data['sort'] = ($_POST["indexMenu"] != "") ? $_POST["indexMenu"] : "";
-        $data['menu_heading'] = ($_POST["headingMenu"] != "") ? $_POST["headingMenu"] : "";
-        $id_menu = $_POST['id_menu'];
-        $mode_form = ($_POST["mode_form"] != "") ? $_POST["mode_form"] : "";
-
-        if ($mode_form == "Tambah") {
-            if (Menu::where('name', '=', $data['name'])->count() == 0) {
-                Menu::Create($data);
-            } else {
-                $error = "Maaf, Menu Sudah Digunakan. !!!";
-            }
-        } else if ($mode_form == "Ubah") {
-            if (Menu::where('id', '=', $id_menu)->count() > 0) {
-                $data['updated_at'] = date("Y-m-d H:i:s");
-                Menu::find($id_menu)->update($data);;
-            } else {
-                $error = "Maaf, Menu Tidak ditemukan. !!!";
-            }
-        }
-        if (response() === FALSE) {
-            $return["msgServer"] = "Simpan Data Menu Gagal. !!!";
-            $return["success"] = FALSE;
-        } else {
-            if ($error != "") {
-                $return["msgServer"] = $error;
-                $return["success"] = FALSE;
-            } else {
-                $return["msgServer"] = "Simpan Data Menu Berhasil.";
-                $return["success"] = TRUE;
-            }
-        }
-        echo json_encode($return);
+        return back()->with('success', 'Menu ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Menu $menu)
-    {
-        Gate::authorize('read konfigurasi/menu');
-
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Navigation $menu)
     {
         Gate::authorize('update konfigurasi/menu');
+        $this->save($request, $menu);
 
-        $role = menu::find($id);
-        return response()->json($role);
+        return back()->with('success', 'Menu diperbarui.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Menu $menu)
-    {
-        Gate::authorize('update konfigurasi/menu');
-
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Navigation $menu)
     {
         Gate::authorize('delete konfigurasi/menu');
 
-        Menu::find($id)->delete();
-        if (response() === false) {
-            $return["msgServer"] = "Hapus Data Menu Gagal.";
-            $return["success"] = false;
-        } else {
-            $return["msgServer"] = "Hapus Data Menu Berhasil.";
-            $return["success"] = true;
+        DB::transaction(function () use ($menu) {
+            $menus = Navigation::orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($menus->contains(fn ($row) => (int) $row->main_menu === $menu->id)) {
+                throw ValidationException::withMessages(['menu' => 'Pindahkan submenu sebelum menghapus induknya.']);
+            }
+            $entry = $menus->get($menu->id);
+            if ($entry) {
+                $this->audit($entry, 'Menu dihapus');
+                $entry->delete();
+            }
+        }, 3);
+
+        return back()->with('success', 'Menu dihapus.');
+    }
+
+    public function reorder(Request $request)
+    {
+        Gate::authorize('update konfigurasi/menu');
+
+        $data = $request->validate([
+            'items' => ['required', 'array', 'list', 'max:1000'],
+            'items.*.id' => ['required', 'integer', 'distinct'],
+            'items.*.main_menu' => ['present', 'nullable', 'integer'],
+            'items.*.sort' => ['required', 'integer', 'min:0', 'max:9999'],
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $menus = Navigation::orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $parents = $menus->pluck('main_menu', 'id');
+            foreach ($data['items'] as $item) {
+                if (! $menus->has($item['id'])) {
+                    throw ValidationException::withMessages(['items' => 'Menu berubah. Muat ulang halaman dan coba lagi.']);
+                }
+                $parents[$item['id']] = $item['main_menu'];
+            }
+            $this->validateParents($parents, 'items');
+
+            foreach ($data['items'] as $item) {
+                $entry = $menus->get($item['id']);
+                $entry->update(['main_menu' => $item['main_menu'], 'sort' => $item['sort']]);
+                if ($entry->wasChanged()) {
+                    $this->audit($entry, 'Urutan menu diubah');
+                }
+            }
+        }, 3);
+
+        $request->session()->flash('success', 'Urutan menu disimpan.');
+
+        return response()->json(['message' => 'Urutan menu disimpan.']);
+    }
+
+    private function save(Request $request, ?Navigation $menu = null): void
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'url' => ['required_without:route_name', 'nullable', 'string', 'max:255'],
+            'route_name' => ['nullable', 'string', 'max:255'],
+            'icon' => ['nullable', 'string', 'max:255', 'regex:/\A[a-zA-Z0-9 -]+\z/'],
+            'main_menu' => ['nullable', 'integer'],
+            'sort' => ['required', 'integer', 'min:0', 'max:9999'],
+            'is_hidden' => ['required', 'boolean'],
+            'required_permission' => ['nullable', Rule::in(AccessCatalog::names()),
+                Rule::exists('permissions', 'name')->where('guard_name', 'web')],
+            'menu_heading' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $url = $data['url'] ?? '';
+        if ($routeName = $data['route_name'] ?? null) {
+            $route = Route::getRoutes()->getByName($routeName);
+            if (! $route || ! in_array('GET', $route->methods(), true) || $route->parameterNames() || $route->getDomain()) {
+                throw ValidationException::withMessages(['route_name' => 'Pilih rute halaman yang dapat dibuka tanpa parameter.']);
+            }
+            $url = $route->uri();
         }
-        echo json_encode($return);
+        $url = trim($url, '/');
+        if ($url !== '' && ! preg_match('~\A[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*\z~', $url)) {
+            throw ValidationException::withMessages(['url' => 'Gunakan path internal seperti /game/kategori-game.']);
+        }
+        $data['url'] = $url ?: '/';
+        unset($data['route_name']);
+
+        DB::transaction(function () use ($data, $menu) {
+            $menus = Navigation::orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $parents = $menus->pluck('main_menu', 'id');
+            $id = $menu?->id ?? 0;
+            if ($menu) {
+                abort_unless($menus->has($id), 404);
+            }
+            $parents[$id] = $data['main_menu'] ?? null;
+            $this->validateParents($parents, 'main_menu');
+
+            $entry = $menu ? $menus->get($id) : new Navigation();
+            $entry->fill($data)->save();
+            $this->audit($entry, $menu ? 'Menu diperbarui' : 'Menu ditambahkan');
+        }, 3);
+    }
+
+    private function audit(Navigation $entry, string $description): void
+    {
+        activity('akses')->performedOn($entry)->withProperties($entry->only([
+            'name', 'url', 'main_menu', 'sort', 'is_hidden', 'required_permission',
+        ]))->log($description);
+    }
+
+    private function validateParents(Collection $parents, string $field): void
+    {
+        foreach ($parents as $id => $parent) {
+            if ($parent !== null && ((int) $parent === $id || ! $parents->has($parent) || $parents[$parent] !== null)) {
+                throw ValidationException::withMessages([$field => 'Induk harus berupa menu tingkat atas. Menu tidak dapat menjadi induk bagi dirinya sendiri atau membentuk siklus.']);
+            }
+        }
     }
 }

@@ -25,7 +25,7 @@ class Phase2AuthTest extends TestCase
     {
         parent::setUp();
         Role::create(['name' => 'Customer', 'guard_name' => 'web']);
-        Role::create(['name' => 'Superuser', 'guard_name' => 'web']);
+        Role::findOrCreate('Superuser', 'web');
         config(['services.google.client_id' => 'test-client', 'services.google.client_secret' => 'test-secret']);
     }
 

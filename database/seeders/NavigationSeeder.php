@@ -73,6 +73,39 @@ class NavigationSeeder extends Seeder
                 'permission' => 'read konfigurasi/user'
             ],
 
+            [
+                'name' => 'Jabatan (Roles)',
+                'url' => 'konfigurasi/role',
+                'icon' => 'fas fa-users',
+                'menu_heading' => null,
+                'parent' => 'Configuration',
+                'sort' => 1,
+            ],
+            [
+                'name' => 'Izin (Permissions)',
+                'url' => 'konfigurasi/permissions',
+                'icon' => 'fas fa-key',
+                'menu_heading' => null,
+                'parent' => 'Configuration',
+                'sort' => 2,
+            ],
+            [
+                'name' => 'Menu Sidebar',
+                'url' => 'konfigurasi/menu',
+                'icon' => 'fas fa-list',
+                'menu_heading' => null,
+                'parent' => 'Configuration',
+                'sort' => 3,
+            ],
+            [
+                'name' => 'Akses Jabatan',
+                'url' => 'konfigurasi/akses-role',
+                'icon' => 'fas fa-lock',
+                'menu_heading' => null,
+                'parent' => 'Configuration',
+                'sort' => 4,
+            ],
+
             // MASTER GAME (parent)
             [
                 'name' => 'Master Game',
@@ -241,51 +274,6 @@ class NavigationSeeder extends Seeder
                 'permission' => 'read cx/reviews'
             ],
             // master game
-            // [
-            //     'name' => 'Master Game',
-            //     'url'  => 'game',
-            //     'icon' => 'fas fa-gamepad',
-            //     'menu_heading' => 'MASTER GAME',
-            //     'parent' => null,
-            //     'sort' => 5,
-            //     'permission' => 'read game'
-            // ],
-            // [
-            //     'name' => 'Game Category',
-            //     'url' => 'game/kategori-game',
-            //     'icon' => 'fas fa-gamepad',
-            //     'menu_heading' => 'GAME CATEGORY',
-            //     'parent' => 'Master Game',
-            //     'sort' => 1,
-            //     'permission' => 'read game/kategori-game'
-            // ],
-            // [
-            //     'name' => 'Master Data',
-            //     'url'  => 'master',
-            //     'icon' => 'fas fa-database',
-            //     'menu_heading' => 'MASTER DATA',
-            //     'parent' => null,
-            //     'sort' => 3,
-            //     'permission' => 'read master'
-            // ],
-            // [
-            //     'name' => 'Product Category',
-            //     'url' => 'master/kategori-produk',
-            //     'icon' => 'fas fa-tags',
-            //     'menu_heading' => 'MASTER DATA',
-            //     'parent' => 'Master Data',
-            //     'sort' => 6,
-            //     'permission' => 'read master/kategori-produk'
-            // ],
-            // [
-            //     'name' => 'Product',
-            //     'url' => 'master/produk',
-            //     'icon' => 'fas fa-tags',
-            //     'menu_heading' => 'MASTER DATA',
-            //     'parent' => 'Master Data',
-            //     'sort' => 6,
-            //     'permission' => 'read master/produk'
-            // ],
         ];
 
         $navIds = [];

@@ -25,7 +25,7 @@ class FinancialRecordRetentionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Role::create(['name' => 'Superuser', 'guard_name' => 'web']);
+        Role::findOrCreate('Superuser', 'web');
         $this->owner = User::factory()->create();
         $this->owner->assignRole('Superuser');
         $this->buyer = User::factory()->create();
@@ -44,10 +44,14 @@ class FinancialRecordRetentionTest extends TestCase
         DB::table('users')->where('id', $this->buyer->id)->delete();
     }
 
-    public function test_staff_management_has_no_user_delete_endpoint(): void
+    public function test_staff_management_cannot_delete_buyers_or_staff_with_transactions(): void
     {
-        $this->actingAs($this->owner)->deleteJson("/konfigurasi/user/{$this->buyer->id}")->assertNotFound();
-        $this->assertNotNull($this->buyer->fresh());
+        $this->actingAs($this->owner)->withSession(['auth.password_confirmed_at' => time()]);
+        $this->deleteJson(route('user.destroy', $this->buyer))->assertNotFound();
+
+        $this->buyer->assignRole(Role::findOrCreate('Joki', 'web'));
+        $this->deleteJson(route('user.destroy', $this->buyer))->assertUnprocessable()->assertJsonValidationErrors('staff');
+        $this->assertModelExists($this->buyer);
     }
 
     public function test_customer_cannot_self_delete_with_transactions(): void

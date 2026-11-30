@@ -1,128 +1,86 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\DataTables\PermissionsDataTable;
+
 use App\Models\Permission;
+use App\Support\AccessCatalog;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PermissionController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(PermissionsDataTable $datatable)
+    public function index()
     {
         Gate::authorize('read konfigurasi/permissions');
 
-        // if (!Gate::allows('read role')) {
-        //     abort(403, 'unauthorized');
-        // }
+        $permissions = Permission::where('guard_name', 'web')->orderBy('name')->get()->groupBy(
+            fn ($permission) => AccessCatalog::describe($permission->name)['key']
+        );
+        $catalogPermissions = AccessCatalog::names();
+        $menuPermissions = DB::table('navigations')->get(['url', 'required_permission'])->flatMap(
+            fn ($menu) => ['read '.trim($menu->url, '/'), $menu->required_permission]
+        );
 
-        $title = "List Permissions";
-
-        return $datatable->render('konfigurasi.permissions', compact('title'));
+        return view('konfigurasi.permissions', [
+            'title' => 'Izin (Permissions)',
+            'permissions' => $permissions,
+            'catalog' => config('access_modules'),
+            'protected' => $catalogPermissions->merge($menuPermissions),
+            'catalogPermissions' => $catalogPermissions,
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function sync()
+    {
+        Gate::authorize('create konfigurasi/permissions');
+        $created = DB::transaction(fn () => AccessCatalog::sync(), 3);
+
+        return back()->with('success', "Sinkronisasi selesai. {$created} izin baru dibuat. Owner dan Admin mendapat semua izin.");
+    }
+
+    public function store(Request $request)
     {
         Gate::authorize('create konfigurasi/permissions');
 
-        //
-    }
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['read', 'create', 'update', 'delete'])],
+            'path' => ['required', 'string', 'max:245', 'regex:~\A[a-z0-9-]+(?:/[a-z0-9-]+)*\z~',
+                Rule::notIn([...AccessCatalog::RETIRED_MODULES, 'master', 'purchasing'])],
+        ]);
+        $name = $data['action'].' '.$data['path'];
+        abort_if($name === 'delete konfigurasi/activity-log', 403);
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        Gate::authorize(($request->mode_form === 'Ubah' ? 'update ' : 'create ') . 'konfigurasi/permissions');
-
-        $error = "";
-        $data['name'] = ($_POST["nama"] != "") ? $_POST["nama"] : "";
-        $data['guard_name'] = ($_POST["guard"] != "") ? $_POST["guard"] : "";
-        $id_role = $_POST['id_role'];
-        $mode_form = ($_POST["mode_form"] != "") ? $_POST["mode_form"] : "";
-
-        if ($mode_form == "Tambah") {
-            if (Permission::where('name', '=', $data['name'])->count() == 0) {
-                Permission::Create($data);
-            } else {
-                $error = "Maaf, Permissions Sudah Digunakan. !!!";
-            }
-        } else if ($mode_form == "Ubah") {
-            if (Permission::where('id', '=', $id_role)->count() > 0) {
-                $data['updated_at'] = date("Y-m-d H:i:s");
-                Permission::where('id', $id_role)->update($data);
-            } else {
-                $error = "Maaf, Permissions Tidak ditemukan. !!!";
-            }
+        try {
+            DB::transaction(function () use ($name) {
+                $permission = new Permission(['name' => $name, 'guard_name' => 'web']);
+                $permission->save();
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['path' => 'Izin ini sudah ada.']);
         }
-        if (response() === FALSE) {
-            $return["msgServer"] = "Simpan Data Permissions Gagal. !!!";
-            $return["success"] = FALSE;
-        } else {
-            if ($error != "") {
-                $return["msgServer"] = $error;
-                $return["success"] = FALSE;
-            } else {
-                $return["msgServer"] = "Simpan Data Permissions Berhasil.";
-                $return["success"] = TRUE;
-            }
-        }
-        echo json_encode($return);
+
+        return back()->with('success', 'Izin ditambahkan untuk Owner dan Admin.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Permission $permission)
-    {
-        Gate::authorize('read konfigurasi/permissions');
-
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        Gate::authorize('update konfigurasi/permissions');
-
-        //
-        $role = Permission::find($id);
-        return response()->json($role);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Permission $permission)
-    {
-        Gate::authorize('update konfigurasi/permissions');
-
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Permission $permission)
     {
         Gate::authorize('delete konfigurasi/permissions');
+        abort_unless($permission->guard_name === 'web', 404);
 
-        Permission::find($id)->delete();
-        if (response() === false) {
-            $return["msgServer"] = "Hapus Data Permissions Gagal.";
-            $return["success"] = false;
-        } else {
-            $return["msgServer"] = "Hapus Data Permissions Berhasil.";
-            $return["success"] = true;
-        }
-        echo json_encode($return);
+        DB::transaction(function () use ($permission) {
+            $permission = Permission::lockForUpdate()->findOrFail($permission->id);
+            abort_if(AccessCatalog::names()->contains($permission->name), 403);
+            abort_if(DB::table('navigations')->get(['url', 'required_permission'])->contains(fn ($menu) =>
+                $menu->required_permission === $permission->name || 'read '.trim($menu->url, '/') === $permission->name
+            ), 403);
+
+            $permission->delete();
+        }, 3);
+
+        return back()->with('success', 'Izin manual dihapus.');
     }
 }

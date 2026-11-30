@@ -21,7 +21,6 @@ use App\Http\Controllers\Admin\ReviewAdminController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\KategoriAkunController;
-use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\KategoriGameController;
 use App\Http\Controllers\ListJokiController;
 use App\Http\Controllers\MasterCharacterController;
@@ -30,7 +29,6 @@ use App\Http\Controllers\MenuController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\PerusahaanController;
 use App\Http\Controllers\PesananController;
-use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SalesController;
@@ -117,10 +115,14 @@ require __DIR__ . '/auth.php';
 
 Route::middleware(['auth', EnsureDeveloperTools::class])->group(function () {
     Route::prefix('konfigurasi')->group(function () {
-        Route::resource('/role', RoleController::class);
-        Route::resource('/permissions', PermissionController::class);
-        Route::resource('/menu', MenuController::class);
-        Route::resource('/akses-role', AksesRoleController::class);
+        Route::resource('role', RoleController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::post('permissions/sinkronkan', [PermissionController::class, 'sync'])->name('permissions.sync');
+        Route::resource('permissions', PermissionController::class)->only(['index', 'store', 'destroy']);
+        Route::post('menu/urutan', [MenuController::class, 'reorder'])->name('menu.reorder');
+        Route::resource('menu', MenuController::class)->only(['index', 'store', 'update', 'destroy']);
+        Route::get('akses-role', [AksesRoleController::class, 'index'])->name('akses-role.index');
+        Route::post('akses-role/{role}/pratinjau', [AksesRoleController::class, 'preview'])->name('akses-role.preview');
+        Route::put('akses-role/{role}', [AksesRoleController::class, 'update'])->name('akses-role.update');
     });
     Route::post('role/store', [RoleController::class, 'store']);
 });
@@ -140,13 +142,13 @@ Route::middleware(['auth', 'staff'])->group(
                         Route::get('konfirmasi', 'confirm')->name('confirm');
                         Route::post('/', 'store')->name('store');
                         Route::post('{user}/reset-password', 'sendResetLink')->name('reset-password');
+                        Route::patch('{user}/role', 'updateRole')->name('role');
+                        Route::delete('{user}', 'destroy')->name('destroy');
                         Route::patch('{user}/status', 'updateStatus')->name('status');
                         Route::post('{user}/reset-2fa', 'resetTwoFactor')->name('reset-two-factor');
                     });
                 });
         });
-        Route::resource('/master/produk', ProdukController::class);
-        Route::resource('/master/kategori-produk', KategoriController::class);
         //neww
         Route::resource('/game/kategori-game', KategoriGameController::class);
         Route::resource('/game/master-game-akun', KategoriAkunController::class);
@@ -199,9 +201,9 @@ Route::middleware(['auth', 'staff'])->group(
         Route::post('cx/reviews/{review}/reply', [ReviewAdminController::class, 'reply'])->name('admin.reviews.reply');
 
         // LOG AKTIVITAS — hanya Superuser/Administrator
-        Route::get('konfigurasi/activity-log', [ActivityLogController::class, 'index'])->name('activity-log.index');
+        Route::get('konfigurasi/activity-log', [ActivityLogController::class, 'index'])
+            ->middleware(EnsureDeveloperTools::class)->name('activity-log.index');
 
-        Route::get('/produk/list', [ProdukController::class, 'listProduk'])->name('produk.list');
 
         // FINANCE ROUTES
         Route::prefix('finance')->name('finance.')->group(function () {

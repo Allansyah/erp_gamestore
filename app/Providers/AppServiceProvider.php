@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use App\Support\AccessCatalog;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 
@@ -36,17 +38,26 @@ class AppServiceProvider extends ServiceProvider
         // Aturan password bawaan (daftar/ganti/reset): min 8, huruf + angka. Admin lebih ketat lewat PasswordRules::for().
         \Illuminate\Validation\Rules\Password::defaults(fn () => \App\Support\PasswordRules::standard());
 
+        Event::listen([
+            'eloquent.created: '.\App\Models\Permission::class,
+            'eloquent.created: '.\Spatie\Permission\Models\Permission::class,
+        ], function ($permission) {
+            if ($permission->guard_name === 'web') {
+                AccessCatalog::grantFullAccess($permission->id);
+            }
+        });
+
         Gate::before(function ($user, string $ability) {
-            if ($ability === 'manage developer-tools') {
-                return null;
+            if ($ability === 'delete konfigurasi/activity-log') {
+                return false;
             }
 
-            if (preg_match('~^(?:read|create|update|delete) konfigurasi/(?:role|permissions|menu|akses-role)$~', $ability)) {
-                // Owner (opsi B 30-11-2026) atau akun dengan izin developer
-                return $user->hasRole('Superuser') || $user->can('manage developer-tools');
+            if (preg_match('~^(?:read|create|update|delete) konfigurasi(?:/|$)~', $ability)
+                && $user->getRoleNames()->diff(['Joki', 'Customer'])->isEmpty()) {
+                return false;
             }
 
-            return $user->hasRole('Superuser') ? true : null;
+            return $ability !== 'manage developer-tools' && $user->hasRole('Superuser') ? true : null;
         });
     }
 }
