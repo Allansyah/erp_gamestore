@@ -257,6 +257,8 @@
                     <script src="{{ url('assets/plugins/global/plugins.bundle.js') }}"></script>
                     <script src="{{ url('assets/js/scripts.bundle.js') }}"></script>
                     <!--end::Global Javascript Bundle-->
+                    {{-- Toast global admin. Alert panduan/peringatan permanen pakai data-alert-static atau .alert-permanent; alert di form/.modal/.card-body tidak diubah. --}}
+                    @include('layouts.partials.admin-toast')
                     @stack('js')
 </body>
 <!--end::Body-->
