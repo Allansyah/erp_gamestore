@@ -3,96 +3,118 @@
 namespace App\DataTables;
 
 use App\Models\AkunGame;
-use Illuminate\Database\Eloquent\Builder as QueryBuilder;
+use App\Services\Stock\StockAccounts;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Str;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Services\DataTable;
-use Illuminate\Support\Str;
 
 class AkunGameDataTable extends DataTable
 {
-    public function dataTable(QueryBuilder $query): EloquentDataTable
+    public function ajax(): JsonResponse
     {
-        return (new EloquentDataTable($query))
-            ->addIndexColumn()
-            ->addColumn('image_display', function ($row) {
-                if ($row->image_url) {
-                    return '<img src="' . $row->image_url . '" class="img-thumbnail" width="50" height="50" style="object-fit: cover; border-radius: 8px;">';
-                }
-                return '<span class="text-muted">-</span>';
-            })
-            ->addColumn('judul_display', function ($row) {
-                return $row->judul ? '<span title="' . e($row->judul) . '">' . Str::limit($row->judul, 50) . '</span>' : '-';
-            })
-            ->addColumn('unique_code_display', function ($row) {
-                return '<span class="badge badge-dark font-mono">' . e($row->unique_code) . '</span>';
-            })
-            ->addColumn('game', fn($row) => $row->game->name ?? '-')
-            ->addColumn('harga_jual_format', function ($row) {
-                return 'Rp ' . number_format($row->harga_jual, 0, ',', '.');
-            })
-            ->addColumn('status_display', function ($row) {
-                $badgeClass = $row->status === 'ready' ? 'success' : ($row->status === 'sold' ? 'danger' : 'warning');
-                return '<span class="badge badge-light-' . $badgeClass . '">' . ucfirst($row->status) . '</span>';
-            })
-            ->addColumn('action', function ($row) {
-                $btn = '<button class="btn btn-sm btn-primary edit me-1" data-id="' . $row->id . '" title="Edit"><i class="fas fa-edit"></i></button>';
-                $btn .= '<button class="btn btn-sm btn-info detail me-1" data-id="' . $row->id . '" title="Detail"><i class="fas fa-eye"></i></button>';
-                if ($row->status === 'ready') {
-                    $btn .= '<button class="btn btn-sm btn-warning sold me-1" data-id="' . $row->id . '" title="Terjual"><i class="fas fa-tag"></i></button>';
-                }
-                $btn .= '<button class="btn btn-sm btn-danger delete" data-id="' . $row->id . '" title="Hapus"><i class="fas fa-trash"></i></button>';
-                return $btn;
-            })
-            ->rawColumns(['image_display', 'judul_display', 'status_display', 'unique_code_display', 'action']);
+        $request = $this->request();
+        $columns = [
+            ['data' => 'image_display'],
+            ['data' => 'unique_code', 'searchable' => 'true', 'orderable' => 'true'],
+            ['data' => 'judul_display', 'name' => 'judul', 'searchable' => 'true', 'orderable' => 'true'],
+            ['data' => 'game_name'],
+            ['data' => 'harga_jual_format', 'name' => 'harga_jual', 'orderable' => 'true'],
+            ['data' => 'profit_display'],
+            ['data' => 'status_display'],
+            ['data' => 'location'],
+            ['data' => 'action'],
+        ];
+        $sort = $request->integer('order.0.column', 1);
+        $direction = $request->input('order.0.dir') === 'asc' ? 'asc' : 'desc';
+        $search = $request->input('search.value');
+
+        $request->merge([
+            'columns' => array_map(fn ($column) => $column + ['searchable' => 'false', 'orderable' => 'false'], $columns),
+            'order' => [['column' => isset($columns[$sort]['orderable']) ? $sort : 1, 'dir' => $direction]],
+            'search' => ['value' => is_string($search) ? Str::limit(trim($search), 255, '') : ''],
+            'start' => max(0, $request->integer('start')),
+            'length' => min(50, max(1, $request->integer('length', 15))),
+            'draw' => $request->integer('draw'),
+        ]);
+
+        return parent::ajax();
     }
 
-    public function query(AkunGame $model): QueryBuilder
+    public function dataTable(Builder $query): EloquentDataTable
     {
-        $query = $model->with(['game'])->newQuery();
+        return (new EloquentDataTable($query))
+            ->addColumn('image_display', fn (AkunGame $row) => $row->image_url
+                ? '<img src="'.e($row->image_url).'" class="rounded object-fit-cover" width="44" height="44" loading="lazy" alt="">'
+                : '<span class="text-muted">—</span>')
+            ->addColumn('judul_display', fn (AkunGame $row) => Str::limit($row->judul ?? '—', 60))
+            ->addColumn('game_name', fn (AkunGame $row) => $row->game?->name ?? '—')
+            ->addColumn('harga_jual_format', fn (AkunGame $row) => 'Rp '.number_format($row->harga_jual, 0, ',', '.'))
+            ->addColumn('profit_display', function (AkunGame $row) {
+                $color = $row->stockProfit() < 0 ? 'text-danger' : 'text-success';
+                $margin = $row->stockMargin();
+                $label = 'Rp '.number_format($row->stockProfit(), 0, ',', '.');
+                $percent = $margin === null ? '—' : number_format($margin, 1, ',', '.').'%';
 
-        // Filter berdasarkan game_id (dari request)
-        if (request()->filled('game_id')) {
-            $query->where('game_id', request()->game_id);
+                return '<span class="'.$color.' fw-semibold">'.$label.'</span><small class="d-block '.$color.'">'.$percent.'</small>';
+            })
+            ->addColumn('status_display', function (AkunGame $row) {
+                [$label, $color] = StockAccounts::STATUSES[$row->stockStatus()];
+                $visibility = $row->is_active ? 'Tampil' : 'Sembunyi';
+
+                return '<span class="badge badge-light-'.$color.'">'.$label.'</span><small class="d-block text-muted mt-1">'.$visibility.'</small>';
+            })
+            ->addColumn('location', fn (AkunGame $row) => $row->simpan?->name ?? '—')
+            ->addColumn('action', fn (AkunGame $row) => view('master.master-stock-akun.actions', ['akun' => $row])->render())
+            ->with('summary', fn () => $this->summary())
+            ->only(['image_display', 'unique_code', 'judul_display', 'game_name', 'harga_jual_format', 'profit_display',
+                'status_display', 'location', 'action'])
+            ->rawColumns(['image_display', 'profit_display', 'status_display', 'action']);
+    }
+
+    public function query(AkunGame $model): Builder
+    {
+        $request = request();
+        $query = $model->newQuery()->select([
+            'id', 'game_id', 'server_id', 'simpan_id', 'judul', 'unique_code', 'image',
+            'status', 'quarantined_at', 'is_active', 'harga_beli', 'harga_jual',
+        ])->with(['game:id,name', 'simpan:id,name']);
+
+        foreach (['game_id', 'server_id', 'is_active'] as $field) {
+            $value = filter_var($request->input($field), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+            if ($request->filled($field) && $value !== null) {
+                $query->where($field, $value);
+            }
         }
-        // Filter berdasarkan status (dari request)
-        if (request()->filled('status')) {
-            $query->where('status', request()->status);
+
+        $status = $request->input('status');
+        if ($status === 'quarantine') {
+            $query->whereNotNull('quarantined_at');
+        } elseif (in_array($status, ['ready', 'pending', 'sold'], true)) {
+            $query->where('status', $status)->whereNull('quarantined_at');
+        }
+
+        foreach (['harga_min' => '>=', 'harga_max' => '<='] as $field => $operator) {
+            $price = filter_var($request->input($field), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+            if ($price !== null && $request->filled($field)) {
+                $query->where('harga_jual', $operator, $price);
+            }
         }
 
         return $query;
     }
 
-    public function html()
+    private function summary(): array
     {
-        return $this->builder()
-            ->setTableId('akun-game-table')
-            ->columns($this->getColumns())
-            ->minifiedAjax()
-            ->orderBy(1)
-            ->parameters([
-                'scrollX' => true,
-                'responsive' => false,
-                'pageLength' => 10,
-                'lengthMenu' => [[10, 25, 50, -1], [10, 25, 50, "All"]]
-            ]);
-    }
+        $summary = AkunGame::query()->selectRaw("
+            COUNT(CASE WHEN status = 'ready' AND quarantined_at IS NULL THEN 1 END) AS ready,
+            COUNT(CASE WHEN status = 'pending' AND quarantined_at IS NULL THEN 1 END) AS pending,
+            COUNT(CASE WHEN status = 'sold' AND quarantined_at IS NULL THEN 1 END) AS sold,
+            COUNT(quarantined_at) AS quarantine,
+            COALESCE(SUM(CASE WHEN status = 'ready' AND quarantined_at IS NULL THEN harga_jual END), 0) AS ready_value
+        ")->toBase()->first();
 
-    protected function getColumns()
-    {
-        return [
-            ['data' => 'DT_RowIndex', 'title' => 'No', 'className' => 'text-center', 'width' => '50', 'orderable' => false, 'searchable' => false],
-            ['data' => 'image_display', 'title' => 'Gambar', 'orderable' => false, 'searchable' => false, 'width' => '80'],
-            ['data' => 'judul_display', 'name' => 'judul', 'title' => 'Judul', 'orderable' => true, 'searchable' => true, 'width' => '200'],
-            ['data' => 'unique_code_display', 'name' => 'unique_code', 'title' => 'Kode Akun', 'orderable' => true, 'searchable' => true, 'width' => '150'],
-            ['data' => 'game', 'name' => 'game.name', 'title' => 'Game', 'orderable' => true, 'searchable' => true, 'width' => '120'],
-            ['data' => 'harga_jual_format', 'name' => 'harga_jual', 'title' => 'Harga Jual', 'orderable' => true, 'searchable' => false, 'width' => '120'],
-            ['data' => 'status_display', 'title' => 'Status', 'orderable' => false, 'searchable' => false, 'width' => '100'],
-            ['data' => 'action', 'title' => 'Aksi', 'orderable' => false, 'searchable' => false, 'className' => 'text-center', 'width' => '120'],
-        ];
-    }
-
-    protected function filename(): string
-    {
-        return 'AkunGame_' . date('YmdHis');
+        return (array) $summary;
     }
 }

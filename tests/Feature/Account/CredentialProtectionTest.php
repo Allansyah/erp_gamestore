@@ -54,7 +54,7 @@ class CredentialProtectionTest extends TestCase
         $owner->assignRole('Superuser');
         $akun = $this->akun();
 
-        $this->actingAs($owner)->getJson("/jual/my-account/{$akun->id}")
+        $this->actingAs($owner)->postJson(route('stock.credentials', $akun))
             ->assertOk()->assertJsonPath('password', self::SECRET);
 
         $log = DB::table('activity_log')->where('log_name', 'kredensial')->first();

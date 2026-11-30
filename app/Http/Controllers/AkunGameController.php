@@ -3,17 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\DataTables\AkunGameDataTable;
+use App\Http\Requests\Stock\StoreAkunGameRequest;
+use App\Http\Requests\Stock\UpdateAkunGameRequest;
 use App\Models\AkunGame;
 use App\Models\KategoriGame;
-use App\Models\KategoriAkun;
-use App\Models\ServerGame;
-use App\Models\MasterCharacter;
 use App\Models\MasterSimpan;
+use App\Models\ServerGame;
+use App\Services\Stock\StockAccounts;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AkunGameController extends Controller
@@ -22,216 +22,148 @@ class AkunGameController extends Controller
     {
         Gate::authorize('read jual/my-account');
 
-        $title = "Stock Akun Game";
-        $games = KategoriGame::where('is_active', 1)->get();
-        $profiles = MasterSimpan::where('is_active', 1)->get();
+        if (request()->ajax() && request()->wantsJson()) {
+            return $dataTable->ajax();
+        }
 
-        return $dataTable->render('master.master-stock-akun.list-akun-game', compact('title', 'games', 'profiles'));
+        return view('master.master-stock-akun.list-akun-game', [
+            'title' => 'Stok Akun Game',
+            'games' => KategoriGame::orderBy('name')->get(['id', 'name', 'is_active']),
+            'servers' => ServerGame::orderBy('name')->get(['id', 'name', 'kategori_game_id']),
+            'profiles' => MasterSimpan::orderBy('name')->get(['id', 'name']),
+            'statuses' => StockAccounts::STATUSES,
+        ]);
     }
 
-    public function getGameDetails($gameId)
+    public function options(KategoriGame $game)
     {
         Gate::authorize('read jual/my-account');
-
-        $types = KategoriAkun::where('game_id', $gameId)->where('is_active', 1)->get(['id', 'nama_tipe']);
-        $servers = ServerGame::where('kategori_game_id', $gameId)->where('is_active', 1)->get(['id', 'name']);
-        $characters = MasterCharacter::where('game_id', $gameId)->where('is_active', 1)->get(['id', 'name', 'rarity']);
+        abort_unless($game->is_active, 404);
 
         return response()->json([
-            'types' => $types,
-            'servers' => $servers,
-            'characters' => $characters
+            'types' => $game->kategoriAkun()->where('is_active', true)->orderBy('nama_tipe')->get(['id', 'nama_tipe']),
+            'servers' => $game->servers()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'characters' => $game->characters()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'rarity']),
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreAkunGameRequest $request, StockAccounts $stock)
+    {
+        try {
+            $akun = $stock->serializeEmailWrites(fn () => $stock->create($request->validated(), $request->file('image')));
+        } catch (LockTimeoutException) {
+            return $this->failed($request, 'Stok sedang disimpan. Coba lagi sebentar.');
+        }
+
+        return $this->saved($request, 'Akun berhasil ditambahkan.', [
+            'id' => $akun->id,
+            'add_another' => $request->boolean('add_another'),
+        ]);
+    }
+
+    public function update(UpdateAkunGameRequest $request, AkunGame $akun, StockAccounts $stock)
+    {
+        try {
+            $stock->update($akun, $request->validated(), $request->file('image'));
+        } catch (ValidationException $e) {
+            $request->session()->flash('error', $e->getMessage());
+            if ($request->expectsJson()) {
+                throw $e;
+            }
+
+            return back()->withErrors($e->errors());
+        } catch (LockTimeoutException) {
+            return $this->failed($request, 'Stok sedang disimpan. Coba lagi sebentar.');
+        }
+
+        return $this->saved($request, 'Perubahan akun berhasil disimpan.');
+    }
+
+    public function edit(AkunGame $akun)
+    {
+        Gate::authorize('update jual/my-account');
+
+        return response()->json($akun->only([
+            'id', 'unique_code', 'image_url', 'judul', 'game_id', 'kategori_akun_id', 'server_id',
+            'simpan_id', 'level', 'gender', 'is_active', 'tanggal_beli',
+            'deskripsi', 'catatan',
+        ]) + [
+            'harga_beli' => (string) $akun->harga_beli,
+            'harga_jual' => (string) $akun->harga_jual,
+            'status' => $akun->stockStatus(),
+            'values_locked' => $akun->stockValuesLocked(),
+            'has_email' => filled($akun->email),
+            'email_masked' => StockAccounts::maskEmail($akun->email),
+            'has_password' => filled($akun->password),
+            'has_email_password' => filled($akun->email_password),
+            'type' => $akun->kategoriAkun?->only(['id', 'nama_tipe']),
+            'server' => $akun->server?->only(['id', 'name']),
+            'characters' => $akun->characters->map->only(['id', 'name', 'rarity']),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    public function credentials(Request $request, AkunGame $akun)
+    {
+        Gate::authorize('update jual/my-account');
+
+        $credentials = $akun->only(StockAccounts::CREDENTIALS);
+        activity('kredensial')->performedOn($akun)->causedBy($request->user())->log('admin membuka kredensial');
+
+        return response()->json($credentials)->header('Cache-Control', 'no-store');
+    }
+
+    public function duplicate(Request $request, AkunGame $akun, StockAccounts $stock)
     {
         Gate::authorize('create jual/my-account');
-
-        $request->validate([
-            'game_id' => 'required',
-            'harga_jual' => 'required|integer',
-            'gender' => 'nullable|in:male,female,other',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', // Validasi gambar
-            'judul' => 'nullable|string|max:255', // TAMBAHKAN VALIDASI
-
-        ]);
-
-        $data = $request->except(['_token', 'mode_form', 'character_ids', 'image', 'quarantined_at', 'secured_at', 'secured_by']);
-        $data['deskripsi'] = $request->deskripsi;
-        $data['catatan'] = $request->catatan;
-        $data['judul'] = $request->judul; // TAMBAHKAN INI
-
-        $data['is_rated'] = $request->has('is_rated');
-        $data['is_active'] = $request->has('is_active');
-
-        // Handle upload gambar
-        if ($request->mode_form === 'Tambah' && $request->hasFile('image')) {
-            $file = $request->file('image');
-            $fileName = 'akun_' . time() . '_' . Str::random(10) . '.' . $file->getClientOriginalExtension();
-            $file->storeAs('master-akun', $fileName, 'public');
-            $data['image'] = $fileName;
-        }
-
-        if ($request->mode_form === 'Tambah') {
-            $akun = AkunGame::create($data);
-            if ($request->filled('character_ids')) {
-                $akun->characters()->sync($request->character_ids);
-            }
-            $msg = 'Akun berhasil ditambahkan';
-        } else {
-            DB::transaction(function () use ($request, $data) {
-                $akun = AkunGame::whereKey($request->id)->lockForUpdate()->firstOrFail();
-                if ($akun->quarantined_at && ($data['status'] ?? 'sold') !== 'sold') {
-                    throw ValidationException::withMessages(['status' => 'Akun sedang dikarantina. Selesaikan pengamanan akun dari menu Refund sebelum mengubah status.']);
-                }
-
-                // Handle update gambar
-                if ($request->hasFile('image')) {
-                    // Hapus gambar lama jika ada
-                    if ($akun->image && Storage::disk('public')->exists('master-akun/' . $akun->image)) {
-                        Storage::disk('public')->delete('master-akun/' . $akun->image);
-                    }
-                    $file = $request->file('image');
-                    $fileName = 'akun_' . time() . '_' . Str::random(10) . '.' . $file->getClientOriginalExtension();
-                    $file->storeAs('master-akun', $fileName, 'public');
-                    $data['image'] = $fileName;
-                }
-
-                // Handle hapus gambar via checkbox
-                if ($request->has('delete_image') && $request->delete_image == '1') {
-                    if ($akun->image && Storage::disk('public')->exists('master-akun/' . $akun->image)) {
-                        Storage::disk('public')->delete('master-akun/' . $akun->image);
-                    }
-                    $data['image'] = null;
-                }
-
-                $akun->update($data);
-                if ($request->filled('character_ids')) {
-                    $akun->characters()->sync($request->character_ids);
-                } else {
-                    $akun->characters()->sync([]);
-                }
-            });
-            $msg = 'Akun berhasil diupdate';
-        }
-
-        return response()->json(['success' => true, 'message' => $msg]);
-    }
-
-    public function edit($id)
-    {
-        Gate::authorize('update jual/my-account');
-        $akun = AkunGame::with(['characters'])->findOrFail($id);
-        // ACC-03: catat akses kredensial (tanpa nilai rahasia)
-        activity('kredensial')->performedOn($akun)->causedBy(auth()->user())->log('admin membuka kredensial (edit)');
-
-        // Tambahkan image_url ke response
-        return response()->json([
-            'id' => $akun->id,
-            'unique_code' => $akun->unique_code,
-            'image' => $akun->image,
-            'image_url' => $akun->image_url,
-            'judul' => $akun->judul, // TAMBAHKAN INI
-
-            'game_id' => $akun->game_id,
-            'kategori_akun_id' => $akun->kategori_akun_id,
-            'server_id' => $akun->server_id,
-            'simpan_id' => $akun->simpan_id,
-            'email' => $akun->email,
-            'password' => $akun->password,
-            'email_password' => $akun->email_password,
-            'level' => $akun->level,
-            'gender' => $akun->gender,
-            'harga_beli' => $akun->harga_beli,
-            'harga_jual' => $akun->harga_jual,
-            'status' => $akun->status,
-            'is_rated' => $akun->is_rated,
-            'is_active' => $akun->is_active,
-            'tanggal_beli' => $akun->tanggal_beli,
-            'deskripsi' => $akun->deskripsi,
-            'catatan' => $akun->catatan,
-            'characters' => $akun->characters,
-        ]);
-    }
-
-    public function updateStatusSold($id)
-    {
         Gate::authorize('update jual/my-account');
 
-        $akun = AkunGame::findOrFail($id);
-        $akun->status = 'sold';
-        $akun->sold_at = now();
-        $akun->save();
+        $copy = DB::transaction(function () use ($akun, $stock) {
+            $source = AkunGame::whereKey($akun->id)->lockForUpdate()->firstOrFail();
+            $data = $source->only([
+                'judul', 'game_id', 'kategori_akun_id', 'server_id', 'level', 'gender', 'deskripsi',
+                'harga_beli', 'harga_jual',
+            ]);
+            $data['character_ids'] = $source->characters()->pluck('master_character.id')->all();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Akun berhasil ditandai terjual'
-        ]);
+            return $stock->create($data);
+        }, 3);
+
+        return $this->saved($request, 'Draf duplikat dibuat. Lengkapi data sebelum ditampilkan.', ['id' => $copy->id], $copy->id);
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, AkunGame $akun)
     {
         Gate::authorize('delete jual/my-account');
 
-        $akun = AkunGame::findOrFail($id);
+        $deleted = DB::transaction(function () use ($akun) {
+            $locked = AkunGame::whereKey($akun->id)->lockForUpdate()->firstOrFail();
+            if ($locked->stockValuesLocked() || $locked->sold_at || $locked->transactions()->exists()) {
+                return false;
+            }
 
-        // SEC-06: akun yang pernah ditransaksikan tidak boleh dihapus permanen
-        if ($akun->transactions()->exists()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Akun memiliki riwayat transaksi dan tidak bisa dihapus. Nonaktifkan saja.',
-            ], 422);
-        }
+            return $locked->delete();
+        }, 3);
 
-        $akun->characters()->sync([]);
-
-        // Hapus gambar jika ada
-        if ($akun->image && Storage::disk('public')->exists('master-akun/' . $akun->image)) {
-            Storage::disk('public')->delete('master-akun/' . $akun->image);
-        }
-
-        $akun->forceDelete();
-
-        return response()->json(['success' => true, 'message' => 'Akun berhasil dihapus permanen']);
+        return $deleted
+            ? $this->saved($request, 'Akun berhasil diarsipkan.')
+            : $this->failed($request, 'Akun dipesan, terjual, dikarantina, atau memiliki riwayat transaksi. Sembunyikan akun dari katalog.');
     }
 
-    public function show($id)
+    private function saved(Request $request, string $message, array $data = [], ?int $edit = null)
     {
-        Gate::authorize('read jual/my-account');
+        $request->session()->flash('success', $message);
 
-        $akun = AkunGame::with(['game', 'kategoriAkun', 'server', 'simpan', 'characters'])->findOrFail($id);
-        activity('kredensial')->performedOn($akun)->causedBy(auth()->user())->log('admin membuka kredensial (detail)');
+        return $request->expectsJson()
+            ? response()->json($data + ['success' => true, 'message' => $message])
+            : redirect()->route('my-account.index', $edit === null ? [] : ['id' => $edit]);
+    }
 
-        return response()->json([
-            'id' => $akun->id,
-            'unique_code' => $akun->unique_code,
-            'image_url' => $akun->image_url,
-            'judul' => $akun->judul, // TAMBAHKAN INI
-            'game' => $akun->game ? $akun->game->name : null,
-            'kategori_akun' => $akun->kategoriAkun ? $akun->kategoriAkun->nama_tipe : null,
-            'server' => $akun->server ? $akun->server->name : null,
-            'simpan' => $akun->simpan ? $akun->simpan->nama_profile : null,
-            'email' => $akun->email,
-            'password' => $akun->password,
-            'email_password' => $akun->email_password,
-            'level' => $akun->level,
-            'gender' => $akun->gender,
-            'harga_beli' => $akun->harga_beli,
-            'harga_jual' => $akun->harga_jual,
-            'status' => $akun->status,
-            'is_rated' => $akun->is_rated,
-            'is_active' => $akun->is_active,
-            'tanggal_beli' => $akun->tanggal_beli,
-            'deskripsi' => $akun->deskripsi,
-            'catatan' => $akun->catatan,
-            'characters' => $akun->characters->map(function ($char) {
-                return [
-                    'id' => $char->id,
-                    'name' => $char->name,
-                    'rarity' => $char->rarity,
-                ];
-            }),
-        ]);
+    private function failed(Request $request, string $message)
+    {
+        $request->session()->flash('error', $message);
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message], 422)
+            : back();
     }
 }

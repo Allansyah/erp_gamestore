@@ -81,15 +81,41 @@ class AkunGame extends Model
      */
     public function scopeForCatalog($query)
     {
-        return $query->whereIn('status', ['ready', 'pending'])
+        return $query->visibleInCatalog()->whereIn('status', ['ready', 'pending'])
             ->with(['game', 'kategoriAkun', 'server', 'characters', 'pendingTransaction:id,akun_game_id,status,expired_at'])
             ->orderByRaw("CASE WHEN status = 'ready' THEN 0 ELSE 1 END");
     }
 
-        public function isPurchasable(): bool
+    public function scopeVisibleInCatalog($query)
+    {
+        return $query->where('is_active', true)->whereNull('quarantined_at');
+    }
+
+    public function isPurchasable(): bool
     {
         return $this->status === 'ready';
     }
+
+    public function stockStatus(): string
+    {
+        return $this->quarantined_at ? 'quarantine' : $this->status;
+    }
+
+    public function stockValuesLocked(): bool
+    {
+        return $this->stockStatus() !== 'ready';
+    }
+
+    public function stockProfit(): int|float
+    {
+        return $this->harga_jual - $this->harga_beli;
+    }
+
+    public function stockMargin(): ?float
+    {
+        return $this->harga_jual > 0 ? 100 * ($this->stockProfit() / $this->harga_jual) : null;
+    }
+
     // Method untuk menandai akun sebagai terjual
     public function markAsSold()
     {
@@ -118,16 +144,10 @@ class AkunGame extends Model
         $game = KategoriGame::find($gameId);
         $tipeAkun = KategoriAkun::find($kategoriAkunId);
 
-        $gameCode = $game ? $game->code : 'UNKNOWN';
-        $tipeCode = $tipeAkun ? $tipeAkun->kode_kategori : 'UNKNOWN';
-
-        $random = Str::upper(Str::random(12));
-        $uniqueCode = $gameCode . '-' . $tipeCode . '-' . $random;
-
-        while (self::where('unique_code', $uniqueCode)->exists()) {
-            $random = Str::upper(Str::random(12));
-            $uniqueCode = $gameCode . '-' . $tipeCode . '-' . $random;
-        }
+        $prefix = mb_substr(($game?->code ?? 'UNKNOWN').'-'.($tipeAkun?->kode_kategori ?? 'UNKNOWN'), 0, 37);
+        do {
+            $uniqueCode = $prefix.'-'.Str::upper(Str::random(12));
+        } while (self::withTrashed()->where('unique_code', $uniqueCode)->exists());
 
         return $uniqueCode;
     }
@@ -140,8 +160,8 @@ class AkunGame extends Model
             }
         });
 
-        // Hapus gambar saat akun dihapus
-        static::deleting(function ($akun) {
+        // Simpan foto bersama stok yang diarsipkan.
+        static::forceDeleted(function ($akun) {
             if ($akun->image && Storage::disk('public')->exists('master-akun/' . $akun->image)) {
                 Storage::disk('public')->delete('master-akun/' . $akun->image);
             }
