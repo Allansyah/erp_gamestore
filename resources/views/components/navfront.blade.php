@@ -58,7 +58,7 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
                 </a>
                 @auth
-                    <a href="{{ route('notifications.index') }}" data-notif-trigger aria-controls="storefront-notifications" class="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Notifikasi">
+                    <a href="{{ route('notifications.index') }}" data-notif-trigger aria-controls="storefront-notifications" aria-expanded="false" class="relative p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5" aria-label="Notifikasi">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
@@ -119,7 +119,7 @@
                     </svg>
                 </a>
                 @auth
-                    <a href="{{ route('notifications.index') }}" data-notif-trigger aria-controls="storefront-notifications" class="relative px-1.5 py-2 min-[432px]:px-2 text-slate-300" aria-label="Notifikasi">
+                    <a href="{{ route('notifications.index') }}" data-notif-trigger aria-controls="storefront-notifications" aria-expanded="false" class="relative px-1.5 py-2 min-[432px]:px-2 text-slate-300" aria-label="Notifikasi">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
                         <span data-notif-count class="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center" @if(!$unreadNotif) hidden style="display:none" @endif>{{ $unreadNotif > 99 ? '99+' : $unreadNotif }}</span>
                     </a>
@@ -177,9 +177,43 @@
         </div>
     </div>
     @auth
-        <div id="storefront-notifications" popover hidden class="m-0 rounded-lg border border-white/10 bg-navy-950 p-3 text-sm text-slate-100 shadow-lg">
-            <ul data-notif-list class="m-0 list-none divide-y divide-white/10 p-0"></ul>
-            <a href="{{ route('notifications.index') }}" class="mt-2 inline-block text-teal-300">Semua notifikasi</a>
+        <div id="storefront-notifications" popover hidden
+            class="m-0 w-[min(22.5rem,calc(100vw-1rem))] rounded-2xl border border-white/10 bg-navy-900 text-sm text-slate-100 shadow-2xl">
+            <div class="flex max-h-[min(70vh,32rem)] flex-col overflow-hidden rounded-2xl">
+            <div class="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+                <div class="flex min-w-0 items-center gap-2">
+                    <svg class="h-4 w-4 shrink-0 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                    <h2 class="truncate text-sm font-extrabold text-white">Notifikasi</h2>
+                    <span data-notif-count class="rounded-full bg-teal-500/15 px-2 py-0.5 text-[11px] font-bold text-teal-300" @if(!$unreadNotif) hidden style="display:none" @endif>{{ $unreadNotif > 99 ? '99+' : $unreadNotif }}</span>
+                </div>
+                <button type="button" data-notif-read-all data-read-all-url="{{ route('notifications.read-all') }}"
+                    class="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-bold text-teal-300 transition hover:text-teal-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400">
+                    Tandai semua dibaca
+                </button>
+            </div>
+            <div class="max-h-[min(60vh,24rem)] overflow-y-auto overscroll-contain">
+                <ul data-notif-list class="m-0 list-none divide-y divide-white/5 p-0">
+                    @for ($i = 0; $i < 3; $i++)
+                        <li data-notif-skeleton class="flex animate-pulse gap-3 px-4 py-4" aria-hidden="true">
+                            <span class="h-9 w-9 shrink-0 rounded-full bg-white/10"></span>
+                            <span class="flex-1 space-y-2 py-1">
+                                <span class="block h-3 w-2/3 rounded bg-white/10"></span>
+                                <span class="block h-2.5 w-full rounded bg-white/5"></span>
+                                <span class="block h-2.5 w-4/5 rounded bg-white/5"></span>
+                            </span>
+                        </li>
+                    @endfor
+                </ul>
+            </div>
+            <div class="border-t border-white/10 px-4 py-2">
+                <a href="{{ route('notifications.index') }}"
+                    class="inline-flex min-h-[44px] items-center text-xs font-bold text-teal-300 transition hover:text-teal-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400">
+                    Lihat semua notifikasi
+                </a>
+            </div>
+            </div>
         </div>
     @endauth
 </nav>

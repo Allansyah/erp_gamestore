@@ -38,9 +38,14 @@
                         @if ($order->payment_link)
                             <a href="{{ $order->payment_link }}" class="block text-center py-3 bg-teal-600 hover:bg-teal-500 rounded-lg font-black text-white">Bayar Sekarang</a>
                         @endif
-                        <form method="POST" action="{{ route('joki-orders.cancel', $order) }}" onsubmit="return confirm('Batalkan pesanan ini?')">
+                        <form method="POST" action="{{ route('joki-orders.cancel', $order) }}">
                             @csrf
-                            <button type="submit" class="w-full py-2 text-red-300 hover:underline font-bold">Batalkan Pesanan</button>
+                            <x-confirm-dialog title="Batalkan pesanan ini?"
+                                message="Pesanan joki akan dibatalkan dan pembayaran yang tertunda tidak diproses."
+                                confirm="Ya, batalkan" cancel="Kembali" tone="danger">
+                                <button type="submit"
+                                    class="inline-flex min-h-[44px] w-full items-center justify-center py-2 text-red-300 hover:underline font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">Batalkan Pesanan</button>
+                            </x-confirm-dialog>
                         </form>
                     @elseif ($order->status === 'awaiting_confirmation')
                         <p class="text-slate-300">Penjoki sudah mengirim bukti selesai. Periksa hasilnya, lalu konfirmasi atau ajukan komplain.

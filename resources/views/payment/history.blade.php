@@ -196,8 +196,11 @@
                       @endif
                       <form action="{{ route('payment.cancel', $trans->id) }}" method="POST" class="d-inline ms-1">
                         @csrf
-                        <button type="submit" class="btn-action btn-danger"
-                          onclick="return confirm('Batalkan pembelian akun ini?')">Batalkan</button>
+                        <x-confirm-dialog title="Batalkan pembelian akun ini?"
+                          message="Tagihan dibatalkan dan akun kembali ke katalog. Tidak ada dana yang ditarik."
+                          confirm="Ya, batalkan" cancel="Kembali" tone="danger">
+                          <button type="submit" class="btn-action btn-danger inline-flex min-h-[44px] items-center justify-center">Batalkan</button>
+                        </x-confirm-dialog>
                       </form>
                     @else
                       <span style="color: #3d4d66;">—</span>
