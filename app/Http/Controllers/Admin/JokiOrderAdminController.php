@@ -39,7 +39,9 @@ class JokiOrderAdminController extends Controller
         if ($request->filled('status')) {
             match ($request->status) {
                 'active' => $query->whereIn('status', JokiOrder::ACTIVE_ASSIGNMENT_STATUSES),
-                'unassigned' => $query->whereNull('assigned_user_id')->whereIn('status', ['queued', 'assigned', 'in_progress', 'disputed']),
+                'unassigned' => $query->where('payment_status', 'paid')->whereNull('assigned_user_id')
+                    ->whereIn('status', ['queued', 'assigned', 'in_progress', 'disputed']),
+                'overdue' => $query->overdueEstimate(),
                 default => $query->where('status', $request->status),
             };
         }
@@ -91,8 +93,15 @@ class JokiOrderAdminController extends Controller
         $title = 'Order Joki ' . $order->order_number;
         $workers = $order->isManagedBy($request->user()) ? $this->assignableUsers() : collect();
         $refund = $order->isManagedBy($request->user()) ? $order->refundRequests()->first() : null;
+        $workerLoads = $workers->isEmpty() ? collect() : JokiOrder::query()
+            ->whereIn('assigned_user_id', $workers->modelKeys())
+            ->where('payment_status', 'paid')
+            ->whereIn('status', JokiOrder::ACTIVE_ASSIGNMENT_STATUSES)
+            ->whereKeyNot($order->id)
+            ->groupBy('assigned_user_id')->selectRaw('assigned_user_id, count(*) as total')
+            ->pluck('total', 'assigned_user_id');
 
-        return view('admin.joki-orders.show', compact('order', 'title', 'workers', 'refund'));
+        return view('admin.joki-orders.show', compact('order', 'title', 'workers', 'workerLoads', 'refund'));
     }
 
     public function assign(Request $request, JokiOrder $order)
@@ -115,6 +124,51 @@ class JokiOrderAdminController extends Controller
 
             return $this->run(fn () => $order->transition($to, $request->user(), $note, ['assigned_user_id' => $worker->id], 'assign'), 'Penjoki ditugaskan.');
         });
+    }
+
+    public function updateEstimate(Request $request, JokiOrder $order)
+    {
+        $this->authorizeManage();
+        $data = $request->validate([
+            'estimated_start_at' => ['bail', 'nullable', 'date_format:Y-m-d\TH:i'],
+            'estimated_finish_at' => ['bail', 'required', 'date_format:Y-m-d\TH:i', 'after:now'],
+            'estimate_reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        return $this->run(function () use ($order, $request, $data) {
+            DB::transaction(function () use ($order, $request, $data) {
+                $fresh = JokiOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+                if (! $fresh->canUpdateEstimate() || RefundService::openFor($fresh, lock: true)) {
+                    throw new DomainException('Estimasi hanya dapat diubah untuk pesanan lunas yang sedang menunggu atau dikerjakan.');
+                }
+
+                $start = $fresh->status === 'in_progress' ? $fresh->estimated_start_at
+                    : (isset($data['estimated_start_at']) ? \Illuminate\Support\Carbon::parse($data['estimated_start_at']) : null);
+                $finish = \Illuminate\Support\Carbon::parse($data['estimated_finish_at']);
+                if ($fresh->status !== 'in_progress' && (! $start || $start->isPast())) {
+                    throw new DomainException('Masukkan perkiraan waktu mulai yang belum lewat.');
+                }
+                if ($start && $finish->lte($start)) {
+                    throw new DomainException('Perkiraan selesai harus setelah perkiraan mulai.');
+                }
+
+                $fresh->estimated_start_at = $start;
+                $fresh->estimated_finish_at = $finish;
+                if (! $fresh->isDirty()) {
+                    throw new DomainException('Perkiraan mulai dan selesai belum berubah.');
+                }
+                $fresh->save();
+                $event = $fresh->events()->create([
+                    'user_id' => $request->user()->id,
+                    'worker_id' => $fresh->assigned_user_id,
+                    'type' => 'estimate',
+                    'note' => 'Perkiraan mulai: '.($start?->format('d/m/Y H:i') ?? '−')
+                        .'. Perkiraan selesai: '.$finish->format('d/m/Y H:i').' ('.config('app.timezone').'). '.$data['estimate_reason'],
+                ]);
+
+                DB::afterCommit(fn () => \App\Services\OrderNotifier::jokiEvent($fresh, $event));
+            });
+        }, 'Estimasi pesanan disimpan.');
     }
 
     public function start(Request $request, JokiOrder $order)

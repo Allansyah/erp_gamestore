@@ -18,6 +18,8 @@ class ListJoki extends Model
         'deskripsi',
         'harga',
         'estimasi_waktu',
+        'package_requirement',
+        'package_target',
         'status',
         'is_active',
     ];

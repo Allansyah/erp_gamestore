@@ -74,6 +74,23 @@
                             @endif
                         </div>
 
+                        @if ($service->package_requirement || $service->package_target)
+                            <dl class="mb-6 grid gap-3 rounded-xl border border-white/10 bg-navy-900/50 p-4 text-sm sm:grid-cols-2">
+                                @if ($service->package_requirement)
+                                    <div>
+                                        <dt class="text-slate-400">Syarat awal</dt>
+                                        <dd class="font-semibold text-white">{{ $service->package_requirement }}</dd>
+                                    </div>
+                                @endif
+                                @if ($service->package_target)
+                                    <div>
+                                        <dt class="text-slate-400">Target atau hasil paket</dt>
+                                        <dd class="font-semibold text-white">{{ $service->package_target }}</dd>
+                                    </div>
+                                @endif
+                            </dl>
+                        @endif
+
                         {{-- Deskripsi --}}
                         <div class="mb-6">
                             <h3 class="text-lg font-bold text-white mb-2">Deskripsi Layanan</h3>
@@ -104,7 +121,7 @@
                                     <label for="notes" class="text-sm text-slate-400">Catatan (Opsional)</label>
                                     <textarea id="notes" name="notes" rows="3" maxlength="1000"
                                         class="w-full mt-1 px-4 py-2 bg-navy-800 border border-white/10 rounded-lg text-white"
-                                        placeholder="Target rank, jadwal, dll.">{{ old('notes') }}</textarea>
+                                        placeholder="Informasi tambahan untuk penjoki">{{ old('notes') }}</textarea>
                                     @error('notes')
                                         <p class="mt-1 text-red-400 text-sm">{{ $message }}</p>
                                     @enderror

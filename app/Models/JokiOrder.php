@@ -6,6 +6,7 @@ use App\Services\Payments\XenditPayments;
 use App\Services\RefundService;
 use App\Support\StoreSettings;
 use DomainException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +24,7 @@ class JokiOrder extends Model
     use LogsActivity;
 
     public const ACTIVE_ASSIGNMENT_STATUSES = ['assigned', 'in_progress', 'awaiting_confirmation', 'disputed'];
+    public const ESTIMABLE_STATUSES = ['queued', 'assigned', 'in_progress'];
 
     public const PAYMENT_TIMEOUT_MINUTES = 5; // keputusan owner 2026-11-29 (sebelumnya 10)
     public const AUTO_COMPLETE_DAYS = 3; // keputusan owner 2026-11-27
@@ -85,6 +87,8 @@ class JokiOrder extends Model
         'paid_amount' => 'integer',
         'refund_amount' => 'integer',
         'paid_at' => 'datetime',
+        'estimated_start_at' => 'datetime',
+        'estimated_finish_at' => 'datetime',
         'expired_at' => 'datetime',
         'awaiting_confirmation_at' => 'datetime',
         'completed_at' => 'datetime',
@@ -150,6 +154,34 @@ class JokiOrder extends Model
     public function isVisibleTo(User $user): bool
     {
         return $this->user_id === $user->id || $this->isWorkableBy($user);
+    }
+
+    public function scopeOverdueEstimate(Builder $query): Builder
+    {
+        return $query->where('payment_status', 'paid')->where(function (Builder $query) {
+            $query->where(fn (Builder $waiting) => $waiting->whereIn('status', ['queued', 'assigned'])
+                ->where('estimated_start_at', '<', now()))
+                ->orWhere(fn (Builder $working) => $working->where('status', 'in_progress')
+                    ->where('estimated_finish_at', '<', now()));
+        });
+    }
+
+    public function isEstimateOverdue(): bool
+    {
+        if ($this->payment_status !== 'paid') {
+            return false;
+        }
+
+        return match ($this->status) {
+            'queued', 'assigned' => $this->estimated_start_at?->isPast() ?? false,
+            'in_progress' => $this->estimated_finish_at?->isPast() ?? false,
+            default => false,
+        };
+    }
+
+    public function canUpdateEstimate(): bool
+    {
+        return $this->payment_status === 'paid' && in_array($this->status, self::ESTIMABLE_STATUSES, true);
     }
 
     public function canTransitionTo(string $to): bool

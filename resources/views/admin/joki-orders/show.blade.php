@@ -36,7 +36,18 @@
                         <tr><th>Pembeli</th><td>{{ $order->user?->name }}</td></tr>
                         <tr><th>ID Game/Username</th><td>{{ $order->game_user_id }}</td></tr>
                         <tr><th>Catatan</th><td>{{ $order->notes ?: '-' }}</td></tr>
-                        <tr><th>Estimasi</th><td>{{ $order->service_snapshot['estimasi_waktu'] ?? '-' }}</td></tr>
+                        @if ($order->service_snapshot['package_requirement'] ?? null)
+                            <tr><th>Syarat awal paket</th><td>{{ $order->service_snapshot['package_requirement'] }}</td></tr>
+                        @endif
+                        @if ($order->service_snapshot['package_target'] ?? null)
+                            <tr><th>Target paket</th><td>{{ $order->service_snapshot['package_target'] }}</td></tr>
+                        @endif
+                        <tr><th>Perkiraan durasi paket</th><td>{{ $order->service_snapshot['estimasi_waktu'] ?? '−' }}</td></tr>
+                        <tr><th>Perkiraan mulai</th><td>{{ $order->estimated_start_at?->format('d/m/Y H:i') ?? 'Belum ditentukan' }}</td></tr>
+                        <tr><th>Perkiraan selesai</th><td>{{ $order->estimated_finish_at?->format('d/m/Y H:i') ?? 'Belum ditentukan' }}</td></tr>
+                        @if ($order->isEstimateOverdue())
+                            <tr><th>Ketepatan waktu</th><td><span class="badge badge-light-warning">Lewat estimasi</span></td></tr>
+                        @endif
                         <tr><th>Penjoki</th><td>{{ $order->assignee?->name ?? 'Belum ditugaskan' }}</td></tr>
                         @if ($order->dispute_reason)
                             <tr><th>Komplain</th><td class="text-warning">{{ $order->dispute_reason }}</td></tr>
@@ -53,6 +64,26 @@
 
             @if ($order->payment_status !== 'pending')
                 <a href="{{ route('chat.subject', ['joki', $order->id]) }}" class="btn btn-light-primary w-100 mb-5"><i class="fas fa-comments"></i> Chat dengan pembeli</a>
+            @endif
+
+            @if ($manage && $order->canUpdateEstimate() && ! $refund?->isOpen())
+                <form method="POST" action="{{ route('admin.joki-orders.estimate', $order) }}" class="card card-body mb-5">
+                    @csrf
+                    @method('PATCH')
+                    <h5>Perbarui Estimasi</h5>
+                    <p class="text-muted mb-3">Zona waktu {{ config('app.timezone') }}. Alasan perubahan terlihat oleh pembeli.</p>
+                    @if ($order->status !== 'in_progress')
+                        <label for="estimated_start_at" class="form-label">Perkiraan mulai</label>
+                        <input id="estimated_start_at" name="estimated_start_at" type="datetime-local" required class="form-control mb-3"
+                            value="{{ old('estimated_start_at', $order->estimated_start_at?->format('Y-m-d\TH:i')) }}">
+                    @endif
+                    <label for="estimated_finish_at" class="form-label">Perkiraan selesai</label>
+                    <input id="estimated_finish_at" name="estimated_finish_at" type="datetime-local" required class="form-control mb-3"
+                        value="{{ old('estimated_finish_at', $order->estimated_finish_at?->format('Y-m-d\TH:i')) }}">
+                    <label for="estimate_reason" class="form-label">Alasan perubahan</label>
+                    <textarea id="estimate_reason" name="estimate_reason" required maxlength="500" rows="2" class="form-control mb-3">{{ old('estimate_reason') }}</textarea>
+                    <button class="btn btn-light-primary">Simpan Estimasi</button>
+                </form>
             @endif
 
             {{-- Aksi penjoki --}}
@@ -102,7 +133,7 @@
                         <select name="assigned_user_id" class="form-select mb-3" required>
                             <option value="">Pilih...</option>
                             @foreach ($workers as $worker)
-                                <option value="{{ $worker->id }}" @selected($order->assigned_user_id === $worker->id)>{{ $worker->name }} ({{ $worker->email }})</option>
+                                <option value="{{ $worker->id }}" @selected($order->assigned_user_id === $worker->id)>{{ $worker->name }} ({{ $workerLoads->get($worker->id, 0) }} order aktif lainnya)</option>
                             @endforeach
                         </select>
                         <button class="btn btn-primary">Simpan</button>
