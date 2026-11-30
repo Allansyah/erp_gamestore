@@ -40,7 +40,7 @@
         <header class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-6">
             <div>
                 <img src="/brand/logo-horizontal.png" srcset="/brand/logo-horizontal.png 1x, /brand/logo-horizontal@2x.png 2x" width="220" height="40" alt="{{ config('store.name') }}">
-                <p class="mt-1 text-sm text-slate-500">WhatsApp {{ config('store.whatsapp') }}</p>
+                <p class="mt-1 text-sm text-slate-500">WhatsApp {{ \App\Support\StoreSettings::get('contact.whatsapp') }}</p>
             </div>
             <div class="text-right">
                 <h1 class="text-2xl font-extrabold tracking-widest text-slate-900">BUKTI PEMBELIAN</h1>

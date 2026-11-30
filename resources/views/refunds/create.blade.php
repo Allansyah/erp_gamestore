@@ -29,16 +29,16 @@
                     <p class="font-bold text-white">Cara kerja refund</p>
                     <ol class="list-decimal ml-5 space-y-1">
                         <li>Anda mengisi alasan dan rekening tujuan{{ $isAkun ? ', serta mengunggah bukti screenshot' : '' }}.</li>
-                        <li>Admin meninjau pengajuan maksimal {{ config('store.refund_review_hours') }} jam. Bila disetujui, pesanan dibatalkan.</li>
+                        <li>Admin meninjau pengajuan maksimal {{ \App\Support\StoreSettings::orderRule($item, 'refund_review_hours') }} jam. Bila disetujui, pesanan dibatalkan.</li>
                         <li>Dana dikembalikan sesuai nominal di atas ke rekening Anda
-                            <strong class="text-white">maksimal {{ \App\Services\RefundService::slaText() }}</strong> setelah disetujui dan data rekening lengkap, lalu admin mengunggah bukti transfer.</li>
+                            <strong class="text-white">maksimal {{ \App\Services\RefundService::slaText($item) }}</strong> setelah disetujui dan data rekening lengkap, lalu admin mengunggah bukti transfer.</li>
                         <li>Lama dana masuk setelah ditransfer mengikuti bank: sesama bank/e-wallet biasanya instan, antar bank instan hingga 1 hari kerja.</li>
                         <li>Status setiap langkah dikirim lewat notifikasi dan email. Fee pembayaran ditanggung toko; dana ditransfer manual.</li>
                     </ol>
                     @if ($isAkun)
-                        <p class="text-amber-200">Refund akun hanya untuk masalah yang dapat dibuktikan dalam {{ config('store.account_complaint_days') }} hari sejak bayar: tidak bisa login, isi akun tidak sesuai deskripsi, atau akun ditarik pemilik lama (hackback). Wajib unggah bukti. "Berubah pikiran" setelah data login tampil tidak bisa direfund.</p>
+                        <p class="text-amber-200">Refund akun hanya untuk masalah yang dapat dibuktikan dalam {{ \App\Support\StoreSettings::orderRule($item, 'account_complaint_days') }} hari sejak bayar: tidak bisa login, isi akun tidak sesuai deskripsi, atau akun ditarik pemilik lama (hackback). Wajib unggah bukti. "Berubah pikiran" setelah data login tampil tidak bisa direfund.</p>
                     @else
-                        <p class="text-amber-200">Belum mulai dikerjakan = 100%; sudah mulai = {{ config('store.joki_refund_started_percent', 50) }}%; sudah selesai = tidak bisa refund (keluhan → pengerjaan ulang). Kesalahan dari pihak toko = 100%.</p>
+                        <p class="text-amber-200">Belum mulai dikerjakan = 100%; sudah mulai = {{ \App\Support\StoreSettings::orderRule($item, 'joki_refund_started_percent') }}%; sudah selesai = tidak bisa refund (keluhan → pengerjaan ulang). Kesalahan dari pihak toko = 100%.</p>
                         <p class="text-amber-200">Selama pengajuan ditinjau, pengerjaan bisa tetap berjalan. Bila ditolak, pesanan dilanjutkan.</p>
                     @endif
                 </div>
@@ -46,7 +46,7 @@
                 <div class="mb-6 p-4 rounded-xl bg-teal-500/10 border border-teal-500/30 text-sm text-slate-200">
                     Dana yang dikembalikan: <strong class="text-white">Rp {{ number_format($refundAmount, 0, ',', '.') }} ({{ $refundPercent }}%)</strong>
                     @if ($isJoki && $refundPercent < 100)
-                        <p class="mt-1 text-slate-300">Refund joki mengikuti progres pengerjaan: belum mulai 100%, sudah mulai {{ config('store.joki_refund_started_percent', 50) }}%, sudah selesai tidak direfund (keluhan → pengerjaan ulang). Kesalahan toko tetap 100%.</p>
+                        <p class="mt-1 text-slate-300">Refund joki mengikuti progres pengerjaan: belum mulai 100%, sudah mulai {{ \App\Support\StoreSettings::orderRule($item, 'joki_refund_started_percent') }}%, sudah selesai tidak direfund (keluhan → pengerjaan ulang). Kesalahan toko tetap 100%.</p>
                     @endif
                 </div>
 
@@ -103,9 +103,9 @@
                         <input type="checkbox" name="agree" value="1" required class="mt-1">
                         <span>
                             @if ($isAkun)
-                                Data rekening sudah benar. Saya memahami refund akun hanya untuk masalah terbukti dalam {{ config('store.account_complaint_days') }} hari sejak bayar, dan "berubah pikiran" setelah data login tampil tidak bisa direfund.
+                                Data rekening sudah benar. Saya memahami refund akun hanya untuk masalah terbukti dalam {{ \App\Support\StoreSettings::orderRule($item, 'account_complaint_days') }} hari sejak bayar, dan "berubah pikiran" setelah data login tampil tidak bisa direfund.
                             @else
-                                Data rekening sudah benar. Saya memahami refund joki mengikuti progres pengerjaan (belum mulai 100%, sudah mulai {{ config('store.joki_refund_started_percent', 50) }}%, sudah selesai tidak direfund); kesalahan toko tetap 100%.
+                                Data rekening sudah benar. Saya memahami refund joki mengikuti progres pengerjaan (belum mulai 100%, sudah mulai {{ \App\Support\StoreSettings::orderRule($item, 'joki_refund_started_percent') }}%, sudah selesai tidak direfund); kesalahan toko tetap 100%.
                             @endif
                             Fee pembayaran ditanggung toko; dana ditransfer manual ke rekening ini. Kesalahan data rekening dapat menunda refund.
                         </span>

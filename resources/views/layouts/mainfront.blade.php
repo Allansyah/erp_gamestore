@@ -42,6 +42,13 @@
 
     @include('components.toast')
 
+    @php($banner = \App\Support\StoreSettings::get('banner.text'))
+    @if (filled($banner) && \App\Support\StoreSettings::get('banner.enabled'))
+        <div class="border-b border-teal-500/30 bg-navy-800 px-4 py-2 text-center text-sm font-medium text-teal-200">
+            {{ $banner }}
+        </div>
+    @endif
+
     <main class="min-h-screen">
         @yield('content')
     </main>

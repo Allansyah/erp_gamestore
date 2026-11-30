@@ -48,48 +48,50 @@ use App\Http\Controllers\TopUpController;
 use App\Http\Controllers\Admin\DitusiGameController;
 use App\Http\Controllers\Admin\DitusiProductController;
 use App\Http\Controllers\Admin\DitusiTransactionController;
+use App\Http\Controllers\Admin\StoreSettingsController;
+use App\Http\Middleware\EnsureStoreSettingsOwner;
+use App\Http\Middleware\StoreMaintenance;
 use App\Services\DitusiService;
 use Illuminate\Support\Facades\Route;
 
 
 
 
-// frontend baru
-// beranda
-Route::get('/', [FrontBerandaController::class, 'index'])->name('beranda');
-// pencarian toko (game, akun tersedia, layanan joki)
-Route::get('/cari', [\App\Http\Controllers\SearchController::class, 'index'])->middleware('throttle:60,1')->name('search');
-// halaman akun/accounts
-// HANYA SATU route untuk halaman daftar akun
-Route::get('/accounts', [FrontAccountController::class, 'index'])->name('accounts.index');
-// Route untuk game detail
-Route::get('/games/{code}', [FrontAccountController::class, 'gameDetail'])->name('game.detail');
-Route::get('/games/{code}/filter', [FrontAccountController::class, 'filterGame'])->name('game.detail.filter');
-// Route untuk detail akun
-Route::get('/account/{id}', [FrontAccountController::class, 'accountDetail'])->name('account.detail');
-// halaman joki
-// Halaman kebijakan & bantuan (Phase 5, PRD §11 Trust dan kebijakan)
-Route::view('/bantuan', 'pages.policy.help')->name('policy.help');
-Route::view('/syarat-ketentuan', 'pages.policy.terms')->name('policy.terms');
-Route::view('/kebijakan-privasi', 'pages.policy.privacy')->name('policy.privacy');
-Route::view('/kebijakan-refund', 'pages.policy.refund')->name('policy.refund');
-Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
+Route::middleware(StoreMaintenance::class)->group(function () {
+    // frontend baru
+    // beranda
+    Route::get('/', [FrontBerandaController::class, 'index'])->name('beranda');
+    // pencarian toko (game, akun tersedia, layanan joki)
+    Route::get('/cari', [\App\Http\Controllers\SearchController::class, 'index'])->middleware('throttle:60,1')->name('search');
+    // halaman akun/accounts
+    // HANYA SATU route untuk halaman daftar akun
+    Route::get('/accounts', [FrontAccountController::class, 'index'])->name('accounts.index');
+    // Route untuk game detail
+    Route::get('/games/{code}', [FrontAccountController::class, 'gameDetail'])->name('game.detail');
+    Route::get('/games/{code}/filter', [FrontAccountController::class, 'filterGame'])->name('game.detail.filter');
+    // Route untuk detail akun
+    Route::get('/account/{id}', [FrontAccountController::class, 'accountDetail'])->name('account.detail');
+    // Halaman kebijakan & bantuan (Phase 5, PRD §11 Trust dan kebijakan)
+    Route::view('/bantuan', 'pages.policy.help')->name('policy.help');
+    Route::view('/syarat-ketentuan', 'pages.policy.terms')->name('policy.terms');
+    Route::view('/kebijakan-privasi', 'pages.policy.privacy')->name('policy.privacy');
+    Route::view('/kebijakan-refund', 'pages.policy.refund')->name('policy.refund');
+    Route::get('/sitemap.xml', [\App\Http\Controllers\SitemapController::class, 'index'])->name('sitemap');
 
-// Ulasan publik (hanya yang published)
-Route::get('/ulasan', [ReviewController::class, 'index'])->name('reviews.index');
+    // Ulasan publik (hanya yang published)
+    Route::get('/ulasan', [ReviewController::class, 'index'])->name('reviews.index');
 
-Route::prefix('joki')->name('joki.')->group(function () {
-    Route::get('/', [JokiController::class, 'index'])->name('index');
-    Route::get('/game/{code}', [JokiController::class, 'gameServices'])->name('game');
-    Route::get('/service/{id}', [JokiController::class, 'serviceDetail'])->name('detail');
-    Route::get('/filter', [JokiController::class, 'filterServices'])->name('filter');
+    Route::prefix('joki')->name('joki.')->group(function () {
+        Route::get('/', [JokiController::class, 'index'])->name('index');
+        Route::get('/game/{code}', [JokiController::class, 'gameServices'])->name('game');
+        Route::get('/service/{id}', [JokiController::class, 'serviceDetail'])->name('detail');
+        Route::get('/filter', [JokiController::class, 'filterServices'])->name('filter');
+    });
+
+    Route::get('/topup', [TopUpController::class, 'games'])->name('topup');
+    Route::get('/topup/game/{gameCode}', [TopUpController::class, 'products'])->name('topup.products');
+    Route::get('/topup/checkout/{productCode}', [TopUpController::class, 'checkout'])->name('topup.checkout');
 });
-
-
-
-Route::get('/topup', [TopUpController::class, 'games'])->name('topup');
-Route::get('/topup/game/{gameCode}', [TopUpController::class, 'products'])->name('topup.products');
-Route::get('/topup/checkout/{productCode}', [TopUpController::class, 'checkout'])->name('topup.checkout');
 
 
 // halaman admin
@@ -98,7 +100,7 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified', 'staff'])
     ->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', StoreMaintenance::class])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -115,6 +117,10 @@ require __DIR__ . '/auth.php';
 Route::middleware(['auth', 'staff'])->group(
     function () {
         Route::prefix('konfigurasi')->group(function () {
+            Route::middleware(EnsureStoreSettingsOwner::class)->controller(StoreSettingsController::class)->group(function () {
+                Route::get('/pengaturan-toko', 'edit')->name('settings.edit');
+                Route::put('/pengaturan-toko', 'update')->middleware('password.confirm')->name('settings.update');
+            });
             Route::resource('/role', RoleController::class);
             Route::resource('/permissions', PermissionController::class);
             Route::resource('/menu', MenuController::class);
@@ -237,7 +243,7 @@ Route::middleware(['auth', 'staff'])->group(
 );
 
 // AREA CUSTOMER (login): pembayaran akun & riwayat. Kepemilikan dicek di controller.
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', StoreMaintenance::class])->group(function () {
     Route::prefix('bayar/{kind}/{id}')->where(['kind' => 'akun|joki', 'id' => '[0-9]+'])
         ->controller(PaymentPageController::class)->group(function () {
             Route::get('/', 'show')->name('payment.pay');

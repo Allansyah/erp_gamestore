@@ -136,7 +136,7 @@ class JokiOrderAdminController extends Controller
         return $this->run(fn () => $order->transition('in_progress', $request->user(), $data['note'], [], 'progress', $path), 'Progres dicatat.', $path);
     }
 
-    // Kirim bukti selesai → menunggu konfirmasi pembeli (auto-selesai setelah AUTO_COMPLETE_DAYS hari)
+    // Kirim bukti selesai → menunggu konfirmasi pembeli (auto-selesai setelah batas konfirmasi toko)
     public function submit(Request $request, JokiOrder $order)
     {
         $this->authorizeWork($order, $request);

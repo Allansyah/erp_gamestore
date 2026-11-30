@@ -20,6 +20,9 @@ class StoreInstallTest extends TestCase
 
         $owner = User::where('email', 'owner@toko.test')->firstOrFail();
         $this->assertTrue($owner->hasRole('Superuser'));
+        $this->assertTrue($owner->hasPermissionTo('update store-settings'));
+        $this->assertFalse(\Spatie\Permission\Models\Role::findByName('Administrator')->hasPermissionTo('update store-settings'));
+        $this->assertDatabaseHas('navigations', ['url' => 'konfigurasi/pengaturan-toko']);
         $this->assertNotNull($owner->email_verified_at);
         $this->assertSame(1, User::count());
         $this->assertTrue(\Spatie\Permission\Models\Role::findByName('Administrator')->hasPermissionTo('read cx/chat'));

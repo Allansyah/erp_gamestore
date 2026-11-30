@@ -18,7 +18,7 @@
                 <span class="mjchat-presence-label">{{ $presence['label'] ?? '' }}</span>
             </div>
             @if ($conversation->type === 'support')
-                <div class="mjchat-hours">Admin aktif {{ config('store.chat_hours') }} dan akan segera membalas.</div>
+                <div class="mjchat-hours">Admin aktif {{ \App\Support\StoreSettings::get('contact.chat_hours') }} dan akan segera membalas.</div>
             @else
                 <div class="mjchat-sub">Percakapan khusus pesanan ini.</div>
             @endif

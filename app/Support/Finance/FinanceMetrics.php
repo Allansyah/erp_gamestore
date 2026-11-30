@@ -6,6 +6,8 @@ use App\Models\ChatMessage;
 use App\Models\JokiOrder;
 use App\Models\RefundRequest;
 use App\Models\Review;
+use App\Models\Transaction;
+use App\Support\StoreSettings;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -194,22 +196,30 @@ class FinanceMetrics
 
     private function refundAggregates(Carbon $from, Carbon $until): object
     {
-        $now = now();
-        $reviewCutoff = $now->copy()->subHours((int) config('store.refund_review_hours', 24))->format('Y-m-d H:i:s.u');
-        $transferCutoff = $now->copy()->subHours((int) config('store.refund_transfer_hours', 48))->format('Y-m-d H:i:s.u');
+        $now = now()->format('Y-m-d H:i:s.u');
+        $reviewHours = StoreSettings::get('rules.refund_review_hours');
+        $transferHours = StoreSettings::get('rules.refund_transfer_hours');
         $open = implode(', ', array_fill(0, count(RefundRequest::OPEN), '?'));
 
         // Nomor rekening terenkripsi. Jalur penulisan refund memvalidasi isinya sebelum menyimpan.
-        return DB::table('refund_requests')
-            ->selectRaw('COUNT(CASE WHEN created_at >= ? AND created_at < ? THEN 1 END) AS created_count', [$from, $until])
-            ->selectRaw("COUNT(CASE WHEN status IN ($open) THEN 1 END) AS open_count", RefundRequest::OPEN)
-            ->selectRaw("SUM(CASE WHEN status IN ($open) THEN amount END) AS open_amount", RefundRequest::OPEN)
+        return DB::table('refund_requests as r')
+            ->leftJoin('transactions as tx', fn ($join) => $join->on('tx.id', '=', 'r.refundable_id')
+                ->where('r.refundable_type', (new Transaction)->getMorphClass()))
+            ->leftJoin('joki_orders as joki', fn ($join) => $join->on('joki.id', '=', 'r.refundable_id')
+                ->where('r.refundable_type', (new JokiOrder)->getMorphClass()))
+            ->selectRaw('COUNT(CASE WHEN r.created_at >= ? AND r.created_at < ? THEN 1 END) AS created_count', [$from, $until])
+            ->selectRaw("COUNT(CASE WHEN r.status IN ($open) THEN 1 END) AS open_count", RefundRequest::OPEN)
+            ->selectRaw("SUM(CASE WHEN r.status IN ($open) THEN r.amount END) AS open_amount", RefundRequest::OPEN)
             ->selectRaw("COUNT(CASE
-                WHEN status = 'requested' AND created_at < ? THEN 1
-                WHEN status = 'approved' AND bank_name REGEXP '[^[:space:]]'
-                    AND account_number IS NOT NULL AND account_number <> '' AND account_holder REGEXP '[^[:space:]]'
-                    AND COALESCE(GREATEST(reviewed_at, bank_completed_at), reviewed_at, bank_completed_at, updated_at) < ? THEN 1
-                END) AS overdue", [$reviewCutoff, $transferCutoff])
+                WHEN r.status = 'requested' AND TIMESTAMPADD(HOUR, COALESCE(
+                    CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(tx.policy_snapshot, joki.policy_snapshot), '$.refund_review_hours')) AS SIGNED), ?
+                ), r.created_at) < ? THEN 1
+                WHEN r.status = 'approved' AND r.bank_name REGEXP '[^[:space:]]'
+                    AND r.account_number IS NOT NULL AND r.account_number <> '' AND r.account_holder REGEXP '[^[:space:]]'
+                    AND TIMESTAMPADD(HOUR, COALESCE(
+                        CAST(JSON_UNQUOTE(JSON_EXTRACT(COALESCE(tx.policy_snapshot, joki.policy_snapshot), '$.refund_transfer_hours')) AS SIGNED), ?
+                    ), COALESCE(GREATEST(r.reviewed_at, r.bank_completed_at), r.reviewed_at, r.bank_completed_at, r.updated_at)) < ? THEN 1
+                END) AS overdue", [$reviewHours, $now, $transferHours, $now])
             ->first();
     }
 

@@ -14,7 +14,7 @@
                 </div>
                 <h1 class="text-4xl md:text-6xl font-extrabold mb-4">Layanan Joki Game</h1>
                 <p class="text-slate-400 text-lg max-w-xl mx-auto">Cukup ID/username game, tanpa password atau OTP.
-                    Pantau progres &amp; bukti selesai di Pesanan Saya. Refund mengikuti progres: belum mulai 100%, sudah mulai {{ config('store.joki_refund_started_percent', 50) }}%, selesai → pengerjaan ulang.</p>
+                    Pantau progres &amp; bukti selesai di Pesanan Saya. Refund mengikuti progres: belum mulai 100%, sudah mulai {{ \App\Support\StoreSettings::get('rules.joki_refund_started_percent') }}%, selesai → pengerjaan ulang.</p>
             </div>
 
             {{-- Grid Game Categories --}}
@@ -77,7 +77,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <div class="w-2 h-2 rounded-full bg-teal-500"></div>
-                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Admin {{ config('store.chat_hours') }}</span>
+                    <span class="text-xs font-bold uppercase tracking-widest text-slate-400">Admin {{ \App\Support\StoreSettings::get('contact.chat_hours') }}</span>
                 </div>
             </div>
         </div>

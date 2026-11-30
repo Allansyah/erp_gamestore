@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\JokiOrder;
 use App\Models\Transaction;
 use App\Services\Payments\XenditPayments;
+use App\Support\StoreSettings;
 use Illuminate\Support\Arr;
 use RuntimeException;
 
@@ -55,6 +56,11 @@ class PaymentPageController extends Controller
         }
 
         $code = $record->payment_channel ?? 'INVOICE';
+        $channel = StoreSettings::enabledChannels()[$code] ?? null;
+        // Tagihan yang sudah diterbitkan tetap berlaku sampai tenggatnya.
+        abort_if($channel === null && ! $record->xendit_payment_request_id, 404);
+        $channel ??= config("xendit.channels.$code", []);
+
         $actions = $record->payment_action ?? [];
         $canSimulate = $this->sandboxSimulationEnabled() && $record->xendit_payment_request_id;
 
@@ -64,7 +70,7 @@ class PaymentPageController extends Controller
             'itemTitle' => $itemTitle,
             'amount' => (int) $record->amount,
             'expiresAt' => $record->expired_at ?? now(),
-            'channel' => config("xendit.channels.$code", []) + ['code' => $code],
+            'channel' => $channel + ['code' => $code],
             'action' => XenditPayments::primaryAction($actions),
             'actions' => $actions,
             'statusUrl' => route('payment.pay.status', [$kind, $id]),

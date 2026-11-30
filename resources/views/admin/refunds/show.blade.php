@@ -94,7 +94,7 @@
                             <input class="form-check-input" type="checkbox" name="store_fault" value="1" id="store_fault">
                             <label class="form-check-label" for="store_fault">Kesalahan toko — refund 100%</label>
                         </div>
-                        <div class="form-text mb-3">Tanpa centangan, nominal joki mengikuti progres: belum mulai 100%, sudah mulai {{ config('store.joki_refund_started_percent', 50) }}%, selesai tidak direfund.</div>
+                        <div class="form-text mb-3">Tanpa centangan, nominal joki mengikuti progres: belum mulai 100%, sudah mulai {{ \App\Support\StoreSettings::orderRule($item, 'joki_refund_started_percent') }}%, selesai tidak direfund.</div>
                     @endif
                     <textarea name="note" class="form-control mb-3" rows="2" maxlength="1000" placeholder="Catatan (opsional, terlihat pembeli)"></textarea>
                     <button class="btn btn-success">Setujui Refund</button>

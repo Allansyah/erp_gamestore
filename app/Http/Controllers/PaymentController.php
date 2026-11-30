@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PaymentCheckoutRequest;
 use App\Services\Payments\XenditPayments;
+use App\Support\StoreSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\AkunGame;
@@ -19,6 +20,8 @@ class PaymentController extends Controller
     // Batas bayar akun (keputusan owner 29-11-2026: 5 menit). Joki punya batas sendiri (JokiOrder).
     public const PAYMENT_TIMEOUT_MINUTES = 5;
 
+    private const PAUSE_MESSAGE = 'Pemesanan akun sedang dijeda sementara oleh toko';
+
     public function __construct()
     {
         // PAY-01: baca dari config (aman saat config:cache)
@@ -30,22 +33,21 @@ class PaymentController extends Controller
         $akun = AkunGame::with(['game', 'kategoriAkun', 'server'])->findOrFail($akunId);
         $user = auth()->user();
 
-        if ($akun->status === 'ready') {
-            // Jika user ini sudah punya transaksi aktif untuk akun ini, lanjutkan ke pembayaran
+        if (in_array($akun->status, ['ready', 'pending'], true)) {
             $own = $this->activeUserTransaction($user->id, $akun->id);
-            if ($own && $own->payment_link) {
+            if ($own?->payment_link) {
                 return redirect($own->payment_link);
             }
+            if (StoreSettings::get('orders.akun_paused')) {
+                return back()->with('error', self::PAUSE_MESSAGE);
+            }
+        }
 
+        if ($akun->status === 'ready') {
             return view('payment.checkout-simple', compact('akun'));
         }
 
         if ($akun->status === 'pending') {
-            $own = $this->activeUserTransaction($user->id, $akun->id);
-            if ($own && $own->payment_link) {
-                return redirect($own->payment_link);
-            }
-
             return redirect()->route('account.detail', $akunId)
                 ->with('error', 'Akun ini sedang dibeli orang lain. Silakan coba lagi nanti.');
         }
@@ -72,8 +74,6 @@ class PaymentController extends Controller
                 return $url ? ['redirect' => $url] : ['error' => 'Maaf, akun ini sudah terjual!'];
             }
 
-            $request->validateMinimum((int) $akun->harga_jual);
-
             // Transaksi pending milik user ini yang masih berlaku
             $ownActive = Transaction::where('akun_game_id', $akun->id)
                 ->where('user_id', $user->id)
@@ -93,6 +93,12 @@ class PaymentController extends Controller
                 // Sudah lewat batas waktu → expirekan dan lepas kunci
                 $ownActive->markExpired();
             }
+
+            if (StoreSettings::get('orders.akun_paused')) {
+                return ['paused' => true];
+            }
+
+            $request->validateNewPayment((int) $akun->harga_jual);
 
             // Transaksi pending lama milik user ini yang belum di-expire scheduler
             $staleTransactions = Transaction::where('akun_game_id', $akun->id)
@@ -134,6 +140,7 @@ class PaymentController extends Controller
                 'amount' => $akun->harga_jual,
                 'payment_channel' => $request->directChannel(),
                 'currency' => 'IDR',
+                'policy_snapshot' => StoreSettings::policySnapshot(),
                 // Snapshot agar perubahan katalog tidak mengubah riwayat (PAY-02)
                 'price_snapshot' => [
                     'judul' => $akun->judul,
@@ -153,6 +160,10 @@ class PaymentController extends Controller
 
         if (isset($result['redirect'])) {
             return redirect($result['redirect']);
+        }
+
+        if (isset($result['paused'])) {
+            return back()->with('error', self::PAUSE_MESSAGE);
         }
 
         if (isset($result['error'])) {

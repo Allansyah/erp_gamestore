@@ -120,7 +120,7 @@
                                 4</div>
                             <h2 class="text-2xl font-extrabold">Checkout</h2>
                         </div>
-                        <a href="https://wa.me/{{ config('store.whatsapp') }}?text=Halo%20min,%20saya%20ingin%20top%20up%20game%20Mobile%20Legends"
+                        <a href="https://wa.me/{{ \App\Support\StoreSettings::get('contact.whatsapp') }}?text=Halo%20min,%20saya%20ingin%20top%20up%20game%20Mobile%20Legends"
                             class="flex items-center justify-center gap-4 w-full py-5 bg-teal-600 text-white hover:bg-teal-500 rounded-[2rem] text-center font-black text-xl transition active:scale-[0.98] shadow-2xl shadow-teal-600/40">
                             <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                                 <path

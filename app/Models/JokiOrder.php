@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Payments\XenditPayments;
 use App\Services\RefundService;
+use App\Support\StoreSettings;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -65,6 +66,7 @@ class JokiOrder extends Model
     ];
 
     protected $fillable = [
+        'policy_snapshot',
         'payment_channel', 'xendit_payment_request_id', 'payment_action',
         'order_number', 'user_id', 'list_joki_id', 'assigned_user_id', 'service_snapshot', 'game_user_id', 'notes',
         'amount', 'currency', 'payment_status', 'xendit_invoice_id', 'payment_link', 'payment_method', 'paid_amount',
@@ -74,6 +76,7 @@ class JokiOrder extends Model
 
     protected $casts = [
         'service_snapshot' => 'array',
+        'policy_snapshot' => 'array',
         'payment_details' => 'array',
         'payment_action' => 'array',
         'amount' => 'integer',
@@ -319,17 +322,19 @@ class JokiOrder extends Model
         return $count;
     }
 
-    // Keputusan owner: tanpa respons customer, order otomatis selesai AUTO_COMPLETE_DAYS hari setelah bukti dikirim
+    // Tanpa respons pembeli, order otomatis selesai setelah batas konfirmasi.
     public static function autoCompleteStale(): int
     {
         $count = 0;
 
+        $days = (int) StoreSettings::get('rules.joki_auto_complete_days');
+
         self::where('status', 'awaiting_confirmation')
-            ->where('awaiting_confirmation_at', '<=', now()->subDays(self::AUTO_COMPLETE_DAYS))
+            ->where('awaiting_confirmation_at', '<=', now()->subDays($days))
             ->pluck('id')
-            ->each(function ($id) use (&$count) {
+            ->each(function ($id) use (&$count, $days) {
                 try {
-                    self::find($id)?->transition('completed', null, 'Selesai otomatis: tidak ada konfirmasi/komplain dalam ' . self::AUTO_COMPLETE_DAYS . ' hari.');
+                    self::find($id)?->transition('completed', null, "Selesai otomatis: tidak ada konfirmasi/komplain dalam {$days} hari.");
                     $count++;
                 } catch (DomainException) {
                     // status sudah berubah (mis. customer komplain bersamaan) → lewati

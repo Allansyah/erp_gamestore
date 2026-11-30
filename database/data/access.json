@@ -120,7 +120,8 @@
         "update master/vehicle",
         "update master/warehouse",
         "update purchasing/invoice",
-        "update purchasing/order"
+        "update purchasing/order",
+        "update store-settings"
     ],
     "roles": {
         "Superuser": [
@@ -231,7 +232,8 @@
             "update master/vehicle",
             "update master/warehouse",
             "update purchasing/invoice",
-            "update purchasing/order"
+            "update purchasing/order",
+            "update store-settings"
         ],
         "Administrator": [
             "create game/kategori-game",
@@ -650,6 +652,17 @@
             "icon": "fas fa-history",
             "sort": 6,
             "menu_heading": "Log Aktivitas",
+            "parent": {
+                "name": "Configuration",
+                "url": "konfigurasi"
+            }
+        },
+        {
+            "name": "Pengaturan Toko",
+            "url": "konfigurasi/pengaturan-toko",
+            "icon": "fas fa-store",
+            "sort": 7,
+            "menu_heading": "Pengaturan Toko",
             "parent": {
                 "name": "Configuration",
                 "url": "konfigurasi"

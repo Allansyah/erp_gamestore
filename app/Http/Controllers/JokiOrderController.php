@@ -7,6 +7,7 @@ use App\Models\JokiOrder;
 use App\Models\JokiOrderEvent;
 use App\Models\ListJoki;
 use App\Services\Payments\XenditPayments;
+use App\Support\StoreSettings;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,6 @@ class JokiOrderController extends Controller
             'game_user_id' => ['required', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
-        $request->validateMinimum((int) $listJoki->harga);
         $user = $request->user();
 
         $order = DB::transaction(function () use ($listJoki, $user, $data, $request) {
@@ -42,10 +42,17 @@ class JokiOrderController extends Controller
                 return $active;
             }
 
+            if (StoreSettings::get('orders.joki_paused')) {
+                return null;
+            }
+
+            $request->validateNewPayment((int) $listJoki->harga);
+
             $order = JokiOrder::create([
                 'order_number' => JokiOrder::generateOrderNumber(),
                 'user_id' => $user->id,
                 'list_joki_id' => $listJoki->id,
+                'policy_snapshot' => StoreSettings::policySnapshot(),
                 // Snapshot: perubahan katalog tidak mengubah order (JOK-01)
                 'service_snapshot' => [
                     'judul' => $listJoki->judul,
@@ -66,6 +73,10 @@ class JokiOrderController extends Controller
 
             return $order;
         });
+
+        if ($order === null) {
+            return back()->with('error', 'Pemesanan joki sedang dijeda sementara oleh toko');
+        }
 
         if (! $order->wasRecentlyCreated) {
             return $order->payment_link ? redirect($order->payment_link)

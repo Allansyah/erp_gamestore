@@ -9,7 +9,7 @@ class JokiAutoComplete extends Command
 {
     protected $signature = 'joki:auto-complete';
 
-    protected $description = 'Selesaikan otomatis order joki yang menunggu konfirmasi lebih dari ' . JokiOrder::AUTO_COMPLETE_DAYS . ' hari';
+    protected $description = 'Selesaikan otomatis order joki yang melewati batas konfirmasi toko';
 
     public function handle(): int
     {

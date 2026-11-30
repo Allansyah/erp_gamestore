@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\SystemNotification;
 use App\Support\Notify;
+use App\Support\StoreSettings;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -25,10 +26,10 @@ class RefundService
 
     private const EXCEPTION_NOTE = 'Otomatis: pembayaran masuk setelah akun terjual';
 
-    // "2×24 jam" dari config store.refund_transfer_hours
-    public static function slaText(): string
+    // Teks kebijakan umum atau SLA yang disepakati untuk pesanan tertentu.
+    public static function slaText(Transaction|JokiOrder|null $order = null): string
     {
-        $hours = (int) config('store.refund_transfer_hours', 48);
+        $hours = StoreSettings::orderRule($order, 'refund_transfer_hours');
 
         return $hours % 24 === 0 ? ($hours / 24) . '×24 jam' : $hours . ' jam';
     }
@@ -76,7 +77,7 @@ class RefundService
         }
 
         // Komplain pembelian akun dibatasi sejak pembayaran.
-        $days = (int) config('store.account_complaint_days', 3);
+        $days = StoreSettings::orderRule($item, 'account_complaint_days');
         if ($item->paid_at && $item->paid_at->lt(now()->subDays($days))) {
             return "Batas komplain/refund pembelian akun adalah {$days} hari sejak pembayaran. Hubungi admin lewat chat bila ada kendala.";
         }
@@ -99,7 +100,7 @@ class RefundService
             'queued', 'assigned' => 100,
             'in_progress', 'awaiting_confirmation', 'disputed' => $storeFault
                 ? 100
-                : max(0, min(100, (int) config('store.joki_refund_started_percent', 50))),
+                : max(0, min(100, StoreSettings::orderRule($item, 'joki_refund_started_percent'))),
             default => 0,
         };
     }
@@ -266,7 +267,7 @@ class RefundService
     {
         self::afterCommit(fn () => Notify::user($refund->user, new SystemNotification('refund_approved', 'Refund disetujui',
             "Pengajuan refund {$refund->referenceNumber()} disetujui. Dana Rp " . number_format($refund->amount, 0, ',', '.') . ' akan ditransfer ke rekening Anda'
-            . ($refund->hasBankDetails() ? ' maksimal ' . self::slaText() . '.' : ' — mohon lengkapi data rekening; dana ditransfer maksimal ' . self::slaText() . ' setelah rekening lengkap.'),
+            . ($refund->hasBankDetails() ? ' maksimal ' . self::slaText($refund->refundable) . '.' : ' — mohon lengkapi data rekening; dana ditransfer maksimal ' . self::slaText($refund->refundable) . ' setelah rekening lengkap.'),
             route('refunds.index'), true)));
     }
 

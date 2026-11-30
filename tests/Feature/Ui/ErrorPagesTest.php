@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Ui;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -9,6 +10,8 @@ use Tests\TestCase;
 /** Halaman error bermerek: pesan ramah, logo toko, tanpa detail teknis. */
 class ErrorPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_missing_page_shows_branded_404(): void
     {
         $this->get('/halaman-yang-tidak-ada-xyz')->assertNotFound()

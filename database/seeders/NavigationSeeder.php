@@ -64,6 +64,15 @@ class NavigationSeeder extends Seeder
                 'permission' => 'read konfigurasi/role'
             ],
             [
+                'name' => 'Pengaturan Toko',
+                'url' => 'konfigurasi/pengaturan-toko',
+                'icon' => 'fas fa-store',
+                'menu_heading' => 'Pengaturan Toko',
+                'parent' => 'Configuration',
+                'sort' => 7,
+                'permission' => 'update store-settings'
+            ],
+            [
                 'name' => 'Permissions',
                 'url' => 'konfigurasi/permissions',
                 'icon' => 'fas fa-key',

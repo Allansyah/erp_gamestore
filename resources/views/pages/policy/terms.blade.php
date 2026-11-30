@@ -19,7 +19,7 @@
     <h2>3. Pembelian akun game</h2>
     <ul>
         <li>Data akun diserahkan di halaman detail pesanan setelah pembayaran terverifikasi. Segera amankan akun (ganti password dan email pemulihan).</li>
-        <li>Komplain dilayani paling lambat {{ config('store.account_complaint_days') }} hari sejak pembayaran, sesuai <a href="{{ route('policy.refund') }}" class="text-teal-400 hover:text-teal-300 hover:underline">Kebijakan Refund</a>.</li>
+        <li>Komplain dilayani paling lambat {{ \App\Support\StoreSettings::get('rules.account_complaint_days') }} hari sejak pembayaran, sesuai <a href="{{ route('policy.refund') }}" class="text-teal-400 hover:text-teal-300 hover:underline">Kebijakan Refund</a>.</li>
     </ul>
 
     <h2>4. Jasa joki</h2>
@@ -31,7 +31,7 @@
 
     <h2>5. Chat dan ulasan</h2>
     <ul>
-        <li>Chat tersedia {{ config('store.chat_hours') }}. Jangan mengirim password atau kode OTP lewat chat; sistem akan menolaknya.</li>
+        <li>Chat tersedia {{ \App\Support\StoreSettings::get('contact.chat_hours') }}. Jangan mengirim password atau kode OTP lewat chat; sistem akan menolaknya.</li>
         <li>Ulasan hanya dapat diberikan oleh pembeli yang pesanannya selesai. Ulasan berisi spam, promosi, atau data pribadi dapat disembunyikan dengan alasan yang tercatat.</li>
     </ul>
 

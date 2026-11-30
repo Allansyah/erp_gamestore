@@ -29,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
             before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
             prepend: \App\Http\Middleware\EnsureStaff::class,
         );
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            prepend: \App\Http\Middleware\StoreMaintenance::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->dontFlash(['ovo_phone']);

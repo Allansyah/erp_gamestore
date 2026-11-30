@@ -44,8 +44,12 @@
 
         <p class="text-sm text-slate-400">
             Butuh bantuan? Hubungi admin lewat
-            <a href="https://wa.me/{{ config('store.whatsapp') }}" target="_blank" rel="noopener" class="font-semibold text-teal-400 hover:underline">WhatsApp</a>
-            ({{ config('store.chat_hours') }}).
+            @php
+                $contact = rescue(fn () => \App\Support\StoreSettings::all(), report: false);
+                $defaults = \App\Support\StoreSettings::definitions();
+            @endphp
+            <a href="https://wa.me/{{ $contact['contact.whatsapp'] ?? $defaults['contact.whatsapp']['default'] }}" target="_blank" rel="noopener" class="font-semibold text-teal-400 hover:underline">WhatsApp</a>
+            ({{ $contact['contact.chat_hours'] ?? $defaults['contact.chat_hours']['default'] }}).
         </p>
     </main>
 </body>

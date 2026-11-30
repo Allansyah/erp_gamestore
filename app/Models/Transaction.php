@@ -30,6 +30,7 @@ class Transaction extends Model
     }
 
     protected $fillable = [
+        'policy_snapshot',
         'payment_channel', 'xendit_payment_request_id', 'payment_action',
         'akun_game_id',
         'user_id',
@@ -59,6 +60,7 @@ class Transaction extends Model
         'payment_details' => 'array',
         'payment_action' => 'array',
         'price_snapshot' => 'array',
+        'policy_snapshot' => 'array',
         'paid_at' => 'datetime',
         'credentials_viewed_at' => 'datetime',
         'expired_at' => 'datetime',

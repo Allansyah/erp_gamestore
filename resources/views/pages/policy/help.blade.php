@@ -3,8 +3,11 @@
 @section('policy')
     <h2 id="kontak">Kontak</h2>
     <ul>
-        <li><strong>Chat di website</strong> ({{ config('store.chat_hours') }}): @auth<a href="{{ route('chat.index') }}" class="text-teal-400 hover:text-teal-300 font-bold hover:underline">buka chat</a>@else login lalu tekan ikon chat @endauth.</li>
-        <li><strong>WhatsApp:</strong> <a href="https://wa.me/{{ config('store.whatsapp') }}" class="text-teal-400 hover:text-teal-300 font-bold hover:underline" rel="noopener">+{{ config('store.whatsapp') }}</a></li>
+        <li><strong>Chat di website</strong> ({{ \App\Support\StoreSettings::get('contact.chat_hours') }}): @auth<a href="{{ route('chat.index') }}" class="text-teal-400 hover:text-teal-300 font-bold hover:underline">buka chat</a>@else login lalu tekan ikon chat @endauth.</li>
+        <li><strong>WhatsApp:</strong> <a href="https://wa.me/{{ \App\Support\StoreSettings::get('contact.whatsapp') }}" class="text-teal-400 hover:text-teal-300 font-bold hover:underline" rel="noopener">+{{ \App\Support\StoreSettings::get('contact.whatsapp') }}</a></li>
+        @if ($email = \App\Support\StoreSettings::get('contact.email'))
+            <li><strong>Email:</strong> <a href="mailto:{{ $email }}" class="text-teal-400 hover:text-teal-300 font-bold hover:underline">{{ $email }}</a></li>
+        @endif
     </ul>
 
     <h2 id="faq">Pertanyaan yang sering diajukan</h2>
@@ -21,7 +24,7 @@
     <p>Tidak. Kami hanya meminta ID/username game dan catatan. Jangan pernah mengirim password, PIN, atau OTP kepada siapa pun.</p>
 
     <h3 class="font-bold text-white mt-4">Bagaimana cara refund?</h3>
-    <p>Lihat <a href="{{ route('policy.refund') }}" class="text-teal-400 hover:text-teal-300 hover:underline">Kebijakan Refund</a>. Refund disetujui dikembalikan 100%, ditransfer paling lambat {{ \App\Services\RefundService::slaText() }} setelah disetujui dan rekening lengkap.</p>
+    <p>Lihat <a href="{{ route('policy.refund') }}" class="text-teal-400 hover:text-teal-300 hover:underline">Kebijakan Refund</a>. Nominal refund mengikuti jenis pesanan dan progres pengerjaan. Dana ditransfer paling lambat {{ \App\Services\RefundService::slaText() }} setelah disetujui dan rekening lengkap.</p>
 
     <h2 id="akun" class="mt-8">Akun &amp; login</h2>
 

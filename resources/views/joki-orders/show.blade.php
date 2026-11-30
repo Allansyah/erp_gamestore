@@ -44,8 +44,8 @@
                         </form>
                     @elseif ($order->status === 'awaiting_confirmation')
                         <p class="text-slate-300">Penjoki sudah mengirim bukti selesai. Periksa hasilnya, lalu konfirmasi atau ajukan komplain.
-                            Tanpa respons, pesanan otomatis selesai {{ \App\Models\JokiOrder::AUTO_COMPLETE_DAYS }} hari setelah bukti dikirim
-                            ({{ $order->awaiting_confirmation_at?->addDays(\App\Models\JokiOrder::AUTO_COMPLETE_DAYS)->format('d M Y H:i') }}).</p>
+                            Tanpa respons, pesanan otomatis selesai {{ \App\Support\StoreSettings::get('rules.joki_auto_complete_days') }} hari setelah bukti dikirim
+                            ({{ $order->awaiting_confirmation_at?->copy()->addDays(\App\Support\StoreSettings::get('rules.joki_auto_complete_days'))->format('d M Y H:i') }}).</p>
                         <form method="POST" action="{{ route('joki-orders.confirm', $order) }}">
                             @csrf
                             <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-black text-white">Konfirmasi Selesai</button>

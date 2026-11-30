@@ -2,21 +2,21 @@
 
 namespace App\Http\Requests;
 
+use App\Support\StoreSettings;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class PaymentCheckoutRequest extends FormRequest
 {
     public function rules(): array
     {
-        $channels = config('xendit.channels');
+        $channels = StoreSettings::enabledChannels();
         $channel = $this->input('channel');
         $needsPhone = config('xendit.direct_checkout') && is_string($channel)
             && ($channels[$channel]['needs_phone'] ?? false);
 
         return [
-            'channel' => ['bail', 'nullable', 'string', Rule::in(array_keys($channels))],
+            'channel' => ['bail', 'nullable', 'string'],
             'ovo_phone' => $needsPhone ? ['bail', 'required', 'string', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/D'] : ['exclude'],
         ];
     }
@@ -35,10 +35,15 @@ class PaymentCheckoutRequest extends FormRequest
         return $phone === null ? null : preg_replace('/^(\+62|62|0)/', '+62', $phone);
     }
 
-    public function validateMinimum(int $amount): void
+    public function validateNewPayment(int $amount): void
     {
+        $requested = $this->validated('channel');
         $channel = $this->directChannel() ?? 'INVOICE';
-        if ($amount < config("xendit.channels.$channel.min")) {
+        $enabled = StoreSettings::enabledChannels();
+        if (! isset($enabled[$requested ?? $channel], $enabled[$channel])) {
+            throw ValidationException::withMessages(['channel' => 'Metode pembayaran ini sedang tidak tersedia.']);
+        }
+        if ($amount < $enabled[$channel]['min']) {
             throw ValidationException::withMessages(['channel' => 'Nominal di bawah minimum untuk metode ini']);
         }
     }

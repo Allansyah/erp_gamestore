@@ -70,6 +70,8 @@ class RoleSeeder extends Seeder
                 'create konfigurasi/user',
                 'update konfigurasi/user',
                 'delete konfigurasi/user',
+
+                'update store-settings',
             ])->pluck('name')->toArray()
         );
 

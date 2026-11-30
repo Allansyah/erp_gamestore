@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\JokiOrder;
+use App\Support\StoreSettings;
 use App\Models\JokiOrderEvent;
 use App\Models\Transaction;
 use App\Notifications\SystemNotification;
@@ -61,7 +62,7 @@ class OrderNotifier
             $event->type === 'status' && $event->from_status === 'assigned' && $event->to_status === 'in_progress' =>
                 $customer('Pesanan mulai dikerjakan', "Pesanan {$number} sedang dikerjakan."),
             $event->to_status === 'awaiting_confirmation' =>
-                $customer('Bukti selesai dikirim', "Penjoki mengirim bukti selesai untuk {$number}. Mohon periksa lalu konfirmasi atau ajukan komplain dalam " . JokiOrder::AUTO_COMPLETE_DAYS . ' hari.', true),
+                $customer('Bukti selesai dikirim', "Penjoki mengirim bukti selesai untuk {$number}. Mohon periksa lalu konfirmasi atau ajukan komplain dalam " . StoreSettings::get('rules.joki_auto_complete_days') . ' hari.', true),
             $event->to_status === 'disputed' => [
                 $managers('Komplain pembeli', "Pembeli mengajukan komplain untuk {$number}."),
                 $worker('Komplain pembeli', "Pembeli mengajukan komplain untuk {$number}. Tunggu arahan admin."),

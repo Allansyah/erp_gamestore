@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\StoreSettings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -111,19 +112,19 @@ class RefundRequest extends Model
     }
 
     /**
-     * Batas waktu SLA (config store): 'requested' → ditinjau dalam refund_review_hours sejak diajukan;
+     * Batas waktu SLA sesuai aturan pesanan: 'requested' → ditinjau dalam refund_review_hours sejak diajukan;
      * 'approved' + rekening lengkap → ditransfer dalam refund_transfer_hours sejak keduanya terpenuhi.
      * null = tidak ada batas berjalan (selesai/ditolak, atau menunggu rekening dari pembeli).
      */
     public function deadline(): ?\Illuminate\Support\Carbon
     {
         if ($this->status === 'requested') {
-            return $this->created_at->copy()->addHours((int) config('store.refund_review_hours', 24));
+            return $this->created_at->copy()->addHours(StoreSettings::orderRule($this->refundable, 'refund_review_hours'));
         }
         if ($this->status === 'approved' && $this->hasBankDetails()) {
             $start = collect([$this->reviewed_at, $this->bank_completed_at])->filter()->max() ?? $this->updated_at;
 
-            return $start->copy()->addHours((int) config('store.refund_transfer_hours', 48));
+            return $start->copy()->addHours(StoreSettings::orderRule($this->refundable, 'refund_transfer_hours'));
         }
 
         return null;
