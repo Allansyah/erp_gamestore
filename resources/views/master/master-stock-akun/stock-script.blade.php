@@ -109,8 +109,10 @@
     const credentialValues = document.querySelector('#stock-credentials-values');
     const loginHint = document.querySelector('#stock-credential-hint');
     const characterSelect = document.querySelector('#stock-characters');
-    const image = document.querySelector('#stock-image');
-    const deleteImage = document.querySelector('#stock-delete-image');
+    const gallery = document.querySelector('#stock-gallery');
+    const galleryEmpty = document.querySelector('#stock-gallery-empty');
+    const imageDeletes = document.querySelector('#stock-image-deletes');
+    let draggedImage = null;
     const addAnother = document.querySelector('#stock-add-another');
     const lockedFields = ['email', 'password', 'email_password', 'harga_beli', 'harga_jual'];
     const edits = ['judul', 'level', 'gender', 'tanggal_beli', 'harga_beli', 'harga_jual', 'deskripsi', 'catatan',
@@ -138,6 +140,65 @@
             button.disabled = loadingOptions || saving || optionsFailed;
         });
     }
+
+    function refreshGallery() {
+        [...gallery.children].forEach((item, index) => {
+            const badge = item.querySelector('[data-badge]');
+            if (badge) badge.textContent = index === 0 ? 'Sampul' : String(index + 1);
+            const order = item.querySelector('input[name="image_order[]"]');
+            if (order) order.value = item.dataset.id;
+        });
+        galleryEmpty.hidden = gallery.children.length > 0;
+    }
+
+    function galleryItem(item) {
+        const wrap = document.createElement('div');
+        wrap.className = 'stock-gallery-item position-relative border rounded p-1 bg-light';
+        wrap.draggable = true;
+        wrap.dataset.id = item.id;
+        wrap.style.cssText = 'width:104px;cursor:grab';
+        wrap.innerHTML = `
+            <img src="${item.url}" alt="Foto akun" class="w-100 rounded" style="height:72px;object-fit:cover">
+            <span data-badge class="badge bg-dark position-absolute top-0 start-0 m-1" style="font-size:10px"></span>
+            <button type="button" class="btn btn-danger position-absolute top-0 end-0 m-1 py-0 px-1" data-remove title="Hapus foto">&times;</button>
+            <input type="hidden" name="image_order[]" value="${item.id}">`;
+        wrap.querySelector('[data-remove]').addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'delete_images[]';
+            input.value = item.id;
+            imageDeletes.append(input);
+            wrap.remove();
+            refreshGallery();
+        });
+
+        return wrap;
+    }
+
+    function renderGallery(items) {
+        gallery.replaceChildren();
+        imageDeletes.replaceChildren();
+        items.forEach(item => gallery.append(galleryItem(item)));
+        refreshGallery();
+    }
+
+    gallery.addEventListener('dragstart', event => {
+        const item = event.target.closest('.stock-gallery-item');
+        if (!item) return;
+        draggedImage = item;
+        event.dataTransfer.effectAllowed = 'move';
+    });
+    gallery.addEventListener('dragover', event => {
+        event.preventDefault();
+        const target = event.target.closest('.stock-gallery-item');
+        if (!target || !draggedImage || target === draggedImage) return;
+        const rect = target.getBoundingClientRect();
+        gallery.insertBefore(draggedImage, (event.clientX - rect.left) > rect.width / 2 ? target.nextSibling : target);
+    });
+    gallery.addEventListener('dragend', () => {
+        draggedImage = null;
+        refreshGallery();
+    });
 
     function renderOptions(select, items, key, placeholder, selected, fallback) {
         select.replaceChildren();
@@ -222,11 +283,7 @@
         fields.harga_jual.min = account ? Math.min(1, Number(account.harga_jual)) : 1;
         fields.is_active.checked = Boolean(account?.is_active);
         lockedFields.forEach(field => { fields[field].disabled = Boolean(account?.values_locked); });
-        const imageUrl = account?.image_url;
-        if (imageUrl) image.src = imageUrl;
-        else image.removeAttribute('src');
-        image.hidden = !imageUrl;
-        deleteImage.hidden = !imageUrl;
+        renderGallery(account?.images ?? []);
         loginHint.textContent = account
             ? 'Email ' + (account.email_masked ?? 'belum tersimpan') +
                 ' · Password akun ' + (account.has_password ? 'tersimpan' : 'belum tersimpan') +

@@ -23,6 +23,9 @@ class StockAccounts
 
     public const CREDENTIALS = ['email', 'password', 'email_password'];
 
+    /** Keputusan owner 30-11-2026: maksimal 8 foto per akun. */
+    public const MAX_IMAGES = 8;
+
     public const STATUSES = [
         'ready' => ['Siap', 'success'],
         'pending' => ['Dipesan', 'warning'],
@@ -140,6 +143,78 @@ class StockAccounts
                 Storage::disk('public')->delete('master-akun/'.$filename);
             }
             throw $e;
+        }
+    }
+
+    /**
+     * Galeri multi-foto (maks 8). Foto pertama menjadi sampul katalog dan disalin ke
+     * kolom lama `akun_game.image` agar katalog/komponen lama tetap bekerja.
+     *
+     * @param  UploadedFile[]  $files
+     * @param  int[]  $deleteIds
+     * @param  int[]  $orderIds
+     */
+    public function syncImages(AkunGame $akun, array $files = [], array $deleteIds = [], array $orderIds = [], bool $deleteAll = false): void
+    {
+        $files = array_values(array_filter($files));
+        $akun->refresh()->load('images');
+
+        if ($deleteAll) {
+            foreach ($akun->images as $image) {
+                $this->deleteGalleryFile($image->path);
+                $image->delete();
+            }
+            $akun->refresh()->load('images');
+        }
+
+        $existing = $akun->images->keyBy('id');
+        foreach (array_unique(array_map('intval', $deleteIds)) as $id) {
+            if ($image = $existing->get($id)) {
+                $this->deleteGalleryFile($image->path);
+                $image->delete();
+                $existing->forget($id);
+            }
+        }
+
+        if ($existing->count() + count($files) > self::MAX_IMAGES) {
+            throw ValidationException::withMessages([
+                'images' => 'Maksimal '.self::MAX_IMAGES.' foto per akun. Hapus beberapa foto dulu.',
+            ]);
+        }
+
+        foreach ($files as $file) {
+            $path = $file->store('master-akun', 'public');
+            $akun->images()->create(['path' => $path, 'sort_order' => self::MAX_IMAGES]);
+        }
+
+        // Urutan akhir: id dari `image_order[]`, lalu sisanya menurut urutan lama.
+        $akun->refresh()->load('images');
+        $ordered = collect($orderIds)->map(fn ($id) => (int) $id)->filter()->unique();
+        $sequence = $ordered->filter(fn ($id) => $akun->images->contains('id', $id));
+        $sequence = $sequence->concat($akun->images->pluck('id')->diff($sequence));
+
+        $position = 0;
+        foreach ($sequence as $id) {
+            $akun->images()->whereKey($id)->update(['sort_order' => $position++]);
+        }
+
+        $this->syncCover($akun->refresh());
+    }
+
+    public function syncCover(AkunGame $akun): void
+    {
+        $first = $akun->images()->first();
+        $cover = $first ? basename($first->path) : null;
+
+        if ($akun->image !== $cover) {
+            $akun->update(['image' => $cover]);
+        }
+    }
+
+    private function deleteGalleryFile(?string $path): void
+    {
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
         }
     }
 }

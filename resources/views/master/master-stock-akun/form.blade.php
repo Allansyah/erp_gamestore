@@ -98,15 +98,19 @@
                         <label class="col-12 form-label">Deskripsi publik
                             <textarea name="deskripsi" class="form-control mt-1" rows="3" maxlength="5000"></textarea>
                         </label>
-                        <label class="col-md-7 form-label">Foto akun (JPG, PNG, WebP hingga 2 MB)
-                            <input type="file" class="form-control mt-1" name="image" accept=".jpg,.jpeg,.png,.webp">
-                        </label>
-                        <div class="col-md-5 d-flex align-items-center gap-3">
-                            <img id="stock-image" class="rounded" alt="Foto akun saat ini" hidden>
-                            <label id="stock-delete-image" class="form-check" hidden>
-                                <input class="form-check-input" type="checkbox" name="delete_image" value="1">
-                                Hapus foto saat ini
-                            </label>
+                        <div class="col-12">
+                            <label class="form-label" for="stock-images-input">Foto akun (maks 8 · JPG, PNG, WebP · 2 MB per foto)</label>
+                            <input id="stock-images-input" type="file" class="form-control" name="images[]"
+                                accept=".jpg,.jpeg,.png,.webp" multiple>
+                            <small class="text-muted d-block mt-1">
+                                Foto pertama menjadi sampul katalog. Seret foto untuk mengubah urutan.
+                                Pastikan screenshot tidak memuat email, password, kode OTP, atau data login lain.
+                            </small>
+                        </div>
+                        <div class="col-12">
+                            <div id="stock-gallery" class="d-flex flex-wrap gap-2"></div>
+                            <div id="stock-image-deletes"></div>
+                            <p id="stock-gallery-empty" class="text-muted small mb-0">Belum ada foto.</p>
                         </div>
                         <label class="form-check form-switch ms-2 mt-4">
                             <input class="form-check-input" type="checkbox" name="is_active" value="1">

@@ -69,6 +69,20 @@ class AkunGame extends Model
     {
         return $this->hasMany(Transaction::class, 'akun_game_id');
     }
+
+    /** Galeri foto (maks 8, urut sesuai sort_order). Foto pertama = sampul katalog. */
+    public function images()
+    {
+        return $this->hasMany(AkunGameImage::class, 'akun_game_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function gallery(): array
+    {
+        return $this->images->map(fn (AkunGameImage $image) => [
+            'id' => $image->id,
+            'url' => $image->url,
+        ])->all();
+    }
     // Tagihan aktif (sedang dibayar seseorang) — hanya dipakai untuk menampilkan perkiraan kapan akun tersedia lagi
     public function pendingTransaction()
     {
@@ -161,9 +175,16 @@ class AkunGame extends Model
         });
 
         // Simpan foto bersama stok yang diarsipkan.
-        static::forceDeleted(function ($akun) {
-            if ($akun->image && Storage::disk('public')->exists('master-akun/' . $akun->image)) {
-                Storage::disk('public')->delete('master-akun/' . $akun->image);
+        static::forceDeleting(function ($akun) {
+            $paths = $akun->images()->pluck('path')->all();
+            if ($akun->image) {
+                $paths[] = 'master-akun/'.$akun->image;
+            }
+
+            foreach (array_unique(array_filter($paths)) as $path) {
+                if (Storage::disk('public')->exists($path)) {
+                    Storage::disk('public')->delete($path);
+                }
             }
         });
     }

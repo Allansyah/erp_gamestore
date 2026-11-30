@@ -63,6 +63,7 @@ class StoreAkunGameRequest extends FormRequest
             'min' => ':attribute minimal :min.',
             'max.string' => ':attribute maksimal :max karakter.',
             'max.file' => ':attribute maksimal 2 MB.',
+            'max.array' => ':attribute maksimal :max item.',
             'string' => ':attribute harus berupa teks.',
             'email' => 'Format email login tidak valid.',
             'exists' => ':attribute tidak ditemukan pada referensi yang sesuai.',
@@ -96,6 +97,8 @@ class StoreAkunGameRequest extends FormRequest
         $rules['simpan_id'][] = Rule::exists('master_simpan', 'id')->withoutTrashed();
         $rules['character_ids.*'][] = Rule::exists('master_character', 'id')->where('game_id', $game)->withoutTrashed();
         $rules['image'] = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
+        $rules['images'] = ['nullable', 'array', 'max:'.\App\Services\Stock\StockAccounts::MAX_IMAGES];
+        $rules['images.*'] = ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
         $rules['add_another'] = ['sometimes', 'boolean'];
 
         return $rules;

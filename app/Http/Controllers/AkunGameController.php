@@ -50,7 +50,15 @@ class AkunGameController extends Controller
     public function store(StoreAkunGameRequest $request, StockAccounts $stock)
     {
         try {
-            $akun = $stock->serializeEmailWrites(fn () => $stock->create($request->validated(), $request->file('image')));
+            $akun = $stock->serializeEmailWrites(fn () => $stock->create($request->validated(), null));
+            $stock->syncImages($akun, $this->galleryUploads($request));
+        } catch (ValidationException $e) {
+            $request->session()->flash('error', $e->getMessage());
+            if ($request->expectsJson()) {
+                throw $e;
+            }
+
+            return back()->withErrors($e->errors());
         } catch (LockTimeoutException) {
             return $this->failed($request, 'Stok sedang disimpan. Coba lagi sebentar.');
         }
@@ -64,7 +72,14 @@ class AkunGameController extends Controller
     public function update(UpdateAkunGameRequest $request, AkunGame $akun, StockAccounts $stock)
     {
         try {
-            $stock->update($akun, $request->validated(), $request->file('image'));
+            $stock->update($akun, $request->validated(), null);
+            $stock->syncImages(
+                $akun,
+                $this->galleryUploads($request),
+                $request->input('delete_images', []),
+                $request->input('image_order', []),
+                $request->boolean('delete_image'),
+            );
         } catch (ValidationException $e) {
             $request->session()->flash('error', $e->getMessage());
             if ($request->expectsJson()) {
@@ -77,6 +92,19 @@ class AkunGameController extends Controller
         }
 
         return $this->saved($request, 'Perubahan akun berhasil disimpan.');
+    }
+
+    /** Foto baru dari input `images[]` plus input lama `image` (satu file). */
+    private function galleryUploads(Request $request): array
+    {
+        $files = $request->file('images', []);
+        $files = is_array($files) ? $files : [$files];
+
+        if ($request->hasFile('image')) {
+            $files[] = $request->file('image');
+        }
+
+        return array_values(array_filter($files));
     }
 
     public function edit(AkunGame $akun)
@@ -99,6 +127,7 @@ class AkunGameController extends Controller
             'type' => $akun->kategoriAkun?->only(['id', 'nama_tipe']),
             'server' => $akun->server?->only(['id', 'name']),
             'characters' => $akun->characters->map->only(['id', 'name', 'rarity']),
+            'images' => $akun->images()->get()->map(fn ($image) => ['id' => $image->id, 'url' => $image->url])->all(),
         ])->header('Cache-Control', 'no-store');
     }
 

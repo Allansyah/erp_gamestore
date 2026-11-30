@@ -24,19 +24,48 @@
         <div class="max-w-[1280px] mx-auto px-6">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
 
-                {{-- Kiri: Gambar --}}
-                <div class="rounded-2xl overflow-hidden bg-navy-900 aspect-square">
-                    @if ($account->image_url)
-                        <img src="{{ $account->image_url }}" alt="{{ $account->unique_code }}"
-                            class="w-full h-full object-cover">
-                    @elseif ($gameIcon = $account->game?->image_url)
-                        <div class="relative w-full h-full flex items-center justify-center overflow-hidden">
-                            <img src="{{ $gameIcon }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-3xl opacity-40 scale-125">
-                            <img src="{{ $gameIcon }}" alt="{{ $account->game->name }}" class="relative w-40 h-40 rounded-3xl shadow-2xl ring-1 ring-white/20">
+                {{-- Kiri: Galeri foto --}}
+                @php $gallery = $account->images; @endphp
+                <div class="space-y-3" x-data="{ zoom: false, src: '{{ $gallery->first()?->url }}' }">
+                    <div class="rounded-2xl overflow-hidden bg-navy-900 aspect-square">
+                        @if ($gallery->isNotEmpty())
+                            <button type="button" class="block w-full h-full cursor-zoom-in" @click="zoom = true"
+                                aria-label="Perbesar foto akun">
+                                <img :src="src" src="{{ $gallery->first()->url }}" alt="{{ $account->unique_code }}"
+                                    class="w-full h-full object-cover">
+                            </button>
+                        @elseif ($gameIcon = $account->game?->image_url)
+                            <div class="relative w-full h-full flex items-center justify-center overflow-hidden">
+                                <img src="{{ $gameIcon }}" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-3xl opacity-40 scale-125">
+                                <img src="{{ $gameIcon }}" alt="{{ $account->game->name }}" class="relative w-40 h-40 rounded-3xl shadow-2xl ring-1 ring-white/20">
+                            </div>
+                        @else
+                            <div class="w-full h-full flex items-center justify-center text-5xl">🎮</div>
+                        @endif
+                    </div>
+
+                    @if ($gallery->count() > 1)
+                        <div class="flex gap-2 overflow-x-auto pb-1" aria-label="Foto lainnya">
+                            @foreach ($gallery as $image)
+                                <button type="button" @click="src = '{{ $image->url }}'"
+                                    class="w-16 h-16 shrink-0 rounded-lg overflow-hidden border border-white/10 hover:border-teal-400 transition-colors"
+                                    :class="src === '{{ $image->url }}' ? 'ring-2 ring-teal-400' : ''"
+                                    aria-label="Lihat foto {{ $loop->iteration }}">
+                                    <img src="{{ $image->url }}" alt="" loading="lazy"
+                                        class="w-full h-full object-cover">
+                                </button>
+                            @endforeach
                         </div>
-                    @else
-                        <div class="w-full h-full flex items-center justify-center text-5xl">🎮</div>
                     @endif
+
+                    {{-- Perbesar foto --}}
+                    <div x-show="zoom" x-cloak @keydown.escape.window="zoom = false" @click="zoom = false"
+                        class="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4">
+                        <img :src="src" alt="Foto akun ukuran penuh"
+                            class="max-h-full max-w-full rounded-lg object-contain">
+                        <button type="button" @click="zoom = false"
+                            class="absolute top-4 right-4 text-white text-3xl leading-none" aria-label="Tutup">&times;</button>
+                    </div>
                 </div>
 
                 {{-- Kanan: Info --}}

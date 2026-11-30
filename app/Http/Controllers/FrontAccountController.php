@@ -101,7 +101,7 @@ class FrontAccountController extends Controller
         $account = AkunGame::where('id', $id)
             ->visibleInCatalog() // draf/tersembunyi & karantina tidak boleh dibuka publik
             ->whereIn('status', ['ready', 'pending'])
-            ->with(['game', 'kategoriAkun', 'server', 'simpan', 'characters'])
+            ->with(['game', 'kategoriAkun', 'server', 'simpan', 'characters', 'images'])
             ->firstOrFail();
 
         $relatedAccounts = AkunGame::where('game_id', $account->game_id)
