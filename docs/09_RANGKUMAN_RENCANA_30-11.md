@@ -1,0 +1,104 @@
+# Rangkuman Rencana — hasil diskusi 30-11-2026
+
+Ringkasan semua yang **akan ditambah, diubah, atau diperbaiki** dari diskusi hari ini (finance, fee Xendit, refund, multi-AI). Detail teknis ada di `docs/finance/RENCANA_FINANCE.md` dan `docs/refund/RENCANA_REFUND.md`.
+
+Status: ✅ sudah selesai · 🟢 siap dikerjakan (tanpa keputusan lagi) · 🟡 menunggu keputusan/data owner · ⏸️ ditunda
+
+---
+
+## A. Sudah selesai hari ini ✅
+
+| # | Apa | Hasil |
+|---|---|---|
+| 1 | Halaman "Pesanan ini sudah dibayar" | Membuka lagi tagihan lunas tidak error; tidak ada tagihan dobel |
+| 2 | Halaman error bermerek | 404, 403, 419, 429, 500, 503 memakai logo, pesan ramah, dan tombol WhatsApp |
+| 3 | Aturan bersama semua AI | `AGENTS.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `docs/08_MULTI_AI_WORKFLOW.md` |
+| 4 | Diskusi finance & refund | Rencana tersimpan di `docs/finance/` dan `docs/refund/` |
+
+---
+
+## B. Modul Finance (Laporan Keuangan)
+
+### B1. Perbaikan kode — 🟢 siap dikerjakan
+| # | Masalah sekarang | Perbaikan |
+|---|---|---|
+| 1 | Export CSV bisa berisi "rumus jahat" kalau nama pembeli diawali `=` | Nilai berbahaya dinetralkan sebelum ditulis |
+| 2 | Omzet di halaman Finance ≠ omzet di halaman Laporan | Satu rumus untuk semua halaman (dasar tanggal bayar dan nominal yang benar-benar dibayar) |
+| 3 | Laporan menjalankan ±25 query per buka | Disatukan menjadi ±6 query, ditambah index database pada kolom tanggal |
+| 4 | Export memuat semua data ke memori sekaligus | Dibaca bertahap; filter yang ditulis dua kali disatukan |
+| 5 | Laba bulan lalu berubah kalau harga beli akun diedit | Modal dicatat saat akun terjual (`cost_at_sale`) |
+
+### B2. Fitur bisnis
+| # | Fitur | Status |
+|---|---|---|
+| 1 | Gaji penjoki | ✅ Diputuskan: **dibayar owner di luar sistem**, jadi website tidak menghitung upah |
+| 2 | Laporan joki | 🟢 Omzet, refund, bersih + keterangan "gaji di luar sistem" |
+| 3 | Fee Xendit di laporan | 🟡 Tunggu tarif resmi dari Dashboard Xendit (menu Billing/Fees). Sebelum ada data, tampil sebagai **estimasi** |
+| 4 | Pencocokan dana Xendit | 🟡 Admin upload laporan transaksi Xendit (CSV) atau ditarik lewat API (perlu API key baru yang hanya bisa membaca transaksi), lalu sistem menandai pesanan lunas yang dananya belum cair atau nominalnya selisih |
+| 5 | Dashboard harian | 🟢 Uang masuk hari ini + daftar hal yang harus ditangani (refund terlambat, joki tanpa penjoki, error sistem) |
+| 6 | Dashboard bulanan | 🟢 Grafik omzet → refund → biaya → laba per lini |
+| 7 | Biaya operasional manual (gaji total, dll.) | ⏸️ Nanti, kalau Bapak ingin melihat laba bersih toko |
+| — | Akuntansi penuh, payroll, forecasting | ⏸️ Ditunda (berlebihan untuk skala sekarang) |
+
+---
+
+## C. Fee Xendit — catatan penting
+
+- Tarif **bisa berbeda per akun/toko**. Yang pasti benar adalah tarif di **Dashboard Xendit akun Bapak**, bukan tabel umum dari AI lain.
+- Angka dari AI lain (VA Rp9.000 + Rp4.000 = Rp13.000) **belum terverifikasi**. Kalau benar, untuk akun seharga Rp50.000 potongannya 26%. Ini menentukan harga jual dan metode bayar mana yang diutamakan.
+- 🟡 **Tugas Bapak:** cek tarif di dashboard atau tanya Xendit, termasuk biaya minimum USD 50/bulan.
+
+---
+
+## D. Modul Refund
+
+### D1. Keputusan Bapak
+| # | Aturan | Status |
+|---|---|---|
+| 1 | Refund akun **hanya untuk masalah terbukti** (gagal login, isi tidak sesuai, hackback dalam 3 hari). "Berubah pikiran" tidak bisa | ✅ Setuju |
+| 2 | Menawarkan akun pengganti sebelum refund | ✅ **Tidak** |
+| 3 | Joki yang sudah dikerjakan sebagian: A 100% / B proporsional / C bertahap (belum mulai 100%, sedang dikerjakan 50%, selesai 0% + pengerjaan ulang) | 🟡 **Menunggu pilihan Bapak** (saran: C) |
+| — | Pembayaran telat untuk akun yang sudah terjual ke orang lain | ✅ Selalu 100%, diproses paling cepat |
+| — | Cara refund | ✅ Transfer manual dari rekening toko + bukti |
+
+### D2. Yang akan dibuat atau diperbaiki — 🟢 siap (kecuali bagian joki yang menunggu keputusan no. 3)
+| # | Apa | Kenapa |
+|---|---|---|
+| 1 | Form refund akun: **pilih alasan + upload bukti** | Mencegah penipuan "lihat data login lalu minta refund" |
+| 2 | Catat kapan data login pertama kali dilihat pembeli | Bahan pertimbangan admin |
+| 3 | **Karantina akun** setelah refund: tidak bisa dijual lagi sebelum admin mengganti password/email/2FA | Pembeli lama tidak bisa masuk lagi, pembeli baru aman |
+| 4 | **Satu jalur refund** (hapus jalur lama di menu Finance) | Tidak ada aturan ganda atau refund dobel |
+| 5 | Tombol **"Ambil tugas transfer"** sebelum admin mentransfer | Mencegah dua admin mentransfer untuk refund yang sama |
+| 6 | Batas waktu SLA **tidak mundur** saat rekening diedit | SLA jujur |
+| 7 | Nominal refund dihitung sistem dari pembayaran asli | Tidak ada salah ketik nominal |
+| 8 | Status pesanan, refund, dan log tersimpan **bersamaan** | Data tidak setengah jadi kalau terjadi error |
+| 9 | Joki: pengerjaan dijeda saat refund diajukan; akses penjoki dicabut saat disetujui | 🟡 Nominal mengikuti keputusan no. 3 |
+| 10 | Refund otomatis untuk pembayaran telat (exception) | Kesalahan toko, bukan pembeli |
+| 11 | Test lengkap: klik dobel, dua admin bersamaan, batas 3 hari | Kualitas |
+
+### D3. Laporan refund — 🟢 P1
+- Rugi per refund ditampilkan terpisah: pokok yang dikembalikan, fee awal yang hangus, dan biaya transfer (± Rp8.000–9.000 per refund).
+- KPI: persentase refund per lini, alasan terbanyak, ketepatan SLA, akun karantina yang belum aman, pelanggan yang sering refund (dipantau manual).
+
+### D4. Ditunda ⏸️
+Refund otomatis lewat Xendit (pertimbangkan kalau refund lebih dari ±10 per bulan), skor penipuan otomatis, persetujuan bertingkat, refund top-up.
+
+---
+
+## E. Tim AI
+
+| AI | Status | Peran |
+|---|---|---|
+| Claude Code | ✅ | Lead: rencana, audit, test, commit |
+| Codex | ✅ | Diskusi/arsitektur: `gpt-6.2-astra` high. **Eksekusi: `gpt-6.2-sol` medium (hemat)** |
+| OpenCode | ✅ | Tampilan/UI dan diskusi kedua (mode plan). Hasilnya wajib diaudit (contoh: hari ini ada 1 klaim salah) |
+| GLM (Z.ai) & Gemini | 🟡 | Bisa ikut setelah Bapak menjalankan `opencode auth login` (Z.AI / Google) |
+
+---
+
+## F. Yang ditunggu dari Bapak
+
+1. 🟡 Pilihan refund joki yang sudah dikerjakan sebagian: **A / B / C**.
+2. 🟡 Izin mulai eksekusi **Finance B1** + **Refund D2** (urutan yang saya sarankan: Refund D2 dulu karena menyangkut uang keluar, lalu Finance B1).
+3. 🟡 Tarif resmi Xendit dari dashboard.
+4. 🟡 (Opsional) `opencode auth login` untuk GLM dan Gemini.

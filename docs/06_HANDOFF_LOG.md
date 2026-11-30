@@ -566,3 +566,7 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 - **Hasil.** `docs/refund/RENCANA_REFUND.md` (P0/P1/P2 + keputusan owner).
 - **Menunggu.** Keputusan owner untuk refund joki yang sudah dikerjakan sebagian (A/B/C).
 - **Rollback.** Hapus `docs/refund/`.
+
+## [2026-11-30] Rangkuman rencana untuk owner
+
+- `docs/09_RANGKUMAN_RENCANA_30-11.md`: rangkuman semua yang sudah selesai, siap dikerjakan, menunggu keputusan, dan ditunda (finance, fee Xendit, refund, tim AI). Tidak ada perubahan kode.
