@@ -1,0 +1,18 @@
+# DISKUSI BACA-SAJA (jangan ubah file; baca maks 4 file kecil bila perlu): Master Game, Master Jual Akun, halaman Configuration — Mandor Top Up
+
+Peran: Product Manager + Business Analyst + Full-stack dev + pengusaha toko akun game & joki (Indonesia). Jawab maks 600 kata, poin-poin, bahasa Indonesia, urut prioritas P0/P1/P2, sebut juga yang sebaiknya DIHAPUS.
+
+## Fakta (diverifikasi lead)
+- Laravel 11, admin Metronic + Yajra DataTables, Spatie Permission. Toko kecil: owner + 1 admin + 1 penjoki. Belum online.
+- Menu admin: Dashboard; Finance (Transaksi, Refund, Laporan); Configuration (Roles, Permissions, Menu, Role Access, Kelola Staf, Log Aktivitas, Pengaturan Toko); **Master Game** (Game Category `kategori_game`: image,name,code,description,is_active — 4 baris; Jenis Akun `kategori_akun`: game_id,nama_tipe,kode_kategori,deskripsi — 16; Server `master_server_game` — 16; Character `master_character`: game_id,name,rarity,element — 59; Profile Chrome `master_simpan`: name,code,description — 3 = tempat/profil browser penyimpanan akun, internal); **Master Jual Akun**: My Account (Stock) `akun_game` (unique_code,image tunggal,judul,game_id,kategori_akun_id,server_id,simpan_id,email,password,email_password [terenkripsi],level,gender,harga_beli,harga_jual,status ready/pending/sold,sold_at,is_rated,tanggal_beli,deskripsi,catatan,is_active,soft delete, quarantined_at/secured_at) + pivot `akun_game_character` — 27 akun; Master Joki; Layanan Pelanggan.
+- `AkunGameController::store` validasi minim (game_id, harga_jual integer, gender, image 2MB, judul) lalu `$request->except([...])` → mass-assign field lain (status, harga_beli, kredensial) tanpa validasi; satu gambar saja.
+- Storefront: katalog akun per game, detail akun, checkout; data login tampil ke pembeli setelah lunas; komplain 3 hari; akun refund dikarantina.
+- Permission: 123 baris format `read|create|update|delete <modul/url>`; ±20 sisa template ERP lama yang tak dipakai (master/branch, company, customer(s), driver, kategori-produk, produk, sales, supplier, vehicle, warehouse, purchasing/*, trash/restore/destroy warehouse). Role: Superuser(tampil Owner) 109 perm, Administrator(Admin) 117, Joki 2, Customer 0. `Gate::before` meloloskan Superuser.
+- Saat ini Admin TIDAK bisa: Pengaturan Toko, Kelola Staf, Roles/Permissions/Menu/Role Access (khusus Owner). Owner BARU meminta: "hanya admin dan owner dapat semua akses fitur".
+- Halaman Configuration teknis (Roles 298 baris view, Permissions 305, Menu 365 — builder sidebar dinamis tabel `navigations`, Role Access 334 — matriks role×permission, Kelola Staf 132) — owner merasa tampilannya perlu dimaksimalkan & butuh penjelasan.
+
+## Pertanyaan
+1. Master Game & Master Jual Akun: fitur apa yang ditambah/diubah/dihapus agar profesional & efisien untuk admin (input stok cepat, validasi, multi-gambar, duplikasi, impor CSV, label/tag, harga & margin, status & riwayat, pencarian/filter, keamanan kredensial, SEO/katalog)? Mana yang over-engineering?
+2. Permintaan "Admin = Owner semua akses": risiko & rekomendasi (mis. siapa yang boleh mengelola staf/role/2FA reset, perlindungan Owner terakhir, audit). Apakah perlu batas kecil tetap (mis. Admin tidak bisa menghapus/menurunkan Owner)?
+3. Halaman Roles, Permissions, Menu, Role Access, Kelola Staf: jelaskan fungsi masing-masing secara awam (1–2 kalimat), lalu usulan desain ulang UX agar owner non-teknis aman memakainya (mis. Role Access jadi matriks per modul dengan label Indonesia & centang Lihat/Tambah/Ubah/Hapus; Permissions disembunyikan/dibuat otomatis; Menu drag-drop urutan & ikon; hapus permission legacy; template peran).
+4. Urutan eksekusi minim token (backend vs view, pecah tugas, migrasi data aman).

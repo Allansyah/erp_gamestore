@@ -1,0 +1,49 @@
+# Rencana: Master Game, Master Jual Akun, Akses Admin, halaman Configuration
+
+Sumber: diskusi Claude (lead) + Codex + OpenCode, 30-11-2026 (`BRIEF_DISKUSI.md`, `DISKUSI_CODEX.md`, `DISKUSI_OPENCODE.md`). Status: **DISKUSI — belum dieksekusi, menunggu keputusan owner.**
+
+## Permintaan owner (30-11-2026)
+1. Modul Master Game & Master Jual Akun dibuat lebih profesional (tambah/ubah/hapus fitur).
+2. **Admin dan Owner sama-sama punya semua akses fitur.**
+3. Penjelasan + desain ulang halaman Roles, Permissions, Menu, Role Access, Kelola Staf.
+4. **Input stok akun lewat CSV/Excel** — catatan stok lama manual dan banyak.
+
+## Temuan yang sudah diverifikasi Claude
+- `AkunGameController::store` memakai `$request->except([...])` → status, harga beli, kredensial, `sold_at`, `simpan_id` tersimpan tanpa validasi (mass-assign).
+- `AkunGameController::edit` mengirim **email, password, password email dalam bentuk asli** ke browser admin (JSON) tanpa log akses. Model sudah mengenkripsi kolom di DB (`encrypted`) — masalahnya di tampilan/serah ke browser.
+- 123 permission; ±20 sisa template ERP lama (branch, company, customer(s), driver, kategori-produk, produk, sales, supplier, vehicle, warehouse, purchasing, trash/restore/destroy warehouse). Route `/master/produk` & `/master/kategori-produk` masih terdaftar padahal tabelnya (`produks`, `kategori_produks`) tidak ada → halaman rusak bila dibuka.
+- Master Game: `kategori_game` (4), `kategori_akun` (16), `master_server_game` (16), `master_character` (59), `master_simpan`/Profile Chrome (3 — lokasi penyimpanan akun, internal). Stok `akun_game` 27 baris, satu gambar per akun.
+
+## Arti halaman Configuration (bahasa awam)
+| Halaman | Artinya | Analogi |
+|---|---|---|
+| **Roles** | Daftar jabatan di toko: Owner, Admin, Joki, Customer | Jabatan karyawan |
+| **Permissions** | Daftar semua izin teknis yang dikenal aplikasi (format `read/create/update/delete <menu>`) | Daftar kunci pintu yang ada |
+| **Role Access** | Mencentang izin mana yang dimiliki tiap jabatan | Membagikan kunci ke tiap jabatan |
+| **Menu** | Mengatur isi & urutan sidebar admin (nama, ikon, induk). Menyembunyikan menu ≠ mencabut akses | Papan petunjuk ruangan |
+| **Kelola Staf** | Akun login orang (Admin/Joki): undang, reset password/2FA, nonaktifkan | Daftar karyawan + kartu aksesnya |
+
+## Rekomendasi (keputusan Claude sebagai lead, setelah diskusi)
+### P0 — sebelum online
+1. **Keamanan input stok:** FormRequest + daftar field eksplisit; harga beli ≥ 0, harga jual > 0 (rupiah bulat), jenis akun/server/karakter harus milik game yang sama, `unique_code` & `sold_at` & status dibuat sistem (status hanya berubah lewat transaksi/refund/karantina).
+2. **Kredensial di admin disamarkan** + tombol "Lihat" yang dicatat di Log Aktivitas (siapa, kapan, akun mana — tanpa nilai). Edit hanya mengganti bila diisi.
+3. **Impor CSV/Excel stok** (dinaikkan ke P0 atas permintaan owner, walau Codex/OpenCode menilainya P2 untuk 27 akun): unduh template (dropdown game/jenis/server) → unggah → pratinjau per baris (valid/galat + alasan, deteksi duplikat dengan stok & dalam file) → simpan baris valid → unduh baris gagal. Kredensial terenkripsi, file tidak disimpan, log impor tanpa isi rahasia. Menunggu contoh kolom catatan lama dari owner.
+4. **Admin = Owner untuk semua fitur** dengan pagar kecil (disarankan Codex & OpenCode): Admin TIDAK bisa menurunkan/menonaktifkan/menghapus Owner, tidak bisa mengubah perannya sendiri, tidak bisa reset 2FA Owner; Owner aktif terakhir dilindungi; log aktivitas tidak bisa dihapus siapa pun. Diatur lewat permission/policy eksplisit, bukan `Gate::before` untuk Admin.
+5. **Bersihkan legacy:** hapus ±20 permission ERP lama + route/menu `master/produk`, `master/kategori-produk` (backup + migration dengan `down`).
+
+### P1 — mempercepat kerja harian
+- Master Game jadi satu halaman Game dengan tab **Jenis Akun · Server · Karakter**; Profile Chrome dipindah ke stok dengan label **Lokasi penyimpanan**; referensi yang sudah dipakai diarsipkan, bukan dihapus.
+- Form stok: pilih game → pilihan lain tersaring otomatis; tampil **laba & margin** (peringatan bila rugi); **Simpan & tambah lagi**; **Duplikat** (tanpa kredensial/foto).
+- Daftar stok: cari kode/judul, filter game/server/status/karantina/rentang harga; riwayat perubahan harga & status.
+- **Role Access** jadi matriks per modul berlabel Indonesia (Lihat/Tambah/Ubah/Hapus) + ringkasan perubahan sebelum simpan + template peran; **Permissions** dibuat otomatis & disembunyikan dari owner (tombol "Sinkronkan" untuk developer); **Roles** jadi kartu peran + jumlah staf + ringkasan akses; **Menu** drag-drop + pilih ikon + pratinjau per peran + peringatan menu tanpa izin; **Kelola Staf** tampil status undangan, 2FA, login terakhir, konfirmasi aksi.
+### P2
+Galeri multi-gambar (sampul + urutan), label/tag ringan, SEO per akun (cukup URL stabil & judul unik), `is_rated` diturunkan dari ulasan nyata, pembuat peran kustom.
+
+## Urutan eksekusi hemat (usulan)
+1) Backend P0 (validasi stok, kredensial disamarkan+log, pagar Admin/Owner, bersih legacy) — Codex sol medium. 2) Impor CSV/Excel (backend+pratinjau) — Codex sol medium, setelah template disetujui. 3) View Configuration (Role Access → Kelola Staf → Roles → Menu) & form stok — OpenCode, kontrak dari langkah 1. 4) P1 Master Game. Satu database test per pekerja; backup `fickry` sebelum migration.
+
+## Menunggu keputusan owner
+1. Setuju Admin = Owner dengan pagar kecil di atas?
+2. Contoh kolom catatan stok lama untuk template impor (data login disamarkan).
+3. Setuju hapus permission & route legacy ERP?
+4. Galeri multi-gambar: P2 (nanti) atau dinaikkan?
