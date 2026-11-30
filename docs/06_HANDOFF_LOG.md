@@ -632,3 +632,13 @@ Log serah-terima untuk AI/developer berikutnya. **Baca file ini sebelum mengubah
 ## [2026-11-30] Keputusan owner konfigurasi + temuan real-time
 
 - Hapus role Manager & Sales (1 user lama memegang keduanya; dipindah dulu). Notifikasi owner via web + email. Lonceng notifikasi belum real-time (hanya saat reload); chat sudah Reverb + polling. Detail: `docs/konfigurasi/RENCANA_KONFIGURASI.md`. Tidak ada perubahan kode.
+
+## [2026-12-01] Notifikasi real-time (Codex)
+
+- **Masalah.** Badge lonceng storefront dan admin hanya berubah setelah render ulang. Badge chat bergantung pada koneksi Reverb di luar halaman chat.
+- **Perubahan.** Notifikasi database memicu broadcast sinkron ke kanal privat penerima setelah transaksi commit. Kegagalan broadcast dicatat sebagai warning. Lonceng menampilkan daftar terbaru dan toast empat detik. Saat koneksi gagal atau Echo tidak tersedia, endpoint ringkasan memperbarui daftar dan kedua badge setiap 45 detik selama tab terlihat. Tautan notifikasi di JS dibatasi ke origin aplikasi.
+- **File.** `app/Notifications/`, `NotificationController.php`, `routes/{web,channels}.php`, `resources/js/realtime.js`, `components/navfront.blade.php`, `layouts/header.blade.php`, dan `tests/Feature/Notifications/RealtimeNotificationTest.php`.
+- **DB dan konfigurasi.** Tanpa migration atau perubahan konfigurasi. Endpoint `GET /notifikasi/ringkas` memakai autentikasi dan batas 30 request per menit.
+- **Verifikasi.** `php artisan test` di MySQL `mandor_test` lulus 298 tes (2.277 assertion) pada percobaan ulang setelah skema berubah saat percobaan pertama. `npm run build` berhasil dengan warning URL font Geist yang di-resolve saat runtime. Smoke test JS dengan DOM/Echo simulasi dan `git diff --check` lulus. Chrome headless berhenti saat startup di lingkungan ini.
+- **Langkah berikutnya.** Uji dari dua sesi browser dengan Reverb dev untuk melihat lonceng, toast, dan badge chat saat koneksi terputus lalu tersambung kembali.
+- **Rollback.** Kembalikan perubahan kode, view, route, dan tes dalam entri ini. Riwayat notifikasi database tetap kompatibel. Worktree `cx/realtime` tanpa commit atau push.

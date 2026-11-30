@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Notifications\SystemNotification;
+use App\Support\ChatUnread;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -9,6 +12,17 @@ use Illuminate\Http\Request;
  */
 class NotificationController extends Controller
 {
+    public function summary(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'unread_count' => $user->unreadNotifications()->count(),
+            'chat_unread_total' => ChatUnread::total($user),
+            'items' => $user->notifications()->limit(5)->get()->map(SystemNotification::summaryItem(...)),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
