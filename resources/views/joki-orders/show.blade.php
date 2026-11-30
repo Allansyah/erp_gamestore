@@ -32,8 +32,8 @@
                     @if ($target = $order->service_snapshot['package_target'] ?? null)
                         <p class="text-slate-400">Target paket: <span class="text-white">{{ $target }}</span></p>
                     @endif
-                    @if ($order->canUpdateEstimate())
-                        @if ($order->status !== 'in_progress')
+                    @if ($order->estimated_start_at || $order->estimated_finish_at || $order->canUpdateEstimate())
+                        @if ($order->status !== 'in_progress' || $order->estimated_start_at)
                             <p class="text-slate-400">Perkiraan mulai: <span class="text-white">{{ $order->estimated_start_at?->format('d/m/Y H:i') ?? 'Belum ditentukan' }}</span></p>
                         @endif
                         <p class="text-slate-400">Perkiraan selesai: <span class="text-white">{{ $order->estimated_finish_at?->format('d/m/Y H:i') ?? 'Belum ditentukan' }}</span></p>
@@ -137,7 +137,8 @@
                             <a href="{{ route('joki-orders.attachment', [$order, $event]) }}" target="_blank" rel="noopener"
                                 class="inline-block mt-2 text-teal-400 hover:text-teal-300 font-bold hover:underline">
                                 <img src="{{ route('joki-orders.attachment', [$order, $event]) }}" alt="Foto pembaruan pesanan"
-                                    loading="lazy" class="mb-2 max-h-48 max-w-full rounded-lg object-contain">
+                                    loading="lazy" decoding="async" width="320" height="192"
+                                    class="mb-2 h-48 w-80 max-w-full rounded-lg bg-navy-900 object-contain">
                                 Lihat bukti ukuran penuh
                             </a>
                         @endif

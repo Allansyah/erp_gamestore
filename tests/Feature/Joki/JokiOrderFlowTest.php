@@ -167,6 +167,29 @@ class JokiOrderFlowTest extends TestCase
         $this->get($queue)->assertOk()->assertSee($order->order_number);
     }
 
+    public function test_estimate_notifies_worker_and_stays_visible_after_order_closes(): void
+    {
+        $this->freezeTime();
+        $order = $this->paidOrder();
+        $this->actingAs($this->admin)->post("/joki/orders/{$order->id}/assign", ['assigned_user_id' => $this->joki->id]);
+
+        $this->patch(route('admin.joki-orders.estimate', $order), [
+            'estimated_start_at' => now()->addHour()->format('Y-m-d\TH:i'),
+            'estimated_finish_at' => now()->addHours(2)->format('Y-m-d\TH:i'),
+            'estimate_reason' => 'Menunggu antrean penjoki.',
+        ])->assertSessionHas('success');
+
+        $this->assertSame(1, $this->joki->notifications()
+            ->where('data->title', 'Estimasi pesanan diperbarui')->count());
+
+        $finish = now()->addHours(2)->format('d/m/Y H:i');
+        $order->refresh()->update(['status' => 'completed', 'completed_at' => now()]);
+        $this->assertFalse($order->fresh()->canUpdateEstimate());
+
+        $this->actingAs($this->customer)->get(route('joki-orders.show', $order))
+            ->assertOk()->assertSee('Perkiraan selesai')->assertSee($finish);
+    }
+
     public function test_two_buyers_of_same_service_have_independent_orders(): void
     {
         $first = $this->paidOrder();
