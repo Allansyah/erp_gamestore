@@ -92,6 +92,24 @@ class StockGalleryTest extends StockTestCase
         $this->assertSame(StockAccounts::MAX_IMAGES, $account->fresh()->images()->count());
     }
 
+    public function test_rejected_gallery_update_keeps_photos_marked_for_delete(): void
+    {
+        Storage::fake('public');
+        $account = $this->account();
+        $photos = $this->photos($account, StockAccounts::MAX_IMAGES);
+
+        // 8 - 1 dihapus + 2 baru = 9 > 8 → ditolak; foto yang ditandai hapus harus tetap ada.
+        $this->actingAs($this->staff('update'));
+        $this->patchJson(route('my-account.update', $account), [
+            'delete_images' => [$photos[0]->id],
+            'images' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')],
+        ])->assertStatus(422);
+
+        $this->assertDatabaseHas('akun_game_images', ['id' => $photos[0]->id]);
+        Storage::disk('public')->assertExists($photos[0]->path);
+        $this->assertSame(StockAccounts::MAX_IMAGES, $account->fresh()->images()->count());
+    }
+
     public function test_public_detail_shows_gallery_and_lightbox(): void
     {
         Storage::fake('public');

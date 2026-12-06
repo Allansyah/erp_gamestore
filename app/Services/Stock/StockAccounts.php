@@ -159,27 +159,20 @@ class StockAccounts
         $files = array_values(array_filter($files));
         $akun->refresh()->load('images');
 
-        if ($deleteAll) {
-            foreach ($akun->images as $image) {
-                $this->deleteGalleryFile($image->path);
-                $image->delete();
-            }
-            $akun->refresh()->load('images');
-        }
+        // Cek batas dulu sebelum menghapus file, agar foto tidak hilang bila simpan ditolak.
+        $toDelete = $deleteAll
+            ? $akun->images
+            : $akun->images->whereIn('id', array_unique(array_map('intval', $deleteIds)));
 
-        $existing = $akun->images->keyBy('id');
-        foreach (array_unique(array_map('intval', $deleteIds)) as $id) {
-            if ($image = $existing->get($id)) {
-                $this->deleteGalleryFile($image->path);
-                $image->delete();
-                $existing->forget($id);
-            }
-        }
-
-        if ($existing->count() + count($files) > self::MAX_IMAGES) {
+        if ($akun->images->count() - $toDelete->count() + count($files) > self::MAX_IMAGES) {
             throw ValidationException::withMessages([
                 'images' => 'Maksimal '.self::MAX_IMAGES.' foto per akun. Hapus beberapa foto dulu.',
             ]);
+        }
+
+        foreach ($toDelete as $image) {
+            $this->deleteGalleryFile($image->path);
+            $image->delete();
         }
 
         foreach ($files as $file) {
